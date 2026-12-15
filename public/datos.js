@@ -1,1 +1,1 @@
-window.SITIO={"whatsapp":"","muestra":false,"tasaTipo":"venta","propiedades":[]};
+window.SITIO={"whatsapp":"18098576995","muestra":false,"tasaTipo":"venta","propiedades":[]};
