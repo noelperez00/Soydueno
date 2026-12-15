@@ -1,0 +1,17 @@
+name: Comprobar soydueno.com
+on:
+  push:
+    branches: [comprobacion]
+permissions:
+  contents: read
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "R NS-registro $(dig +trace +nodnssec NS soydueno.com 2>/dev/null | grep -E '^soydueno.com.*NS' | awk '{print $5}' | sort -u | tr '\n' ' ')"
+          echo "R DS $(dig +short DS soydueno.com @1.1.1.1 | tr '\n' ' ')"
+          for s in 1.1.1.1 8.8.8.8 jaime.ns.cloudflare.com; do for h in soydueno.com www.soydueno.com; do echo "R $s $h A=$(dig +short A $h @$s | tr '\n' ' ') estado=$(dig A $h @$s | grep -o 'status: [A-Z]*')"; done; done
+          for u in https://soydueno.com/ https://www.soydueno.com/ http://soydueno.com/ https://soydueno.com/api/tasa https://soydueno.com/datos.js https://soydueno.noelperez00.workers.dev/; do
+            echo "R $u $(curl -s -o o --max-time 15 -w '%{http_code} a=%{redirect_url} err=%{errormsg}' $u) $(grep -o '<title>[^<]*' o | head -1)"; rm -f o; done
