@@ -1,0 +1,1 @@
+{"name": "Soy Dueño", "short_name": "Soy Dueño", "description": "Propiedades para vivir e invertir.", "lang": "es", "start_url": "./", "display": "standalone", "background_color": "#0c2f48", "theme_color": "#0c2f48", "icons": [{"src": "icono.png", "sizes": "256x256", "type": "image/png"}]}
