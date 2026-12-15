@@ -3,7 +3,6 @@
 Página pública de soydueno.com. Propiedades para vivir e invertir.
 
 - `public/` es lo que se publica en Cloudflare Pages (carpeta de salida: `public`, sin comando de compilación).
-- `public/datos.js` contiene el WhatsApp de la empresa y las propiedades. Es el único archivo que cambia al agregar propiedades.
-- `public/_worker.js` trae la tasa de referencia que publica Panora Exchange. Solo lectura, sin claves.
+- El catálogo, el WhatsApp y las solicitudes viven en Supabase (proyecto Soy Dueño). `public/datos.js` es solo el respaldo si la base no responde.
+- `public/_worker.js` conecta la página con Supabase y con la tasa de referencia que publica Panora Exchange. Solo usa la clave publicable.
 
-Antes de abrir al público: colocar el WhatsApp en `public/datos.js`.
