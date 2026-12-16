@@ -52,6 +52,6 @@ export default{async fetch(req,env){
   if(p==='/api/interes')return interes(req);
   if(p==='/api/tasa')return tasa(req);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);
-  if(p==='/panel'||p.startsWith('/panel/')){h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','no-cache');h.set('Content-Security-Policy',CSP)}
+  if(p==='/panel'||p.startsWith('/panel/')||p==='/propietario'||p.startsWith('/propietario/')){if(p.startsWith('/propietario'))h.set('Referrer-Policy','no-referrer');h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','no-cache');h.set('Content-Security-Policy',CSP)}
   return new Response(r.body,{status:r.status,headers:h});
 }};
