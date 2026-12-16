@@ -266,8 +266,7 @@ const FR=[['i','Personas interesadas en la página'],['c','Clientes nuevos'],['h
 const tocaR=p=>p.pub&&p.status!=='Vendida'&&(p.rep?add(p.rep,7)<=day():Date.now()-(p.at||0)>=6048e5);
 const reportes=()=>{const L=SD.dueno()?list('properties').filter(tocaR):[];return L.length?`<div class="box">${hd('Reportes a propietarios · '+L.length)}${L.map(p=>`<div class="li"><span class="bar"></span><button class="who grow" data-a="prop" data-id="${p.id}"><b class="el">${esc(p.title)}</b><small class="el">${p.rep?'Último: '+fl_(p.rep):'Sin reportes enviados'}</small></button>${btn('repP','Reporte',{id:p.id,c:'c'})}</div>`).join('')}</div>`:''};
 F.rep=id=>{const p=P(id),x=R7(p),tel=((p.dev||'').match(/[+]?[0-9][0-9 ().-]{8,}[0-9]/)||[''])[0],t=`Buenas. Le comparto el reporte semanal de ${p.title}, del ${fl_(add(day(),-7))} al ${fl_(day())}.
-${FR.map(([k,l])=>`${l}: ${x[k]}`).join('
-')}
+${FR.map(([k,l])=>`${l}: ${x[k]}`).join('\n')}
 Precio publicado: ${usd(p.price)}
 ${cfg().co||MARCA}`;open('Reporte al propietario',`<div class="box"><dl>${FR.map(([k,l])=>`<dt>${l}</dt><dd class="num">${x[k]}</dd>`).join('')}</dl></div><div class="box pad"><label class="f">Mensaje<textarea id="mt" rows="9">${esc(t)}</textarea></label><div class="ft">${btn('copy',ic('copy'),{c:'i',l:'Copiar mensaje'})}${btn('repOk','Marcar enviado',{id})}<a class="b p" id="ml" target="_blank" rel="noopener">${WA}Abrir WhatsApp</a></div></div>`,null,'send');const l=()=>$('#ml').href=`https://wa.me/${tel?ph(tel):''}?text=${encodeURIComponent($('#mt').value)}`;l();$('#mt').oninput=l};
 SD.interes=x=>toast(INT[x.clase]+(x.propiedad?': '+x.propiedad:'')+'.');
