@@ -1,0 +1,74 @@
+// Entrada, permisos y conexión del panel con la base de Soy Dueño.
+{
+const U='https://iupuqxexefuypcypdpil.supabase.co',K='sb_publishable_-a_BeGEWEC1lrDFfBEMSLA_6ZH1T5nn';
+const sb=supabase.createClient(U,K,{auth:{storageKey:'sd-panel',detectSessionInUrl:false}});
+const $=s=>document.querySelector(s),ph=p=>{const d=String(p||'').replace(/\D/g,'');return d.length===10?'1'+d:d};
+let abrir;const listo=new Promise(r=>abrir=r);
+const SD=window.SD={sb,yo:null,equipo:[],dueno:()=>SD.yo?.rol==='dueno',
+ quien:id=>SD.equipo.find(x=>x.id===id)?.nombre||'',
+ async traeEquipo(){const{data,error}=await sb.from('equipo').select('*').order('creado');if(error)throw error;SD.equipo=data},
+ async salir(){try{const r=await navigator.serviceWorker?.getRegistration(),s=await r?.pushManager?.getSubscription();if(s){await sb.from('dispositivos').delete().eq('punto',s.endpoint);await s.unsubscribe()}}catch{}await sb.auth.signOut({scope:'local'});location.reload()},
+ async avisos(){ // Devuelve 'ok', 'iphone', 'no' o 'negado'.
+  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return /iPhone|iPad/.test(navigator.userAgent)?'iphone':'no';
+  if(await Notification.requestPermission()!=='granted')return'negado';
+  const r=await navigator.serviceWorker.register('/panel/sw.js',{scope:'/panel/'});await navigator.serviceWorker.ready;
+  const{data,error}=await sb.functions.invoke('avisar',{body:{accion:'llave'}});if(error)throw error;
+  const b=atob(data.llave.replace(/-/g,'+').replace(/_/g,'/')),s=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(b,c=>c.charCodeAt(0))});
+  const e=(await sb.from('dispositivos').insert({punto:s.endpoint,llaves:s.toJSON().keys})).error;if(e&&e.code!=='23505')throw e;
+  await sb.functions.invoke('avisar',{body:{accion:'prueba'}});return'ok'}};
+
+// Entrada
+const campo=(n,l,x)=>`<label class="f">${l}<input name="${n}" id="e-${n}" required ${x}></label>`;
+const pinta=(t,h,b)=>{$('#ent form').innerHTML=`<h1>${t}</h1>${h}<p class="err" role="alert"></p><button class="b p">${b}</button>`;$('#ent').hidden=false;$('#ent input')?.focus()};
+const falla=t=>{$('#ent .err').textContent=t;$('#ent button').disabled=false};
+const entra=()=>pinta('Entrar al panel',campo('correo','Correo','type="email" autocomplete="username" autocapitalize="none"')+campo('clave','Clave','type="password" autocomplete="current-password"')+'<small>Si olvidó su clave, pida un enlace nuevo a la administración.</small>','Entrar');
+const llama=b=>fetch(U+'/functions/v1/acceso',{method:'POST',headers:{'Content-Type':'application/json',apikey:K},body:JSON.stringify(b)}).then(async r=>({ok:r.ok,d:await r.json().catch(()=>({}))}));
+let inv=null;
+async function dentro(){
+ const{data:{session}}=await sb.auth.getSession();if(!session)return entra();
+ const{data,error}=await sb.from('equipo').select('*').eq('id',session.user.id).maybeSingle();
+ if(error){entra();return falla('No hay conexión. Intente de nuevo.')}
+ if(!data||!data.activo){await sb.auth.signOut({scope:'local'});entra();return falla('Su acceso no está activo.')}
+ SD.yo=data;try{await SD.traeEquipo()}catch{SD.equipo=[data]}
+ document.body.classList.toggle('vend',!SD.dueno());$('#ent').hidden=true;abrir();if(SD.dueno())sb.channel('v-equipo').on('postgres_changes',{event:'*',schema:'public',table:'equipo'},()=>SD.traeEquipo().catch(()=>{})).subscribe()}
+$('#ent form').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const f=e.target,d=Object.fromEntries(new FormData(f));f.querySelector('button').disabled=true;$('#ent .err').textContent='';
+ try{
+  if(inv){if(d.clave.length<10)return falla('La clave debe tener al menos 10 caracteres.');if(d.clave!==d.otra)return falla('Las claves no coinciden.');
+   const r=await llama({enlace:inv.t,accion:'usar',correo:d.correo,clave:d.clave});if(!r.ok)return falla(r.d.error||'No se pudo crear el acceso.');
+   history.replaceState(null,'',location.pathname);inv=null;d.correo=r.d.correo}
+  const{error}=await sb.auth.signInWithPassword({email:d.correo.trim(),password:d.clave});
+  if(error)return falla(error.status===400?'Correo o clave incorrectos.':'No hay conexión. Intente de nuevo.');
+  await dentro()}catch{falla('No hay conexión. Intente de nuevo.')}});
+(async()=>{const t=(location.hash.match(/^#acceso=([\w-]+)$/)||[])[1];
+ if(t){const r=await llama({enlace:t,accion:'ver'}).catch(()=>({d:{}}));if(r.ok){await sb.auth.signOut({scope:'local'});inv={t,...r.d};const h=document.createElement('i');h.textContent=inv.nombre;
+   return pinta(inv.clase==='nuevo'?'Cree su acceso':'Cambie su clave',`<p>Hola, ${h.innerHTML}.</p>`+(inv.clase==='nuevo'?campo('correo','Su correo','type="email" autocomplete="username" autocapitalize="none"'):'')+campo('clave','Clave, mínimo 10 caracteres','type="password" autocomplete="new-password" minlength="10"')+campo('otra','Repita la clave','type="password" autocomplete="new-password" minlength="10"'),inv.clase==='nuevo'?'Crear acceso':'Guardar clave')}
+  history.replaceState(null,'',location.pathname);entra();return falla(r.d?.error||'No hay conexión. Intente de nuevo.')}
+ await dentro()})();
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&SD.yo)location.reload()});
+
+// Datos: misma forma que usa la plataforma, guardados en la base con permisos por persona.
+const todo=async q=>{let o=[],i=0;for(;;){const{data,error}=await q().range(i,i+999);if(error)throw error;o=o.concat(data);if(data.length<1000)return o;i+=1000}};
+const uno=async q=>{const{data,error}=await q;if(error)throw error;return data};
+const L={
+ clients:async()=>(await todo(()=>sb.from('clientes').select('id,asesor,doc').order('id'))).map(r=>[r.id,{...r.doc,asesor:r.asesor||''}]),
+ visits:async()=>(await todo(()=>sb.from('visitas').select('id,doc').order('id'))).map(r=>[r.id,r.doc]),
+ properties:async()=>SD.dueno()?(await todo(()=>sb.from('propiedades_internas').select('propiedad_id,doc').order('propiedad_id'))).map(r=>[r.propiedad_id,r.doc]):(await todo(()=>sb.from('propiedades').select('*').order('id'))).map(r=>[r.id,{title:r.titulo,type:r.tipo,zone:r.zona,use:r.uso,price:+r.precio,beds:r.habitaciones,baths:+r.banos,park:r.parqueos,m2:+r.metros,rent:+r.alquiler,status:r.estatus,estado:r.estado,entrega:r.entrega,avance:r.avance,desc:r.descripcion,amen:r.amenidades,pics:r.fotos,auth:r.autorizada,pub:r.publicada,tit:r.titulo_revisado,per:r.permisos,fid:r.fideicomiso,...(r.plan?{ini:r.plan.firma+r.plan.obra,mon:r.plan.meses,firma:r.plan.firma,reserva:r.plan.reserva}:{})}]),
+ settings:async()=>{const a=await uno(sb.from('ajustes').select('*').eq('id',1).single()),i=SD.dueno()?(await uno(sb.from('ajustes_internos').select('doc').eq('id',1).single())).doc:{},w=a.whatsapp;return[['main',{co:'Soy Dueño',comm:5,wa:w.length===11&&w[0]==='1'?w.slice(1).replace(/(...)(...)(....)/,'$1-$2-$3'):w,...i,tasaT:a.tasa_tipo,agent:SD.yo.nombre}]]},
+ solic:async()=>SD.dueno()?(await todo(()=>sb.from('solicitudes').select('*').eq('clase','Vender').eq('atendida',false).order('creado',{ascending:false}))).map(r=>[r.id,r]):[]};
+const TB={clients:'clientes',visits:'visitas',properties:'propiedades',settings:'ajustes',solic:'solicitudes'},VI={};
+const db={collection:k=>({onSnapshot(cb,err){let ok=false,t,vistos=null;
+  const lee=async()=>{try{const r=await L[k]();if(k==='clients'){const n=vistos&&r.filter(([id,d])=>!vistos.has(id)&&d.src==='Página web'&&id[0]==='w');vistos=new Set(r.map(x=>x[0]));if(n?.length)setTimeout(()=>SD.nueva?.(n[0]),50)}ok=true;cb({docs:r.map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}})}catch(e){if(!ok)err(e)}};
+  VI[k]=()=>{clearTimeout(t);t=setTimeout(lee,200)};lee();
+  sb.channel('v-'+k).on('postgres_changes',{event:'*',schema:'public',table:TB[k]},VI[k]).subscribe()}}),
+ doc:p=>{const i=p.indexOf('/'),k=p.slice(0,i),id=p.slice(i+1);return{
+  async set(b){
+   if(k==='clients'){const{asesor,...doc}=b;await uno(sb.from('clientes').upsert({id,asesor:SD.dueno()?asesor||null:SD.yo.id,telefono:ph(b.phone),doc,actualizado:new Date().toISOString()}))}
+   if(k==='visits')await uno(sb.from('visitas').upsert({id,cliente_id:b.client,doc:b,actualizado:new Date().toISOString()}));
+   if(k==='properties'){const{_u,...doc}=b;await uno(sb.rpc('guardar_propiedad',{p_id:id,p:{...doc,fotos:doc.pics||[],unidades:_u||[],plan:doc.ini&&doc.mon?{reserva:doc.reserva||0,firma:doc.firma||0,obra:doc.ini-(doc.firma||0),meses:doc.mon}:null},interno:doc}))}
+   if(k==='settings'){const{agent,...doc}=b;await uno(sb.rpc('guardar_ajustes',{p:{...doc,wa:ph(doc.wa)===''?'':doc.wa,tasaT:doc.tasaT}}));if(agent&&agent!==SD.yo.nombre){await uno(sb.from('equipo').update({nombre:agent}).eq('id',SD.yo.id));SD.yo.nombre=agent;await SD.traeEquipo()}}
+   if(k==='solic')await uno(sb.from('solicitudes').update({atendida:true}).eq('id',id))},
+  async delete(){await uno(sb.from(TB[k]).delete().eq('id',id))}}}};
+const refresca=()=>{if(document.visibilityState==='visible'&&SD.yo)for(const k in VI)VI[k]()};document.addEventListener('visibilitychange',refresca);addEventListener('online',refresca);
+const assets={async upload(b){const n=crypto.randomUUID()+'.jpg',{error}=await sb.storage.from('fotos').upload(n,b,{contentType:'image/jpeg',cacheControl:'31536000'});if(error)throw Error('No se pudo subir la foto.');return{id:sb.storage.from('fotos').getPublicUrl(n).data.publicUrl}}};
+window.claude={use:async n=>{await listo;return n==='db'?db:n==='assets'&&SD.dueno()?assets:null}};
+}
