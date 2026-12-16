@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /panel/
+Disallow: /propietario/
 Sitemap: https://soydueno.com/sitemap.xml

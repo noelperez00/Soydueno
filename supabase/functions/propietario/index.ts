@@ -1,0 +1,100 @@
+// Contratos con propietarios: abrir, completar, firmar e informe. La llave privada del enlace identifica el contrato.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { contrato, numero } from './contrato.js';
+const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
+const ORI = ['https://soydueno.com', 'https://www.soydueno.com'];
+const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const tx = (v: unknown, n = 120) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const may = (t: string) => t ? t[0].toUpperCase() + t.slice(1) : t;
+const nom = (t: string) => t.split(' ').map((p) => /^(de|del|la|las|los|y)$/i.test(p) ? p.toLowerCase() : may(p)).join(' ').replace(/^./, (x) => x.toUpperCase());
+const cedula = (c: string) => { if (!/^\d{11}$/.test(c)) return false; let s = 0; for (let i = 0; i < 10; i++) { const n = +c[i] * (i % 2 ? 2 : 1); s += n > 9 ? n - 9 : n; } return (10 - s % 10) % 10 === +c[10]; };
+const CIVIL = ['Soltero(a)', 'Casado(a) en comunidad de bienes', 'Casado(a) con separación de bienes', 'Divorciado(a)', 'Viudo(a)', 'Unión libre'], CAL = ['Propietario(a)', 'Copropietario(a)', 'Apoderado(a) del propietario', 'Representante de la empresa propietaria'];
+class Aviso extends Error { constructor(m: string, public s = 400) { super(m); } }
+const doc = (tipo: string, n: string) => {
+  if (tipo === 'Cédula') { const c = n.replace(/\D/g, ''); if (!cedula(c)) throw new Aviso('Revise el número de cédula.'); return c.replace(/(\d{3})(\d{7})(\d)/, '$1-$2-$3'); }
+  const p = n.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (p.length < 6 || p.length > 15) throw new Aviso('Revise el número de pasaporte.'); return p;
+};
+const jpg = (b: unknown, max = 5_500_000) => {
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(b ?? '')); if (!m || m[1].length > max) throw new Aviso('La foto no es válida.');
+  const r = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)); if (r[0] !== 0xff || r[1] !== 0xd8) throw new Aviso('La foto no es válida.'); return r;
+};
+const rpc = async (f: string, a: Record<string, unknown>) => { const { data, error } = await sb.rpc(f, a); if (error) throw new Aviso(error.code === 'P0001' ? error.message : 'No se pudo guardar. Intente de nuevo.', error.code === 'P0001' ? 400 : 500); return data; };
+const LL = /^[A-Za-z0-9_-]{40,60}$/;
+
+Deno.serve(async (req) => {
+  const o = req.headers.get('Origin') ?? '';
+  const h: Record<string, string> = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin' };
+  if (ORI.includes(o)) { h['Access-Control-Allow-Origin'] = o; h['Access-Control-Allow-Headers'] = 'content-type, apikey'; h['Access-Control-Allow-Methods'] = 'POST'; }
+  const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: h });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: h });
+  if (req.method !== 'POST') return out({ error: 'Método no permitido.' }, 405);
+  try {
+    const raw = await req.text(); if (raw.length > 7_000_000) throw new Aviso('La foto es demasiado grande.', 413);
+    let d; try { d = JSON.parse(raw); } catch { throw new Aviso('Datos no válidos.'); }
+    const ip = tx((req.headers.get('x-forwarded-for') ?? '').split(',')[0], 45), eq = tx(req.headers.get('user-agent'), 250);
+
+    // Propuesta de un propietario desde la página, con sus fotos.
+    if (d.accion === 'propuesta') {
+      const tel = String(d.telefono ?? '').replace(/\D/g, '');
+      const t0 = new Date(Date.now() - 5000).toISOString();
+      await rpc('enviar_solicitud', { p_clase: 'Vender', p_nombre: String(d.nombre ?? ''), p_telefono: String(d.telefono ?? ''), p_detalle: d.detalle ?? {}, p_autoriza: d.autoriza === true });
+      const { data: s } = await sb.from('solicitudes').select('id').eq('telefono', tel).eq('clase', 'Vender').gte('creado', t0).is('llave', null).order('creado', { ascending: false }).limit(1).maybeSingle();
+      if (!s) return out({ ok: true });
+      const llave = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/[+/=]/g, (c) => ({ '+': '-', '/': '_', '=': '' }[c]!));
+      await sb.from('solicitudes').update({ llave }).eq('id', s.id);
+      return out({ ok: true, llave });
+    }
+    const llave = String(d.llave ?? ''); if (!LL.test(llave)) throw new Aviso('El enlace no es válido.', 404);
+    if (d.accion === 'propuesta_foto') {
+      const { data: s } = await sb.from('solicitudes').select('id,fotos,creado').eq('llave', llave).maybeSingle();
+      if (!s || Date.now() - +new Date(s.creado) > 864e5) throw new Aviso('El enlace ya no admite fotos.', 410);
+      if (s.fotos.length >= 12) throw new Aviso('Puede enviar hasta 12 fotos.');
+      const n = `solicitud/${s.id}/${crypto.randomUUID()}.jpg`;
+      const { error } = await sb.storage.from('expedientes').upload(n, jpg(d.foto), { contentType: 'image/jpeg' }); if (error) throw new Aviso('No se pudo subir la foto.', 500);
+      await sb.from('solicitudes').update({ fotos: [...s.fotos, n] }).eq('id', s.id);
+      return out({ ok: true, fotos: s.fotos.length + 1 });
+    }
+
+    const { data: c } = await sb.from('contratos').select('*').eq('llave', llave).maybeSingle();
+    if (!c) throw new Aviso('El enlace no es válido.', 404);
+    if (c.estado === 'Anulado') throw new Aviso('Este contrato fue anulado. Pida uno nuevo a Soy Dueño.', 410);
+    const abierto = ['Enviado', 'Por firmar'].includes(c.estado);
+    if (abierto && new Date(c.vence) < new Date()) throw new Aviso('El enlace venció. Pida uno nuevo a Soy Dueño.', 410);
+    const vista = async (k = c) => {
+      const { data: f } = await sb.from('contrato_firmas').select('orden,nombre,papel,documento,trazo,huella,creado,ip').eq('contrato_id', k.id).order('orden');
+      const { data: p } = k.propiedad_id ? await sb.from('propiedades').select('fotos').eq('id', k.propiedad_id).maybeSingle() : { data: null };
+      return { numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, propietario: k.propietario, propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
+        texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, firmantes: k.firmantes.map((x: { nombre: string; papel: string }) => ({ nombre: x.nombre, papel: x.papel })), firmas: f ?? [], creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
+        informe: ['Firmado', 'Terminado'].includes(k.estado) ? await rpc('informe_propietario', { p_contrato: k.id }) : null };
+    };
+    const fresco = async () => vista((await sb.from('contratos').select('*').eq('id', c.id).single()).data);
+    if (d.accion === 'ver') { if (!c.abierto) await rpc('contrato_abrir', { p_id: c.id, p_ip: ip, p_equipo: eq }); return out(await vista()); }
+    if (d.accion === 'informe') return out({ estado: c.estado, informe: await rpc('informe_propietario', { p_contrato: c.id }) });
+    if (d.accion === 'datos') {
+      if (!abierto) throw new Aviso('Este contrato ya no se puede completar.');
+      const x = d.datos ?? {}, uno = (v: unknown, l: string[], m: string) => { if (!l.includes(String(v))) throw new Aviso(m); return String(v); }, req_ = (v: unknown, m: string, n = 3, k = 160) => { const t = tx(v, k); if (t.length < n) throw new Aviso(m); return may(t); };
+      const t: Record<string, unknown> & { civil: string; calidad: string; copropietario?: Record<string, string> } = { nombre: nom(req_(x.nombre, 'Escriba su nombre completo.', 5, 80)), tipoDoc: uno(x.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', civil: uno(x.civil, CIVIL, 'Elija su estado civil.'), calidad: uno(x.calidad, CAL, 'Elija en qué calidad firma.'), domicilio: req_(x.domicilio, 'Escriba su domicilio.', 5), direccion: req_(x.direccion, 'Escriba la dirección del inmueble.', 5), matricula: tx(x.matricula, 40), cargas: tx(x.cargas, 300) };
+      t.documento = doc(t.tipoDoc as string, String(x.documento ?? ''));
+      const F = [{ nombre: t.nombre, documento: t.documento, papel: t.calidad }];
+      const par = t.civil === CIVIL[1], cop = t.calidad === CAL[1];
+      if ((par && t.calidad !== CAL[2] && t.calidad !== CAL[3]) || cop) {
+        const y = x.copropietario ?? {}, q = par ? 'su cónyuge' : 'el copropietario';
+        t.copropietario = { nombre: nom(req_(y.nombre, `Escriba el nombre completo de ${q}.`, 5, 80)), tipoDoc: uno(y.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', calidad: par ? 'Cónyuge' : 'Copropietario(a)' };
+        t.copropietario.documento = doc(t.copropietario.tipoDoc, String(y.documento ?? ''));
+        if (t.copropietario.documento === t.documento) throw new Aviso('Los dos documentos no pueden ser iguales.');
+        F.push({ nombre: t.copropietario.nombre, documento: t.copropietario.documento, papel: t.copropietario.calidad });
+      }
+      const texto = contrato(c, t), huella = await sha(texto);
+      await rpc('contrato_datos', { p_id: c.id, p_datos: t, p_firmantes: F, p_texto: texto, p_huella: huella, p_ip: ip, p_equipo: eq });
+      return out(await fresco());
+    }
+    if (d.accion === 'firmar') {
+      if (d.acepta !== true) throw new Aviso('Marque que leyó y acepta el contrato.');
+      const tr = String(d.trazo ?? ''); if (!/^data:image\/png;base64,[A-Za-z0-9+/=]{300,200000}$/.test(tr)) throw new Aviso('Trace su firma en el recuadro.');
+      const n = `contrato/${c.id}/${crypto.randomUUID()}.jpg`, { error } = await sb.storage.from('expedientes').upload(n, jpg(d.foto), { contentType: 'image/jpeg' }); if (error) throw new Aviso('No se pudo subir la foto del documento.', 500);
+      try { await rpc('contrato_firmar', { p_id: c.id, p_orden: Number(d.orden), p_huella: String(d.huella ?? ''), p_trazo: tr, p_foto: n, p_ip: ip, p_equipo: eq }); } catch (e) { await sb.storage.from('expedientes').remove([n]); throw e; }
+      return out(await fresco());
+    }
+    throw new Aviso('Acción no válida.');
+  } catch (e) { return e instanceof Aviso ? out({ error: e.message }, e.s) : (console.error(e), out({ error: 'No se pudo completar. Intente de nuevo.' }, 500)); }
+});
