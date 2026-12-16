@@ -30,8 +30,8 @@ async function dentro(){
  if(error){entra();return falla('No hay conexión. Intente de nuevo.')}
  if(!data||!data.activo){await sb.auth.signOut({scope:'local'});entra();return falla('Su acceso no está activo.')}
  SD.yo=data;try{await SD.traeEquipo()}catch{SD.equipo=[data]}
- document.body.classList.toggle('vend',!SD.dueno());$('#ent').hidden=true;abrir()}
-$('#ent form').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));f.querySelector('button').disabled=true;$('#ent .err').textContent='';
+ document.body.classList.toggle('vend',!SD.dueno());$('#ent').hidden=true;abrir();if(SD.dueno())sb.channel('v-equipo').on('postgres_changes',{event:'*',schema:'public',table:'equipo'},()=>SD.traeEquipo().catch(()=>{})).subscribe()}
+$('#ent form').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const f=e.target,d=Object.fromEntries(new FormData(f));f.querySelector('button').disabled=true;$('#ent .err').textContent='';
  try{
   if(inv){if(d.clave.length<10)return falla('La clave debe tener al menos 10 caracteres.');if(d.clave!==d.otra)return falla('Las claves no coinciden.');
    const r=await llama({enlace:inv.t,accion:'usar',correo:d.correo,clave:d.clave});if(!r.ok)return falla(r.d.error||'No se pudo crear el acceso.');
