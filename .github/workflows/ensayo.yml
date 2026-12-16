@@ -21,4 +21,4 @@ jobs:
         run: |
           tail -5 dev.log
           git config user.name ensayo && git config user.email ensayo@soydueno.com
-          git checkout --orphan capturas && git rm -rqf --cached . && git add -f cap/*.png && git commit -qm capturas && git push -qf origin capturas
+          git checkout --orphan capturas && git rm -rqf --cached . && git add -f cap/* && git commit -qm capturas && git push -qf origin capturas
