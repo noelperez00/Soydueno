@@ -31,7 +31,7 @@ async function solicitud(req){
 // Señal anónima de interés. No guarda nombre, teléfono ni dirección IP.
 async function interes(req){
   if(req.method!=='POST')return json({error:'Método no permitido.'},405);
-  if(req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Origen no permitido.'},403);
+  const or=req.headers.get('Origin');if(or&&or!==new URL(req.url).origin)return json({error:'Origen no permitido.'},403);
   if(/bot|crawl|spider|preview|headless/i.test(req.headers.get('User-Agent')||''))return json({ok:true});
   const t=await req.text();if(t.length>400)return json({error:'Señal no válida.'},413);
   let d;try{d=JSON.parse(t)}catch{return json({error:'Señal no válida.'},400)}
