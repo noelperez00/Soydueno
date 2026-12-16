@@ -19,6 +19,15 @@ const jpg = (b: unknown, max = 5_500_000) => {
   const r = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)); if (r[0] !== 0xff || r[1] !== 0xd8) throw new Aviso('La foto no es válida.'); return r;
 };
 const rpc = async (f: string, a: Record<string, unknown>) => { const { data, error } = await sb.rpc(f, a); if (error) throw new Aviso(error.code === 'P0001' ? error.message : 'No se pudo guardar. Intente de nuevo.', error.code === 'P0001' ? 400 : 500); return data; };
+// Telnyx Verify. La llave vive solo como secreto del servidor; el perfil se crea una vez con la acción «preparar».
+const TX = Deno.env.get('TELNYX_API_KEY') ?? '';
+const telnyx = async (ruta: string, body: unknown) => {
+  const r = await fetch('https://api.telnyx.com/v2' + ruta, { method: 'POST', headers: { Authorization: 'Bearer ' + TX, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) console.error('telnyx', ruta.split('/')[1], r.status, JSON.stringify((d.errors ?? []).map((e: { code: string; title: string; detail?: string }) => [e.code, e.title, e.detail])).slice(0, 400));
+  return { ok: r.ok, estado: r.status, d };
+};
+const perfil = async () => TX ? (await sb.from('llaves').select('valor').eq('nombre', 'telnyx_perfil').maybeSingle()).data?.valor ?? '' : '';
 const LL = /^[A-Za-z0-9_-]{40,60}$/;
 
 Deno.serve(async (req) => {
@@ -44,6 +53,19 @@ Deno.serve(async (req) => {
       await sb.from('solicitudes').update({ llave }).eq('id', s.id);
       return out({ ok: true, llave });
     }
+    // Prepara el servicio de códigos. Solo lo puede pedir la propia base de datos.
+    if (d.accion === 'preparar') {
+      const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
+      if (!a?.valor || req.headers.get('x-aviso') !== a.valor) throw new Aviso('Sin permiso.', 403);
+      if (!TX) return out({ ok: false, falta: 'TELNYX_API_KEY' });
+      if (await perfil()) return out({ ok: true, ya: true });
+      const t = await telnyx('/verify_profiles/templates', { text: '{{app_name}}: su código para firmar el contrato es {{code}}. No lo comparta.' });
+      if (!t.ok) return out({ ok: false, paso: 'plantilla', estado: t.estado, errores: t.d.errors });
+      const p = await telnyx('/verify_profiles', { name: 'Soy Dueno contratos', sms: { app_name: 'Soy Dueno', code_length: 6, alpha_sender: 'Soy Dueno', messaging_template_id: t.d.data.id, whitelisted_destinations: ['DO', 'US', 'PR', 'CA', 'ES'], default_verification_timeout_secs: 600 } });
+      if (!p.ok) return out({ ok: false, paso: 'perfil', estado: p.estado, errores: p.d.errors });
+      const { error } = await sb.from('llaves').upsert({ nombre: 'telnyx_perfil', valor: p.d.data.id }); if (error) throw error;
+      return out({ ok: true });
+    }
     const llave = String(d.llave ?? ''); if (!LL.test(llave)) throw new Aviso('El enlace no es válido.', 404);
     if (d.accion === 'propuesta_foto') {
       const { data: s } = await sb.from('solicitudes').select('id,fotos,creado').eq('llave', llave).maybeSingle();
@@ -61,10 +83,10 @@ Deno.serve(async (req) => {
     const abierto = ['Enviado', 'Por firmar'].includes(c.estado);
     if (abierto && new Date(c.vence) < new Date()) throw new Aviso('El enlace venció. Pida uno nuevo a Soy Dueño.', 410);
     const vista = async (k = c) => {
-      const { data: f } = await sb.from('contrato_firmas').select('orden,nombre,papel,documento,trazo,huella,creado,ip').eq('contrato_id', k.id).order('orden');
+      const { data: f } = await sb.from('contrato_firmas').select('orden,nombre,papel,documento,trazo,huella,creado,ip,telefono').eq('contrato_id', k.id).order('orden');
       const { data: p } = k.propiedad_id ? await sb.from('propiedades').select('fotos').eq('id', k.propiedad_id).maybeSingle() : { data: null };
       return { numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, propietario: k.propietario, propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
-        texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, firmantes: k.firmantes.map((x: { nombre: string; papel: string }) => ({ nombre: x.nombre, papel: x.papel })), firmas: f ?? [], creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
+        texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, conSms: abierto && !!(await perfil()), sms: !!k.datos?.sms, firmantes: k.firmantes.map((x: { nombre: string; papel: string; telefono?: string }) => ({ nombre: x.nombre, papel: x.papel, tel: String(x.telefono ?? '').slice(-4) })), firmas: (f ?? []).map((x) => ({ ...x, telefono: x.telefono.slice(-4) })), creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
         informe: ['Firmado', 'Terminado'].includes(k.estado) ? await rpc('informe_propietario', { p_contrato: k.id }) : null };
     };
     const fresco = async () => vista((await sb.from('contratos').select('*').eq('id', c.id).single()).data);
@@ -73,20 +95,41 @@ Deno.serve(async (req) => {
     if (d.accion === 'datos') {
       if (!abierto) throw new Aviso('Este contrato ya no se puede completar.');
       const x = d.datos ?? {}, uno = (v: unknown, l: string[], m: string) => { if (!l.includes(String(v))) throw new Aviso(m); return String(v); }, req_ = (v: unknown, m: string, n = 3, k = 160) => { const t = tx(v, k); if (t.length < n) throw new Aviso(m); return may(t); };
-      const t: Record<string, unknown> & { civil: string; calidad: string; copropietario?: Record<string, string> } = { nombre: nom(req_(x.nombre, 'Escriba su nombre completo.', 5, 80)), tipoDoc: uno(x.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', civil: uno(x.civil, CIVIL, 'Elija su estado civil.'), calidad: uno(x.calidad, CAL, 'Elija en qué calidad firma.'), domicilio: req_(x.domicilio, 'Escriba su domicilio.', 5), direccion: req_(x.direccion, 'Escriba la dirección del inmueble.', 5), matricula: tx(x.matricula, 40), cargas: tx(x.cargas, 300) };
+      const t: Record<string, unknown> & { civil: string; calidad: string; copropietario?: Record<string, string> } = { nombre: nom(req_(x.nombre, 'Escriba su nombre completo.', 5, 80)), tipoDoc: uno(x.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', civil: uno(x.civil, CIVIL, 'Elija su estado civil.'), calidad: uno(x.calidad, CAL, 'Elija en qué calidad firma.'), domicilio: req_(x.domicilio, 'Escriba su domicilio.', 5), direccion: req_(x.direccion, 'Escriba la dirección del inmueble.', 5), matricula: tx(x.matricula, 40), cargas: tx(x.cargas, 300), sms: !!(await perfil()) };
       t.documento = doc(t.tipoDoc as string, String(x.documento ?? ''));
-      const F = [{ nombre: t.nombre, documento: t.documento, papel: t.calidad }];
+      const F: Record<string, unknown>[] = [{ nombre: t.nombre, documento: t.documento, papel: t.calidad, telefono: c.telefono }];
       const par = t.civil === CIVIL[1], cop = t.calidad === CAL[1];
       if ((par && t.calidad !== CAL[2] && t.calidad !== CAL[3]) || cop) {
         const y = x.copropietario ?? {}, q = par ? 'su cónyuge' : 'el copropietario';
         t.copropietario = { nombre: nom(req_(y.nombre, `Escriba el nombre completo de ${q}.`, 5, 80)), tipoDoc: uno(y.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', calidad: par ? 'Cónyuge' : 'Copropietario(a)' };
         t.copropietario.documento = doc(t.copropietario.tipoDoc, String(y.documento ?? ''));
         if (t.copropietario.documento === t.documento) throw new Aviso('Los dos documentos no pueden ser iguales.');
-        F.push({ nombre: t.copropietario.nombre, documento: t.copropietario.documento, papel: t.copropietario.calidad });
+        let m = String(y.telefono ?? '').replace(/\D/g, ''); if (m.length === 10) m = '1' + m;
+        if (t.sms && (m.length < 11 || m.length > 15)) throw new Aviso(`Escriba el teléfono de ${q}, con código de área.`);
+        t.copropietario.telefono = m;
+        F.push({ nombre: t.copropietario.nombre, documento: t.copropietario.documento, papel: t.copropietario.calidad, telefono: m });
       }
       const texto = contrato(c, t), huella = await sha(texto);
       await rpc('contrato_datos', { p_id: c.id, p_datos: t, p_firmantes: F, p_texto: texto, p_huella: huella, p_ip: ip, p_equipo: eq });
       return out(await fresco());
+    }
+    if (d.accion === 'codigo' || d.accion === 'confirmar') {
+      const pf = await perfil(), orden = Number(d.orden), huella = String(d.huella ?? ''); if (!pf) throw new Aviso('El envío de códigos no está disponible. Escríbanos por WhatsApp.', 503);
+      if (!Number.isInteger(orden)) throw new Aviso('Datos no válidos.');
+      const falla = () => new Aviso('No se pudo completar con el servicio de mensajes. Intente en un minuto.', 502);
+      if (d.accion === 'codigo') {
+        const k = await rpc('codigo_pedir', { p_id: c.id, p_orden: orden, p_huella: huella });
+        const r = await telnyx('/verifications/sms', { phone_number: '+' + k.telefono, verify_profile_id: pf, timeout_secs: 600 }).catch(() => null);
+        if (!r?.ok) throw r && r.estado >= 400 && r.estado < 500 && r.estado !== 401 && r.estado !== 429 ? new Aviso('No se pudo enviar el código a ese teléfono. Escríbanos por WhatsApp.') : falla();
+        return out({ ok: true, tel: k.telefono.slice(-4) });
+      }
+      const cod = String(d.codigo ?? '').replace(/\D/g, ''); if (cod.length !== 6) throw new Aviso('Escriba los 6 dígitos del código.');
+      const k = await rpc('codigo_intento', { p_id: c.id, p_orden: orden, p_huella: huella });
+      const r = await telnyx(`/verifications/by_phone_number/${encodeURIComponent('+' + k.telefono)}/actions/verify`, { code: cod, verify_profile_id: pf }).catch(() => null);
+      const e = r?.d?.data?.response_code;
+      if (e !== 'accepted') throw e === 'rejected' ? new Aviso('El código no es correcto.') : e === 'expired' ? new Aviso('El código venció. Pida uno nuevo.') : e === 'max_attempts_exceeded' ? new Aviso('Demasiados intentos. Pida un código nuevo.') : r?.estado === 404 ? new Aviso('El código venció. Pida uno nuevo.') : falla();
+      await rpc('codigo_listo', { p_codigo: k.id, p_ip: ip, p_equipo: eq });
+      return out({ ok: true });
     }
     if (d.accion === 'firmar') {
       if (d.acepta !== true) throw new Aviso('Marque que leyó y acepta el contrato.');
