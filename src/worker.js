@@ -28,6 +28,15 @@ async function solicitud(req){
     const e=await r.json().catch(()=>({}));return json({error:e.code==='P0001'?e.message:'No se pudo guardar la solicitud.'},e.code==='P0001'?400:502);
   }catch{return json({error:'No se pudo guardar la solicitud.'},502)}
 }
+// Señal anónima de interés. No guarda nombre, teléfono ni dirección IP.
+async function interes(req){
+  if(req.method!=='POST')return json({error:'Método no permitido.'},405);
+  if(req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Origen no permitido.'},403);
+  if(/bot|crawl|spider|preview|headless/i.test(req.headers.get('User-Agent')||''))return json({ok:true});
+  const t=await req.text();if(t.length>400)return json({error:'Señal no válida.'},413);
+  let d;try{d=JSON.parse(t)}catch{return json({error:'Señal no válida.'},400)}
+  try{const r=await sb('/rpc/registrar_interes',{method:'POST',body:JSON.stringify({p_sesion:d.sesion,p_clase:d.clase,p_propiedad:String(d.propiedad||''),p_origen:String(d.origen||'')})});return json({ok:r.ok},r.ok?200:400)}catch{return json({ok:false},502)}
+}
 async function tasa(req){
   if(req.method!=='GET')return json({error:'Método no permitido.'},405);
   try{
@@ -40,6 +49,7 @@ export default{async fetch(req,env){
   const p=new URL(req.url).pathname;
   if(p==='/datos.js')return datos(req,env);
   if(p==='/api/solicitud')return solicitud(req);
+  if(p==='/api/interes')return interes(req);
   if(p==='/api/tasa')return tasa(req);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);
   if(p==='/panel'||p.startsWith('/panel/')){h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','no-cache');h.set('Content-Security-Policy',CSP)}
