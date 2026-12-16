@@ -56,9 +56,11 @@ const L={
  settings:async()=>{const a=await uno(sb.from('ajustes').select('*').eq('id',1).single()),i=SD.dueno()?(await uno(sb.from('ajustes_internos').select('doc').eq('id',1).single())).doc:{},w=a.whatsapp;return[['main',{co:'Soy Dueño',comm:5,wa:w.length===11&&w[0]==='1'?w.slice(1).replace(/(...)(...)(....)/,'$1-$2-$3'):w,...i,tasaT:a.tasa_tipo,agent:SD.yo.nombre}]]},
  inter:async()=>SD.dueno()?(await uno(sb.from('interes').select('*').neq('clase','Vista').gte('creado',new Date(Date.now()-6048e5).toISOString()).order('creado',{ascending:false}).limit(1000))).map(r=>['i'+r.id,r]):[],
  contr:async()=>SD.dueno()?(await todo(()=>sb.from('contratos').select('id,numero,propiedad_id,tipo,dias,comision,precio,propietario,telefono,llave,estado,vence,abierto,firmado,fin,creado').order('creado',{ascending:false}))).map(r=>[r.id,r]):[],
+ capt:async()=>SD.dueno()?(await todo(()=>sb.from('captacion').select('id,doc').order('id'))).map(r=>[r.id,r.doc]):[],
+ pres:async()=>SD.dueno()?(await todo(()=>sb.from('presentaciones').select('*').order('id'))).map(r=>[r.id,r]):[],
  com:async()=>{if(SD.dueno())return(await todo(()=>sb.from('comisiones').select('*').order('cobrada',{ascending:false}))).map(r=>[r.id,r]);const d=await uno(sb.rpc('mis_comisiones'));SD.est=Object.fromEntries(d.est.map(x=>[x.id,+x.monto]));return d.cob.map(r=>[r.id,r])},
  solic:async()=>SD.dueno()?(await todo(()=>sb.from('solicitudes').select('*').eq('clase','Vender').eq('atendida',false).order('creado',{ascending:false}))).map(r=>[r.id,r]):[]};
-const TB={clients:'clientes',visits:'visitas',properties:'propiedades',settings:'ajustes',solic:'solicitudes',com:'comisiones',inter:'interes',contr:'contratos'},VI={};
+const TB={clients:'clientes',visits:'visitas',properties:'propiedades',settings:'ajustes',solic:'solicitudes',com:'comisiones',inter:'interes',contr:'contratos',capt:'captacion',pres:'presentaciones'},VI={};
 const db={collection:k=>({onSnapshot(cb,err){let ok=false,t,vistos=null;
   const lee=async()=>{try{const r=await L[k]();if(k==='clients'){const n=vistos&&r.filter(([id,d])=>!vistos.has(id)&&d.src==='Página web'&&id[0]==='w');vistos=new Set(r.map(x=>x[0]));if(n?.length)setTimeout(()=>SD.nueva?.(n[0]),50)}if(k==='inter'){const n=vistos&&r.filter(([id])=>!vistos.has(id));vistos=new Set(r.map(x=>x[0]));if(n?.length)setTimeout(()=>SD.interes?.(n[0][1]),50)}ok=true;cb({docs:r.map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}})}catch(e){if(!ok)err(e)}};
   VI[k]=()=>{clearTimeout(t);t=setTimeout(lee,200)};lee();
@@ -69,11 +71,13 @@ const db={collection:k=>({onSnapshot(cb,err){let ok=false,t,vistos=null;
    if(k==='visits')await uno(sb.from('visitas').upsert({id,cliente_id:b.client,doc:b,actualizado:new Date().toISOString()}));
    if(k==='properties'){const{_u,...doc}=b;await uno(sb.rpc('guardar_propiedad',{p_id:id,p:{...doc,fotos:doc.pics||[],unidades:_u||[],plan:doc.ini&&doc.mon?{reserva:doc.reserva||0,firma:doc.firma||0,obra:doc.ini-(doc.firma||0),meses:doc.mon}:null},interno:doc}))}
    if(k==='settings'){const{agent,...doc}=b;await uno(sb.rpc('guardar_ajustes',{p:{...doc,wa:ph(doc.wa)===''?'':doc.wa,tasaT:doc.tasaT}}));if(agent&&agent!==SD.yo.nombre){await uno(sb.from('equipo').update({nombre:agent}).eq('id',SD.yo.id));SD.yo.nombre=agent;await SD.traeEquipo()}}
+   if(k==='capt')await uno(sb.from('captacion').upsert({id,telefono:ph(b.phone),enlace:b.link||'',doc:b,actualizado:new Date().toISOString()}));
    if(k==='solic')await uno(sb.from('solicitudes').update({atendida:true}).eq('id',id))},
   async delete(){await uno(sb.from(TB[k]).delete().eq('id',id))}}}};
 const refresca=()=>{if(document.visibilityState==='visible'&&SD.yo)for(const k in VI)VI[k]()};document.addEventListener('visibilitychange',refresca);addEventListener('online',refresca);
 const assets={async upload(b){const n=crypto.randomUUID()+'.jpg',{error}=await sb.storage.from('fotos').upload(n,b,{contentType:'image/jpeg',cacheControl:'31536000'});if(error)throw Error('No se pudo subir la foto.');return{id:sb.storage.from('fotos').getPublicUrl(n).data.publicUrl}}};
 SD.fotos=async L=>{const o=[];for(const n of L||[]){const{data,error}=await sb.storage.from('expedientes').download(n);if(error)throw error;o.push((await assets.upload(new Blob([data],{type:'image/jpeg'}))).id)}return o};
+SD.sube=async(b,r)=>{const n=`captacion/${r}/${crypto.randomUUID()}.jpg`,{error}=await sb.storage.from('expedientes').upload(n,b,{contentType:'image/jpeg'});if(error)throw Error('No se pudo subir la foto.');return n};
 SD.ver=async n=>(await uno(sb.storage.from('expedientes').createSignedUrl(n,300))).signedUrl;
 window.claude={use:async n=>{await listo;return n==='db'?db:n==='assets'&&SD.dueno()?assets:null}};
 }
