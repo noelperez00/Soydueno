@@ -1,0 +1,1 @@
+{"name": "Soy Dueño, panel", "short_name": "Soy Dueño", "lang": "es", "id": "/panel/", "start_url": "/panel/", "scope": "/panel/", "display": "standalone", "background_color": "#0c2f48", "theme_color": "#0c2f48", "icons": [{"src": "/icono.png", "sizes": "256x256", "type": "image/png"}]}

@@ -3,6 +3,8 @@
 const BASE='https://iupuqxexefuypcypdpil.supabase.co/rest/v1',CLAVE='sb_publishable_-a_BeGEWEC1lrDFfBEMSLA_6ZH1T5nn';
 const TASA='https://app.panorard.com/api/public/reference-rates';
 const SEG={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY'};
+const SUPA='https://iupuqxexefuypcypdpil.supabase.co';
+const CSP=`default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' ${SUPA} data: blob:; connect-src 'self' ${SUPA} ${SUPA.replace('https','wss')}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 const ok=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const json=(o,s=200,c='no-store')=>new Response(JSON.stringify(o),{status:s,headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':c}});
 const sb=(ruta,o={})=>fetch(BASE+ruta,{...o,headers:{apikey:CLAVE,'Content-Type':'application/json',...o.headers},signal:AbortSignal.timeout(6000)});
@@ -40,5 +42,6 @@ export default{async fetch(req,env){
   if(p==='/api/solicitud')return solicitud(req);
   if(p==='/api/tasa')return tasa(req);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);
+  if(p==='/panel'||p.startsWith('/panel/')){h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','no-cache');h.set('Content-Security-Policy',CSP)}
   return new Response(r.body,{status:r.status,headers:h});
 }};
