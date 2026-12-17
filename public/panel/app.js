@@ -59,10 +59,11 @@ const L={
  capt:async()=>SD.dueno()?(await todo(()=>sb.from('captacion').select('id,doc').order('id'))).map(r=>[r.id,r.doc]):[],
  pres:async()=>SD.dueno()?(await todo(()=>sb.from('presentaciones').select('*').order('id'))).map(r=>[r.id,r]):[],
  com:async()=>{if(SD.dueno())return(await todo(()=>sb.from('comisiones').select('*').order('cobrada',{ascending:false}))).map(r=>[r.id,r]);const d=await uno(sb.rpc('mis_comisiones'));SD.est=Object.fromEntries(d.est.map(x=>[x.id,+x.monto]));return d.cob.map(r=>[r.id,r])},
+ sem:async()=>{const{data,error}=await sb.rpc('semana');if(error&&error.code!=='PGRST202')throw error;return data?[['s',data]]:[]},
  solic:async()=>SD.dueno()?(await todo(()=>sb.from('solicitudes').select('*').eq('clase','Vender').eq('atendida',false).order('creado',{ascending:false}))).map(r=>[r.id,r]):[]};
-const TB={clients:'clientes',visits:'visitas',properties:'propiedades',settings:'ajustes',solic:'solicitudes',com:'comisiones',inter:'interes',contr:'contratos',capt:'captacion',pres:'presentaciones'},VI={};
+const TB={clients:'clientes',visits:'visitas',properties:'propiedades',settings:'ajustes',solic:'solicitudes',com:'comisiones',inter:'interes',contr:'contratos',capt:'captacion',pres:'presentaciones',sem:'equipo'},VI={};
 const db={collection:k=>({onSnapshot(cb,err){let ok=false,t,vistos=null;
-  const lee=async()=>{try{const r=await L[k]();if(k==='clients'){const n=vistos&&r.filter(([id,d])=>!vistos.has(id)&&d.src==='Página web'&&id[0]==='w');vistos=new Set(r.map(x=>x[0]));if(n?.length)setTimeout(()=>SD.nueva?.(n[0]),50)}if(k==='inter'){const n=vistos&&r.filter(([id])=>!vistos.has(id));vistos=new Set(r.map(x=>x[0]));if(n?.length)setTimeout(()=>SD.interes?.(n[0][1]),50)}ok=true;cb({docs:r.map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}})}catch(e){if(!ok)err(e)}};
+  const lee=async()=>{try{const r=await L[k]();if(ok&&['clients','visits','capt','com','properties','settings'].includes(k))VI.sem?.();if(k==='clients'){const n=vistos&&r.filter(([id,d])=>!vistos.has(id)&&d.src==='Página web'&&id[0]==='w');vistos=new Set(r.map(x=>x[0]));if(n?.length)setTimeout(()=>SD.nueva?.(n[0]),50)}if(k==='inter'){const n=vistos&&r.filter(([id])=>!vistos.has(id));vistos=new Set(r.map(x=>x[0]));if(n?.length)setTimeout(()=>SD.interes?.(n[0][1]),50)}ok=true;cb({docs:r.map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}})}catch(e){if(!ok)err(e)}};
   VI[k]=()=>{clearTimeout(t);t=setTimeout(lee,200)};lee();
   sb.channel('v-'+k).on('postgres_changes',{event:'*',schema:'public',table:TB[k]},()=>{VI[k]();if(!SD.dueno()&&(k==='clients'||k==='properties'))VI.com?.()}).subscribe()}}),
  doc:p=>{const i=p.indexOf('/'),k=p.slice(0,i),id=p.slice(i+1);return{
