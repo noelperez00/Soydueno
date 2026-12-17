@@ -71,6 +71,14 @@ Deno.serve(async (req) => {
       const { error } = await sb.from('llaves').upsert({ nombre: 'telnyx_perfil', valor: p.d.data.id }); if (error) throw error;
       return out({ ok: true });
     }
+    // Envía un código de prueba. Solo lo puede pedir la propia base de datos.
+    if (d.accion === 'probar') {
+      const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
+      if (!a?.valor || req.headers.get('x-aviso') !== a.valor) throw new Aviso('Sin permiso.', 403);
+      const pf = await perfil(); if (!pf) return out({ ok: false, falta: 'perfil' });
+      const r = await telnyx('/verifications/sms', { phone_number: String(d.telefono), verify_profile_id: pf, timeout_secs: 600 });
+      return out({ ok: r.ok, estado: r.estado, errores: r.d.errors, dato: r.d.data && { id: r.d.data.id, status: r.d.data.status } });
+    }
     const llave = String(d.llave ?? ''); if (!LL.test(llave)) throw new Aviso('El enlace no es válido.', 404);
     if (d.accion === 'propuesta_foto') {
       const { data: s } = await sb.from('solicitudes').select('id,fotos,creado').eq('llave', llave).maybeSingle();
