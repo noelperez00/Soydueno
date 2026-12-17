@@ -46,6 +46,15 @@ Deno.serve(async (req) => {
     let d; try { d = JSON.parse(raw); } catch { throw new Aviso('Datos no válidos.'); }
     const ip = tx((req.headers.get('x-forwarded-for') ?? '').split(',')[0], 45), eq = tx(req.headers.get('user-agent'), 250);
 
+    // El propietario comienza solo. Si los contratos todavía no están habilitados, responde «cerrado» y la página envía una solicitud normal.
+    if (d.accion === 'iniciar') {
+      if (d.autoriza !== true) throw new Aviso('Marque la autorización para poder responderle.');
+      const v = d.previo ?? {}, nn = (x: unknown, mx: number) => { const n = Number(x); return Number.isFinite(n) && n > 0 && n <= mx ? n : ''; };
+      const previo = { tipo: TIPOS.includes(String(v.tipo)) ? String(v.tipo) : '', provincia: tx(v.provincia, 40), ciudad: tx(v.ciudad, 40), sector: nom(tx(v.sector, 50)), precio: nn(v.precio, 999999999), habitaciones: nn(v.habitaciones, 30), banos: nn(v.banos, 30), parqueos: nn(v.parqueos, 30), metros: nn(v.metros, 9999999), estado: ESTADOS.includes(String(v.estado)) ? String(v.estado) : '', descripcion: may(tx(v.descripcion, 1500)), amenidades: Array.isArray(v.amenidades) ? AMEN.filter((a) => v.amenidades.includes(a)) : [], lugar: tx(v.lugar, 90) };
+      const og = ip ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sd:' + ip)))].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('') : '';
+      const r = await rpc('iniciar_alta', { p_nombre: nom(tx(d.nombre, 80)), p_telefono: String(d.telefono ?? ''), p_correo: mail(d.correo), p_previo: previo, p_origen: og });
+      return out(r ? { ok: true, ...r } : { ok: true, cerrado: true });
+    }
     // Propuesta de un propietario desde la página, con sus fotos.
     if (d.accion === 'propuesta') {
       const tel = String(d.telefono ?? '').replace(/\D/g, '');
@@ -107,7 +116,7 @@ Deno.serve(async (req) => {
     const ficha = async () => {
       const { data: q } = al?.propiedad_id ? await sb.from('propiedades').select('titulo,tipo,provincia,ciudad,sector,precio,habitaciones,banos,parqueos,metros,estado,entrega,descripcion,amenidades,fotos,videos').eq('id', al.propiedad_id).maybeSingle() : { data: null };
       const { data: n } = q && !c && !+q.precio ? await sb.from('propiedades_internas').select('doc').eq('propiedad_id', al.propiedad_id).maybeSingle() : { data: null };
-      return { ...(q ?? {}), precio: c ? +c.precio : q && +q.precio ? +q.precio : +(n?.doc?.price ?? 0) || '', fotos: q?.fotos ?? al?.fotos ?? [], videos: q?.videos ?? [] };
+      return { ...(q ?? al?.previo ?? {}), precio: !q && al?.previo?.precio ? +al.previo.precio : c ? +c.precio : q && +q.precio ? +q.precio : +(n?.doc?.price ?? 0) || '', fotos: q?.fotos ?? al?.fotos ?? [], videos: q?.videos ?? [] };
     };
     if (d.accion === 'alta_foto' || d.accion === 'alta_video' || d.accion === 'alta') {
       if (!al) throw new Aviso('Este enlace no admite cambios.');
