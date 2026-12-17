@@ -1,5 +1,6 @@
 // Soy Dueño. Catálogo y solicitudes en Supabase; tasa de referencia de Panora Exchange.
 // La clave es la publicable: solo permite leer lo publicado y enviar una solicitud.
+import PROV from './provincias.js';
 const BASE='https://iupuqxexefuypcypdpil.supabase.co/rest/v1',CLAVE='sb_publishable_-a_BeGEWEC1lrDFfBEMSLA_6ZH1T5nn';
 const TASA='https://app.panorard.com/api/public/reference-rates';
 const SEG={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY'};
@@ -8,14 +9,39 @@ const CSP=`default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'sel
 const ok=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const json=(o,s=200,c='no-store')=>new Response(JSON.stringify(o),{status:s,headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':c}});
 const sb=(ruta,o={})=>fetch(BASE+ruta,{...o,headers:{apikey:CLAVE,'Content-Type':'application/json',...o.headers},signal:AbortSignal.timeout(6000)});
+// Para la lista solo viaja lo necesario; el detalle de cada propiedad se pide al abrirla. Así aguanta miles.
+const CAMPOS='id,title,type,zone,prov,city,sector,price,beds,baths,park,m2,status,estado,star,foto,nf';
+async function catalogo(campos=CAMPOS){
+  const L=[];for(let i=0;i<10000;i+=1000){const r=await sb(`/catalogo?select=${campos}&order=star.desc,at.desc,id.asc&limit=1000&offset=${i}`);if(!r.ok)throw 0;const a=await r.json();L.push(...a);if(a.length<1000)break}
+  return L;
+}
+const una=async id=>{if(!/^[a-z0-9-]{3,90}$/.test(id))return null;const r=await sb('/catalogo?select=*&id=eq.'+id);if(!r.ok)throw 0;const [p]=await r.json();if(!p)return null;return{...p,plan:p.plan||undefined}};
 async function datos(req,env){
   try{
-    const [a,p]=await Promise.all([sb('/ajustes?select=whatsapp,correo,tasa_tipo&id=eq.1'),sb('/catalogo?select=*&order=price.asc&limit=500')]);
-    if(!a.ok||!p.ok)throw 0;
-    const [aj]=await a.json(),L=(await p.json()).map(x=>({...x,plan:x.plan||undefined}));
-    const o={whatsapp:aj?.whatsapp||'',correo:aj?.correo||'',muestra:false,tasaTipo:aj?.tasa_tipo||'venta',propiedades:L};
+    const [a,L]=await Promise.all([sb('/ajustes?select=whatsapp,correo,tasa_tipo&id=eq.1'),catalogo()]);
+    if(!a.ok)throw 0;
+    const [aj]=await a.json(),det=L.length===1?await una(L[0].id):undefined;
+    const o={whatsapp:aj?.whatsapp||'',correo:aj?.correo||'',muestra:false,tasaTipo:aj?.tasa_tipo||'venta',propiedades:L,det};
     return new Response('window.SITIO='+JSON.stringify(o).replace(/</g,'\\u003c')+';\n',{headers:{...SEG,'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=30'}});
   }catch{return env.ASSETS.fetch(req)}
+}
+async function propiedad(url){
+  try{const p=await una(url.searchParams.get('id')||'');return p?json(p,200,'public, max-age=30'):json({error:'Esta propiedad ya no está disponible.'},404)}catch{return json({error:'No se pudo abrir la propiedad.'},502)}
+}
+// Cada propiedad y cada provincia tienen su propia dirección, con su título y su foto al compartirse.
+const he=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function pagina(req,env,url){
+  const [,k,id]=url.pathname.split('/');let ti='',de='',fo='',pre='',st=200;
+  if(k==='propiedades'){if(!PROV[id])return Response.redirect(url.origin+'/',302);ti=`Propiedades en venta en ${PROV[id]}`;de=`Apartamentos, casas, villas y solares en venta en ${PROV[id]}, República Dominicana. Vea las fotos y coordine su visita.`}
+  else{const p=await una(id||'').catch(()=>null);if(!p)st=404;else{const m=+p.price?', US$'+Math.round(p.price).toLocaleString('en-US'):'';ti=`${p.title}, ${p.zone}${m}`;de=[`${p.type} en venta en ${p.zone}`,+p.beds&&`${p.beds} hab.`,+p.baths&&`${+p.baths} baños`,+p.m2&&`${+p.m2} m²`].filter(Boolean).join(', ')+'.';fo=p.foto;pre=`<script>window.DET=${JSON.stringify(p).replace(/</g,'\\u003c')}</script>`}}
+  let h=await(await env.ASSETS.fetch(new Request(url.origin+'/'))).text();const u=url.origin+url.pathname,og=(n,v)=>{h=h.replace(new RegExp(`(<meta property="og:${n}" content=")[^"]*`),(_,a)=>a+he(v))};
+  if(ti){h=h.replace(/<title>[^<]*/,()=>`<title>${he(ti)} | Soy Dueño`).replace(/(<meta name="description" content=")[^"]*/,(_,a)=>a+he(de));og('title',ti);og('description',de);og('url',u);if(fo)og('image',fo)}
+  h=h.replace('</head>',()=>`<link rel="canonical" href="${he(u)}"></head>`).replace('<script src="/datos.js">',()=>pre+'<script src="/datos.js">');
+  return new Response(h,{status:st,headers:{...SEG,'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=0, must-revalidate'}});
+}
+async function mapa(url){
+  let L=[];try{L=await catalogo('id,prov')}catch{}const ps=new Set(L.map(x=>x.prov)),U=['/',...Object.entries(PROV).filter(x=>ps.has(x[1])).map(x=>'/propiedades/'+x[0]),...L.map(x=>'/propiedad/'+x.id)];
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${U.map(u=>`<url><loc>${url.origin}${u}</loc></url>`).join('')}</urlset>`,{headers:{...SEG,'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=600'}});
 }
 async function solicitud(req){
   if(req.method!=='POST')return json({error:'Método no permitido.'},405);
@@ -46,8 +72,11 @@ async function tasa(req){
   }catch{return json({error:'Tasa no disponible.'},503)}
 }
 export default{async fetch(req,env){
-  const p=new URL(req.url).pathname;
+  const url=new URL(req.url),p=url.pathname;
   if(p==='/datos.js')return datos(req,env);
+  if(p==='/api/propiedad')return propiedad(url);
+  if(p==='/sitemap.xml')return mapa(url);
+  if(/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p))return pagina(req,env,url);
   if(p==='/api/solicitud')return solicitud(req);
   if(p==='/api/interes')return interes(req);
   if(p==='/api/tasa')return tasa(req);
