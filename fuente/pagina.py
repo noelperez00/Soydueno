@@ -8,6 +8,9 @@ ICO+='<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9
 priv=re.search(r"priv:\(\)=>open\('Privacidad',`(.*?)`\)",h,re.S).group(1)
 priv=priv.replace('<p>Mientras visita','<p>Si crea una cuenta, su nombre, su número, su correo y sus propiedades guardadas quedan en este dispositivo. Su nombre, su número y su correo también nos llegan para atenderle.</p><p>Mientras visita')
 assert 'Si crea una cuenta' in priv
-t=open('/home/claude/soydueno/fuente/plantilla.html').read().replace('{{LOGO}}',LOGO).replace('{{ICO}}',ICO).replace('{{PRIV}}',priv)
+import sys
+sys.path[:0]=['/home/claude/logo2','/home/claude/soydueno/fuente'];import g2,barra
+LOGO=g2.HB(1)
+t=open('/home/claude/soydueno/fuente/plantilla.html').read().replace('{{BARRA}}',barra.FONDO+';'+barra.SOMBRA).replace('{{LOGO}}',LOGO).replace('{{ICO}}',ICO).replace('{{PRIV}}',priv)
 assert '{{' not in t
 open('/home/claude/soydueno/public/index.html','w').write(t);print(len(t),sorted(sim)[:60])
