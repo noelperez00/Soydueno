@@ -36,3 +36,4 @@ alter policy fotos_subir on storage.objects with check (bucket_id='fotos' and (s
 alter policy fotos_ver on storage.objects using (bucket_id='fotos' and (select privado.es_equipo()));
 alter policy propiedad_subir on storage.objects with check (bucket_id='expedientes' and name like 'propiedad/%' and (select privado.es_equipo()));
 do $$ declare d text; n text; begin d:=pg_get_functiondef('privado.mov()'::regprocedure); n:=replace(d,$a$if n->>'precio' is distinct from o->>'precio' and$a$,$a$if (n->>'precio')::numeric is distinct from (o->>'precio')::numeric and$a$); if n=d then raise exception 'mov'; end if; execute n; end $$;
+-- Aplicada aparte como «avisos_al_dueno»: movimientos en tiempo real, aviso de captación nueva y de «Lista para publicar», tabla vistos.
