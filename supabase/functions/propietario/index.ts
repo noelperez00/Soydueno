@@ -95,11 +95,11 @@ Deno.serve(async (req) => {
     const firmado = async () => !!c && (!['Enviado', 'Por firmar'].includes(c.estado) || !!(await sb.from('contrato_firmas').select('id').eq('contrato_id', c.id).limit(1).maybeSingle()).data);
     // Lo que el propietario ya puso de su propiedad, para completarlo o corregirlo.
     const ficha = async () => {
-      const { data: q } = al?.propiedad_id ? await sb.from('propiedades').select('titulo,tipo,provincia,ciudad,sector,precio,habitaciones,banos,parqueos,metros,estado,entrega,descripcion,amenidades,fotos').eq('id', al.propiedad_id).maybeSingle() : { data: null };
+      const { data: q } = al?.propiedad_id ? await sb.from('propiedades').select('titulo,tipo,provincia,ciudad,sector,precio,habitaciones,banos,parqueos,metros,estado,entrega,descripcion,amenidades,fotos,videos').eq('id', al.propiedad_id).maybeSingle() : { data: null };
       const { data: n } = q && !c && !+q.precio ? await sb.from('propiedades_internas').select('doc').eq('propiedad_id', al.propiedad_id).maybeSingle() : { data: null };
-      return { ...(q ?? {}), precio: c ? +c.precio : q && +q.precio ? +q.precio : +(n?.doc?.price ?? 0) || '', fotos: q?.fotos ?? al?.fotos ?? [] };
+      return { ...(q ?? {}), precio: c ? +c.precio : q && +q.precio ? +q.precio : +(n?.doc?.price ?? 0) || '', fotos: q?.fotos ?? al?.fotos ?? [], videos: q?.videos ?? [] };
     };
-    if (d.accion === 'alta_foto' || d.accion === 'alta') {
+    if (d.accion === 'alta_foto' || d.accion === 'alta_video' || d.accion === 'alta') {
       if (!al) throw new Aviso('Este enlace no admite cambios.');
       if (await firmado()) throw new Aviso('El contrato ya tiene una firma y no se puede cambiar.');
       if (d.accion === 'alta_foto') {
@@ -110,6 +110,15 @@ Deno.serve(async (req) => {
         await sb.from('altas').update({ fotos: [...(f2?.fotos ?? []), foto] }).eq('id', al.id);
         return out({ ok: true, foto });
       }
+      if (d.accion === 'alta_video') {
+        const ex = String(d.ext), u = crypto.randomUUID(), n = `${u}.${ex}`; if (!['mp4', 'mov', 'webm'].includes(ex)) throw new Aviso('Ese formato de video no se acepta.');
+        if (al.videos.length >= 8) throw new Aviso('Llegó al límite de videos. Escríbanos por WhatsApp.');
+        const { error: e1 } = await sb.storage.from('fotos').upload(u + '-p.jpg', jpg(d.portada, 1_500_000), { contentType: 'image/jpeg', cacheControl: '31536000' }); if (e1) throw new Aviso('No se pudo subir el video.', 500);
+        const { data: s, error: e2 } = await sb.storage.from('fotos').createSignedUploadUrl(n); if (e2 || !s) throw new Aviso('No se pudo subir el video.', 500);
+        const video = sb.storage.from('fotos').getPublicUrl(n).data.publicUrl, { data: f2 } = await sb.from('altas').select('videos').eq('id', al.id).single();
+        await sb.from('altas').update({ videos: [...(f2?.videos ?? []), video] }).eq('id', al.id);
+        return out({ ok: true, video, nombre: n, firma: s.token });
+      }
       const x = d.propiedad ?? {}, num = (v: unknown, m: string, mx: number) => { const n = v === '' || v == null ? 0 : Number(v); if (!Number.isFinite(n) || n < 0 || n > mx) throw new Aviso(m); return n; };
       const tipo = String(x.tipo); if (!TIPOS.includes(tipo)) throw new Aviso('Elija el tipo de propiedad.');
       const sector = nom(tx(x.sector, 50)), provincia = tx(x.provincia, 40), ciudad = tx(x.ciudad, 40); if (provincia.length < 3) throw new Aviso('Elija la provincia.'); if (ciudad.length < 3) throw new Aviso('Elija la ciudad.');
@@ -118,7 +127,7 @@ Deno.serve(async (req) => {
       const estado = tipo === 'Solar' ? '' : String(x.estado); if (estado && !ESTADOS.includes(estado)) throw new Aviso('Elija el estado de la propiedad.');
       const entrega = estado && estado !== 'Lista' ? String(x.entrega ?? '') : ''; if (estado && estado !== 'Lista' && !/^20\d\d-(0[1-9]|1[0-2])$/.test(entrega)) throw new Aviso('Indique el mes de entrega.');
       const vive = ['Apartamento', 'Casa', 'Villa'].includes(tipo);
-      const p = { titulo: tx(x.titulo, 100).length >= 3 ? may(tx(x.titulo, 100)) : `${tipo} en ${sector || ciudad}`, tipo, provincia, ciudad, sector, precio, habitaciones: vive ? Math.round(num(x.habitaciones, 'Revise las habitaciones.', 30)) : 0, banos: tipo === 'Solar' ? 0 : num(x.banos, 'Revise los baños.', 30), parqueos: tipo === 'Solar' ? 0 : Math.round(num(x.parqueos, 'Revise los parqueos.', 30)), metros: num(x.metros, 'Revise los metros.', 9999999), estado, entrega, descripcion: may(tx(x.descripcion, 1500)), amenidades: Array.isArray(x.amenidades) ? AMEN.filter((a) => x.amenidades.includes(a)) : [], fotos };
+      const p = { titulo: tx(x.titulo, 100).length >= 3 ? may(tx(x.titulo, 100)) : `${tipo} en ${sector || ciudad}`, tipo, provincia, ciudad, sector, precio, habitaciones: vive ? Math.round(num(x.habitaciones, 'Revise las habitaciones.', 30)) : 0, banos: tipo === 'Solar' ? 0 : num(x.banos, 'Revise los baños.', 30), parqueos: tipo === 'Solar' ? 0 : Math.round(num(x.parqueos, 'Revise los parqueos.', 30)), metros: num(x.metros, 'Revise los metros.', 9999999), estado, entrega, descripcion: may(tx(x.descripcion, 1500)), amenidades: Array.isArray(x.amenidades) ? AMEN.filter((a) => x.amenidades.includes(a)) : [], fotos, videos: Array.isArray(x.videos) ? x.videos.map(String).slice(0, 3) : [] };
       if (vive && !p.habitaciones) throw new Aviso('Escriba las habitaciones.'); if (vive && !p.banos) throw new Aviso('Escriba los baños.'); if (!p.metros) throw new Aviso('Escriba los metros cuadrados.');
       const id = await rpc('alta_completar', { p_id: al.id, p, p_ip: ip, p_equipo: eq });
       c = (await sb.from('contratos').select('*').eq('id', id).single()).data; al.propiedad_id = c.propiedad_id; al.contrato_id = id; d.accion = 'ver';
