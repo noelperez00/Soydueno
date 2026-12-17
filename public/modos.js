@@ -1,0 +1,6 @@
+// Tipos de contrato en palabras simples. Dicen lo mismo que el artículo 2 y el 6 del contrato.
+window.MODOS={
+'Exclusiva':{c:'Solo Soy Dueño vende su propiedad.',y:'Usted cobra en toda venta.',quien:'Solo Soy Dueño. Si alguien le pregunta, envíelo a nosotros.',yo:'También se paga la comisión.'},
+'Exclusiva compartida':{c:'Soy Dueño es su única inmobiliaria. Usted también puede vender por su cuenta.',y:'Usted cobra, salvo que el dueño consiga al comprador.',quien:'Soy Dueño y usted. Ninguna otra inmobiliaria.',yo:'No paga comisión, si no se lo presentamos nosotros.'},
+'Sin exclusividad':{c:'Puede vender con nosotros, por su cuenta o con otros.',y:'Usted cobra solo si usted trajo al comprador.',quien:'Usted, Soy Dueño y cualquier otra persona.',yo:'No paga comisión. Solo paga si lo presentamos nosotros.'}};
+window.MODO_P=(t,d)=>[['users','¿Quién puede venderla?',MODOS[t].quien],['handshake','¿Y si yo consigo al comprador?',MODOS[t].yo],['circle-check','¿Y si no se vende?','No paga nada.'],['clock','¿Cuánto dura?',`${d} días. No se renueva sola.`],['rotate-ccw','¿Puedo terminarla antes?',`Sí, sin penalidad. Avise por escrito ${t==='Sin exclusividad'?5:15} días antes.`],['user-check','¿Y si después vendo a alguien que ustedes me presentaron?','Se paga la comisión, si es dentro de los 90 días siguientes.']];
