@@ -192,6 +192,11 @@ Deno.serve(async (req) => {
     };
     const fresco = async () => vista((await sb.from('contratos').select('*').eq('id', c.id).single()).data);
     if (d.accion === 'ver') { if (!c.abierto) await rpc('contrato_abrir', { p_id: c.id, p_ip: ip, p_equipo: eq }); return out(await vista()); }
+    if (d.accion === 'vendi') {
+      if (!['Firmado', 'Terminado'].includes(c.estado)) throw new Aviso('Este contrato no está vigente.');
+      const pr = Number(d.precio ?? 0); await rpc('propietario_vendio', { p_contrato: c.id, p_nombre: nom(tx(d.nombre, 80)), p_telefono: tx(d.telefono, 30), p_precio: Number.isFinite(pr) && pr > 0 && pr < 1e9 ? pr : 0 });
+      return out({ ok: true });
+    }
     if (d.accion === 'informe') return out({ estado: c.estado, informe: await rpc('informe_propietario', { p_contrato: c.id }) });
     if (d.accion === 'datos') {
       if (!abierto) throw new Aviso('Este contrato ya no se puede completar.');
