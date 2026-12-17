@@ -18,9 +18,10 @@ const SD=window.SD={sb,yo:null,equipo:[],est:{},dueno:()=>SD.yo?.rol==='dueno',
   await sb.functions.invoke('avisar',{body:{accion:'prueba'}});return'ok'}};
 
 // Entrada
-const campo=(n,l,x)=>`<label class="f">${l}<input name="${n}" id="e-${n}" required ${x}></label>`;
+const campo=(n,l,x)=>{const c=`<label class="f">${l}<input name="${n}" id="e-${n}" required ${x}></label>`;return/password/.test(x)?`<div class="cl">${c}<button type="button" data-ver="e-${n}" aria-label="Ver la clave">Ver</button></div>`:c};
+$('#ent form').addEventListener('click',e=>{const b=e.target.closest('[data-ver]');if(!b)return;const i=$('#'+b.dataset.ver),v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'Ocultar':'Ver';b.setAttribute('aria-label',v?'Ocultar la clave':'Ver la clave')});
 const pinta=(t,h,b)=>{$('#ent form').innerHTML=`<h1>${t}</h1>${h}<p class="err" role="alert"></p><button class="b p">${b}</button>`;$('#ent').hidden=false;$('#ent input')?.focus()};
-const falla=t=>{$('#ent .err').textContent=t;$('#ent button').disabled=false};
+const falla=t=>{$('#ent .err').textContent=t;$('#ent .b').disabled=false};
 const entra=()=>pinta('Entrar al panel',campo('correo','Correo','type="email" autocomplete="username" autocapitalize="none"')+campo('clave','Clave','type="password" autocomplete="current-password"')+'<small>Si olvidó su clave, pida un enlace nuevo a la administración.</small>','Entrar');
 const llama=b=>fetch(U+'/functions/v1/acceso',{method:'POST',headers:{'Content-Type':'application/json',apikey:K},body:JSON.stringify(b)}).then(async r=>({ok:r.ok,d:await r.json().catch(()=>({}))}));
 let inv=null;
@@ -31,7 +32,7 @@ async function dentro(){
  if(!data||!data.activo){await sb.auth.signOut({scope:'local'});entra();return falla('Su acceso no está activo.')}
  SD.yo=data;try{await SD.traeEquipo()}catch{SD.equipo=[data]}
  document.body.classList.toggle('vend',!SD.dueno());try{localStorage.setItem('sd-equipo','1')}catch{}$('#ent').hidden=true;abrir();if(SD.dueno())sb.channel('v-equipo').on('postgres_changes',{event:'*',schema:'public',table:'equipo'},()=>SD.traeEquipo().catch(()=>{})).subscribe()}
-$('#ent form').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const f=e.target,d=Object.fromEntries(new FormData(f));f.querySelector('button').disabled=true;$('#ent .err').textContent='';
+$('#ent form').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const f=e.target,d=Object.fromEntries(new FormData(f));f.querySelector('.b').disabled=true;$('#ent .err').textContent='';
  try{
   if(inv){if(d.clave.length<10)return falla('La clave debe tener al menos 10 caracteres.');if(d.clave!==d.otra)return falla('Las claves no coinciden.');
    const r=await llama({enlace:inv.t,accion:'usar',correo:d.correo,clave:d.clave});if(!r.ok)return falla(r.d.error||'No se pudo crear el acceso.');
