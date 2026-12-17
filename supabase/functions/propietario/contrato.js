@@ -28,7 +28,7 @@ export function contrato(c, d, hoy = new Date()) {
   a('Ley aplicable y diferencias', 'Este contrato se rige por las leyes de la República Dominicana. Las partes intentarán resolver sus diferencias de buena fe durante diez (10) días antes de acudir a los tribunales competentes. Nada de lo aquí pactado limita los derechos que la ley reconoce a EL PROPIETARIO como consumidor o usuario.');
   const dom = d.copropietario ? `, junto con ${d.copropietario.nombre}, portador(a) de ${doc(d.copropietario.tipoDoc, d.copropietario.documento)}, en calidad de ${d.copropietario.calidad.toLowerCase()}` : '';
   return [`CONTRATO DE INTERMEDIACIÓN INMOBILIARIA`, `Núm. ${numero(c)} · Modalidad: ${c.tipo}`,
-    `ENTRE: ${e.legal}, titular ${/^\d{3}-?\d{7}-?\d$/.test(e.rnc) ? 'de la cédula núm. ' : 'del RNC núm. '}${e.rnc}, con domicilio en ${e.dom}, representada por ${e.rep}, que en lo adelante se denominará LA INMOBILIARIA;`,
+    /^\d{3}-?\d{7}-?\d$/.test(e.rnc) ? `ENTRE: ${e.legal}, portador(a) de la cédula de identidad y electoral núm. ${e.rnc}, con domicilio en ${e.dom}, quien actúa en su propio nombre, opera con el nombre Soy Dueño y en lo adelante se denominará LA INMOBILIARIA;` : `ENTRE: ${e.legal}, titular del RNC núm. ${e.rnc}, con domicilio en ${e.dom}, representada por ${e.rep}, que en lo adelante se denominará LA INMOBILIARIA;`,
     `Y: ${d.nombre}, ${d.civil.toLowerCase()}, portador(a) de ${doc(d.tipoDoc, d.documento)}, con domicilio en ${d.domicilio}${dom}, que en lo adelante se denominará EL PROPIETARIO.`,
     `Las partes convienen lo siguiente:`,
     ...K.flatMap((k, i) => [`ARTÍCULO ${i + 1}. ${k.t.toUpperCase()}`, ...k.x]),
