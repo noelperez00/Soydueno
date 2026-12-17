@@ -29,6 +29,8 @@ const telnyx = async (ruta: string, body: unknown) => {
   return { ok: r.ok, estado: r.status, d };
 };
 const perfil = async () => TX ? (await sb.from('llaves').select('valor').eq('nombre', 'telnyx_perfil').maybeSingle()).data?.valor ?? '' : '';
+const tapa = (c: string) => c ? c.replace(/^(.).*?(@.*)$/, '$1***$2') : '';
+const mail = (v: unknown) => { const c = tx(v, 120).toLowerCase(); if (c && !/^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(c)) throw new Aviso('Revise el correo.'); return c; };
 const LL = /^[A-Za-z0-9_-]{40,60}$/;
 
 Deno.serve(async (req) => {
@@ -82,11 +84,12 @@ Deno.serve(async (req) => {
     const { data: al } = await sb.from('altas').select('*').eq('llave', llave).maybeSingle();
     if (!c && !al) throw new Aviso('El enlace no es válido.', 404);
     // Los enlaces nuevos piden el código que Soy Dueño entrega aparte. La base cuenta los intentos.
+    if (d.accion === 'codigo_correo') { await rpc('alta_codigo_correo', { p_llave: llave }); return out({ ok: true }); }
     if (al?.codigo) {
       const v = await rpc('alta_codigo', { p_llave: llave, p_codigo: String(d.codigo ?? '').replace(/\D/g, '').slice(0, 6) });
       if (v === 'bloqueado') throw new Aviso('Demasiados intentos. Pida un código nuevo a Soy Dueño.', 403);
       if (v === 'mal') throw new Aviso('El código no es correcto.', 403);
-      if (v !== 'ok') { const { data: w } = await sb.from('ajustes').select('whatsapp').eq('id', 1).single(); if (d.accion !== 'ver') throw new Aviso('Escriba su código de acceso.', 403); return out({ estado: 'Código', nombre: al.nombre.split(' ')[0], empresa: { whatsapp: w?.whatsapp ?? '' } }); }
+      if (v !== 'ok') { const { data: w } = await sb.from('ajustes').select('whatsapp').eq('id', 1).single(); if (d.accion !== 'ver') throw new Aviso('Escriba su código de acceso.', 403); return out({ estado: 'Código', nombre: al.nombre.split(' ')[0], correo: tapa(al.correo), empresa: { whatsapp: w?.whatsapp ?? '' } }); }
     }
     if (al && !c && new Date(al.vence) < new Date()) throw new Aviso('El enlace venció. Pida uno nuevo a Soy Dueño.', 410);
     const firmado = async () => !!c && (!['Enviado', 'Por firmar'].includes(c.estado) || !!(await sb.from('contrato_firmas').select('id').eq('contrato_id', c.id).limit(1).maybeSingle()).data);
@@ -133,7 +136,7 @@ Deno.serve(async (req) => {
       const { data: f } = await sb.from('contrato_firmas').select('orden,nombre,papel,documento,trazo,huella,creado,ip,telefono').eq('contrato_id', k.id).order('orden');
       const { data: p } = k.propiedad_id ? await sb.from('propiedades').select('fotos').eq('id', k.propiedad_id).maybeSingle() : { data: null };
       return { numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, propietario: k.propietario, propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
-        texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, conSms: abierto && !!(await perfil()), sms: !!k.datos?.sms, firmantes: k.firmantes.map((x: { nombre: string; papel: string; telefono?: string }) => ({ nombre: x.nombre, papel: x.papel, tel: String(x.telefono ?? '').slice(-4) })), ficha: al && abierto && !(f ?? []).length ? await ficha() : undefined, firmas: (f ?? []).map((x) => ({ ...x, telefono: x.telefono.slice(-4) })), creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
+        texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, correo: abierto ? al?.correo || undefined : undefined, conSms: abierto && !!(await perfil()), sms: !!k.datos?.sms, firmantes: k.firmantes.map((x: { nombre: string; papel: string; telefono?: string }) => ({ nombre: x.nombre, papel: x.papel, tel: String(x.telefono ?? '').slice(-4) })), ficha: al && abierto && !(f ?? []).length ? await ficha() : undefined, firmas: (f ?? []).map((x) => ({ ...x, telefono: x.telefono.slice(-4) })), creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
         informe: ['Firmado', 'Terminado'].includes(k.estado) ? await rpc('informe_propietario', { p_contrato: k.id }) : null };
     };
     const fresco = async () => vista((await sb.from('contratos').select('*').eq('id', c.id).single()).data);
@@ -142,7 +145,7 @@ Deno.serve(async (req) => {
     if (d.accion === 'datos') {
       if (!abierto) throw new Aviso('Este contrato ya no se puede completar.');
       const x = d.datos ?? {}, uno = (v: unknown, l: string[], m: string) => { if (!l.includes(String(v))) throw new Aviso(m); return String(v); }, req_ = (v: unknown, m: string, n = 3, k = 160) => { const t = tx(v, k); if (t.length < n) throw new Aviso(m); return may(t); };
-      const t: Record<string, unknown> & { civil: string; calidad: string; copropietario?: Record<string, string> } = { nombre: nom(req_(x.nombre, 'Escriba su nombre completo.', 5, 80)), tipoDoc: uno(x.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', civil: uno(x.civil, CIVIL, 'Elija su estado civil.'), calidad: uno(x.calidad, CAL, 'Elija en qué calidad firma.'), domicilio: req_(x.domicilio, 'Escriba su domicilio.', 5), direccion: req_(x.direccion, 'Escriba la dirección del inmueble.', 5), matricula: tx(x.matricula, 40), cargas: tx(x.cargas, 300), sms: !!(await perfil()) };
+      const t: Record<string, unknown> & { civil: string; calidad: string; copropietario?: Record<string, string> } = { nombre: nom(req_(x.nombre, 'Escriba su nombre completo.', 5, 80)), tipoDoc: uno(x.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', civil: uno(x.civil, CIVIL, 'Elija su estado civil.'), calidad: uno(x.calidad, CAL, 'Elija en qué calidad firma.'), domicilio: req_(x.domicilio, 'Escriba su domicilio.', 5), direccion: req_(x.direccion, 'Escriba la dirección del inmueble.', 5), matricula: tx(x.matricula, 40), cargas: tx(x.cargas, 300), correo: mail(x.correo), sms: !!(await perfil()) };
       t.documento = doc(t.tipoDoc as string, String(x.documento ?? ''));
       const F: Record<string, unknown>[] = [{ nombre: t.nombre, documento: t.documento, papel: t.calidad, telefono: c.telefono }];
       const par = t.civil === CIVIL[1], cop = t.calidad === CAL[1];
