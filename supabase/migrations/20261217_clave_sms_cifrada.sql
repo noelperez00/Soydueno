@@ -1,0 +1,2 @@
+-- La clave de Telnyx se guarda cifrada en Vault. Funciones: guardar_clave_sms (dueño), sms_estado (dueño), clave_sms (solo servidor).
+-- Aplicada en Supabase como «clave_sms_cifrada».

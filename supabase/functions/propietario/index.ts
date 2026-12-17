@@ -21,14 +21,15 @@ const jpg = (b: unknown, max = 5_500_000) => {
 };
 const rpc = async (f: string, a: Record<string, unknown>) => { const { data, error } = await sb.rpc(f, a); if (error) throw new Aviso(error.code === 'P0001' ? error.message : 'No se pudo guardar. Intente de nuevo.', error.code === 'P0001' ? 400 : 500); return data; };
 // Telnyx Verify. La llave vive solo como secreto del servidor; el perfil se crea una vez con la acción «preparar».
-const TX = Deno.env.get('TELNYX_API_KEY') ?? '';
+let TX = Deno.env.get('TELNYX_API_KEY') ?? '';
+const carga = async () => { const { data } = await sb.rpc('clave_sms'); if (data) TX = data; };
 const telnyx = async (ruta: string, body: unknown) => {
   const r = await fetch('https://api.telnyx.com/v2' + ruta, { method: 'POST', headers: { Authorization: 'Bearer ' + TX, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) console.error('telnyx', ruta.split('/')[1], r.status, JSON.stringify((d.errors ?? []).map((e: { code: string; title: string; detail?: string }) => [e.code, e.title, e.detail])).slice(0, 400));
   return { ok: r.ok, estado: r.status, d };
 };
-const perfil = async () => TX ? (await sb.from('llaves').select('valor').eq('nombre', 'telnyx_perfil').maybeSingle()).data?.valor ?? '' : '';
+const perfil = async () => { if (!TX) await carga(); return TX ? (await sb.from('llaves').select('valor').eq('nombre', 'telnyx_perfil').maybeSingle()).data?.valor ?? '' : ''; };
 const tapa = (c: string) => c ? c.replace(/^(.).*?(@.*)$/, '$1***$2') : '';
 const mail = (v: unknown) => { const c = tx(v, 120).toLowerCase(); if (c && !/^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(c)) throw new Aviso('Revise el correo.'); return c; };
 const LL = /^[A-Za-z0-9_-]{40,60}$/;
@@ -60,12 +61,13 @@ Deno.serve(async (req) => {
     if (d.accion === 'preparar') {
       const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
       if (!a?.valor || req.headers.get('x-aviso') !== a.valor) throw new Aviso('Sin permiso.', 403);
-      if (!TX) return out({ ok: false, falta: 'TELNYX_API_KEY' });
+      await carga(); if (!TX) return out({ ok: false, falta: 'TELNYX_API_KEY' });
+      const falla = async (paso: string, estado: number, errores: unknown) => { await sb.from('llaves').upsert({ nombre: 'telnyx_error', valor: `${paso}: ${estado}` }); return out({ ok: false, paso, estado, errores }); };
       if (await perfil()) return out({ ok: true, ya: true });
       const t = await telnyx('/verify_profiles/templates', { text: '{{app_name}}: su código para firmar el contrato es {{code}}. No lo comparta.' });
-      if (!t.ok) return out({ ok: false, paso: 'plantilla', estado: t.estado, errores: t.d.errors });
+      if (!t.ok) return await falla('plantilla', t.estado, t.d.errors);
       const p = await telnyx('/verify_profiles', { name: 'Soy Dueno contratos', sms: { app_name: 'Soy Dueno', code_length: 6, alpha_sender: 'Soy Dueno', messaging_template_id: t.d.data.id, whitelisted_destinations: ['DO', 'US', 'PR', 'CA', 'ES'], default_verification_timeout_secs: 600 } });
-      if (!p.ok) return out({ ok: false, paso: 'perfil', estado: p.estado, errores: p.d.errors });
+      if (!p.ok) return await falla('perfil', p.estado, p.d.errors);
       const { error } = await sb.from('llaves').upsert({ nombre: 'telnyx_perfil', valor: p.d.data.id }); if (error) throw error;
       return out({ ok: true });
     }
