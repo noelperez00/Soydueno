@@ -9,6 +9,7 @@ const may = (t: string) => t ? t[0].toUpperCase() + t.slice(1) : t;
 const nom = (t: string) => t.split(' ').map((p) => /^(de|del|la|las|los|y)$/i.test(p) ? p.toLowerCase() : may(p)).join(' ').replace(/^./, (x) => x.toUpperCase());
 const cedula = (c: string) => { if (!/^\d{11}$/.test(c)) return false; let s = 0; for (let i = 0; i < 10; i++) { const n = +c[i] * (i % 2 ? 2 : 1); s += n > 9 ? n - 9 : n; } return (10 - s % 10) % 10 === +c[10]; };
 const CIVIL = ['Soltero(a)', 'Casado(a) en comunidad de bienes', 'Casado(a) con separación de bienes', 'Divorciado(a)', 'Viudo(a)', 'Unión libre'], CAL = ['Propietario(a)', 'Copropietario(a)', 'Apoderado(a) del propietario', 'Representante de la empresa propietaria'];
+const TIPOS = ['Apartamento', 'Casa', 'Villa', 'Solar', 'Local'], ESTADOS = ['Lista', 'En construcción', 'En planos'], AMEN = ['Ascensor', 'Parqueo techado', 'Piscina', 'Gimnasio', 'Terraza común', 'Área infantil', 'Salón de eventos', 'Planta eléctrica', 'Cámaras de seguridad', 'Portón eléctrico', 'Gas común', 'Cisterna', 'Patio', 'Marquesina'];
 class Aviso extends Error { constructor(m: string, public s = 400) { super(m); } }
 const doc = (tipo: string, n: string) => {
   if (tipo === 'Cédula') { const c = n.replace(/\D/g, ''); if (!cedula(c)) throw new Aviso('Revise el número de cédula.'); return c.replace(/(\d{3})(\d{7})(\d)/, '$1-$2-$3'); }
@@ -77,8 +78,45 @@ Deno.serve(async (req) => {
       return out({ ok: true, fotos: s.fotos.length + 1 });
     }
 
-    const { data: c } = await sb.from('contratos').select('*').eq('llave', llave).maybeSingle();
-    if (!c) throw new Aviso('El enlace no es válido.', 404);
+    let { data: c } = await sb.from('contratos').select('*').eq('llave', llave).maybeSingle();
+    const { data: al } = await sb.from('altas').select('*').eq('llave', llave).maybeSingle();
+    if (!c && !al) throw new Aviso('El enlace no es válido.', 404);
+    if (al && !c && new Date(al.vence) < new Date()) throw new Aviso('El enlace venció. Pida uno nuevo a Soy Dueño.', 410);
+    const firmado = async () => !!c && (!['Enviado', 'Por firmar'].includes(c.estado) || !!(await sb.from('contrato_firmas').select('id').eq('contrato_id', c.id).limit(1).maybeSingle()).data);
+    // Lo que el propietario ya puso de su propiedad, para completarlo o corregirlo.
+    const ficha = async () => {
+      const { data: q } = al?.propiedad_id ? await sb.from('propiedades').select('titulo,tipo,zona,precio,habitaciones,banos,parqueos,metros,estado,entrega,descripcion,amenidades,fotos').eq('id', al.propiedad_id).maybeSingle() : { data: null };
+      return { ...(q ?? {}), precio: c ? +c.precio : q && +q.precio ? +q.precio : '', fotos: q?.fotos ?? al?.fotos ?? [] };
+    };
+    if (d.accion === 'alta_foto' || d.accion === 'alta') {
+      if (!al) throw new Aviso('Este enlace no admite cambios.');
+      if (await firmado()) throw new Aviso('El contrato ya tiene una firma y no se puede cambiar.');
+      if (d.accion === 'alta_foto') {
+        if (al.fotos.length >= 40) throw new Aviso('Puede enviar hasta 20 fotos.');
+        const n = crypto.randomUUID() + '.jpg', { error } = await sb.storage.from('fotos').upload(n, jpg(d.foto), { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw new Aviso('No se pudo subir la foto.', 500);
+        const foto = sb.storage.from('fotos').getPublicUrl(n).data.publicUrl, { data: f2 } = await sb.from('altas').select('fotos').eq('id', al.id).single();
+        await sb.from('altas').update({ fotos: [...(f2?.fotos ?? []), foto] }).eq('id', al.id);
+        return out({ ok: true, foto });
+      }
+      const x = d.propiedad ?? {}, num = (v: unknown, m: string, mx: number) => { const n = v === '' || v == null ? 0 : Number(v); if (!Number.isFinite(n) || n < 0 || n > mx) throw new Aviso(m); return n; };
+      const tipo = String(x.tipo); if (!TIPOS.includes(tipo)) throw new Aviso('Elija el tipo de propiedad.');
+      const sector = tx(x.sector, 50), ciudad = tx(x.ciudad, 28); if (sector.length < 2 || ciudad.length < 2) throw new Aviso('Escriba el sector y la ciudad.');
+      const precio = num(x.precio, 'Escriba el precio.', 999999999); if (!precio) throw new Aviso('Escriba el precio.');
+      const fotos = Array.isArray(x.fotos) ? x.fotos.map(String).slice(0, 20) : []; if (!fotos.length) throw new Aviso('Agregue al menos una foto.');
+      const estado = tipo === 'Solar' ? '' : String(x.estado); if (estado && !ESTADOS.includes(estado)) throw new Aviso('Elija el estado de la propiedad.');
+      const entrega = estado && estado !== 'Lista' ? String(x.entrega ?? '') : ''; if (estado && estado !== 'Lista' && !/^20\d\d-(0[1-9]|1[0-2])$/.test(entrega)) throw new Aviso('Indique el mes de entrega.');
+      const vive = ['Apartamento', 'Casa', 'Villa'].includes(tipo), zona = /^santiago( de los caballeros)?$/i.test(ciudad) ? nom(sector) : `${nom(sector)}, ${nom(ciudad)}`;
+      const p = { titulo: tx(x.titulo, 100).length >= 3 ? may(tx(x.titulo, 100)) : `${tipo} en ${nom(sector)}`, tipo, zona, precio, habitaciones: vive ? Math.round(num(x.habitaciones, 'Revise las habitaciones.', 30)) : 0, banos: tipo === 'Solar' ? 0 : num(x.banos, 'Revise los baños.', 30), parqueos: tipo === 'Solar' ? 0 : Math.round(num(x.parqueos, 'Revise los parqueos.', 30)), metros: num(x.metros, 'Revise los metros.', 9999999), estado, entrega, descripcion: may(tx(x.descripcion, 1500)), amenidades: Array.isArray(x.amenidades) ? AMEN.filter((a) => x.amenidades.includes(a)) : [], fotos };
+      if (vive && !p.habitaciones) throw new Aviso('Escriba las habitaciones.'); if (vive && !p.banos) throw new Aviso('Escriba los baños.'); if (!p.metros) throw new Aviso('Escriba los metros cuadrados.');
+      const id = await rpc('alta_completar', { p_id: al.id, p, p_ip: ip, p_equipo: eq });
+      c = (await sb.from('contratos').select('*').eq('id', id).single()).data; al.propiedad_id = c.propiedad_id; al.contrato_id = id; d.accion = 'ver';
+    }
+    if (!c) {
+      if (d.accion !== 'ver') throw new Aviso('Complete primero los datos de su propiedad.');
+      if (!al.abierto) { await sb.from('altas').update({ abierto: new Date().toISOString() }).eq('id', al.id); }
+      const { data: e } = await sb.from('ajustes_internos').select('doc').eq('id', 1).single(), { data: w } = await sb.from('ajustes').select('whatsapp').eq('id', 1).single();
+      return out({ estado: 'Alta', propietario: al.nombre, tipo: al.tipo, dias: al.dias, comision: +al.comision, empresa: { legal: e?.doc?.legal ?? 'Soy Dueño', whatsapp: w?.whatsapp ?? '' }, ficha: await ficha() });
+    }
     if (c.estado === 'Anulado') throw new Aviso('Este contrato fue anulado. Pida uno nuevo a Soy Dueño.', 410);
     const abierto = ['Enviado', 'Por firmar'].includes(c.estado);
     if (abierto && new Date(c.vence) < new Date()) throw new Aviso('El enlace venció. Pida uno nuevo a Soy Dueño.', 410);
@@ -86,7 +124,7 @@ Deno.serve(async (req) => {
       const { data: f } = await sb.from('contrato_firmas').select('orden,nombre,papel,documento,trazo,huella,creado,ip,telefono').eq('contrato_id', k.id).order('orden');
       const { data: p } = k.propiedad_id ? await sb.from('propiedades').select('fotos').eq('id', k.propiedad_id).maybeSingle() : { data: null };
       return { numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, propietario: k.propietario, propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
-        texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, conSms: abierto && !!(await perfil()), sms: !!k.datos?.sms, firmantes: k.firmantes.map((x: { nombre: string; papel: string; telefono?: string }) => ({ nombre: x.nombre, papel: x.papel, tel: String(x.telefono ?? '').slice(-4) })), firmas: (f ?? []).map((x) => ({ ...x, telefono: x.telefono.slice(-4) })), creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
+        texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, conSms: abierto && !!(await perfil()), sms: !!k.datos?.sms, firmantes: k.firmantes.map((x: { nombre: string; papel: string; telefono?: string }) => ({ nombre: x.nombre, papel: x.papel, tel: String(x.telefono ?? '').slice(-4) })), ficha: al && abierto && !(f ?? []).length ? await ficha() : undefined, firmas: (f ?? []).map((x) => ({ ...x, telefono: x.telefono.slice(-4) })), creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
         informe: ['Firmado', 'Terminado'].includes(k.estado) ? await rpc('informe_propietario', { p_contrato: k.id }) : null };
     };
     const fresco = async () => vista((await sb.from('contratos').select('*').eq('id', c.id).single()).data);
