@@ -30,6 +30,8 @@ const telnyx = async (ruta: string, body: unknown) => {
   return { ok: r.ok, estado: r.status, d };
 };
 const perfil = async () => { if (!TX) await carga(); return TX ? (await sb.from('llaves').select('valor').eq('nombre', 'telnyx_perfil').maybeSingle()).data?.valor ?? '' : ''; };
+// El código por SMS solo se exige cuando ya se comprobó que los mensajes llegan («sms_activo»).
+const exige = async () => (await sb.from('llaves').select('valor').eq('nombre', 'sms_activo').maybeSingle()).data?.valor === 'si' ? await perfil() : '';
 const tapa = (c: string) => c ? c.replace(/^(.).*?(@.*)$/, '$1***$2') : '';
 const mail = (v: unknown) => { const c = tx(v, 120).toLowerCase(); if (c && !/^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(c)) throw new Aviso('Revise el correo.'); return c; };
 const LL = /^[A-Za-z0-9_-]{40,60}$/;
@@ -73,19 +75,40 @@ Deno.serve(async (req) => {
       await carga(); if (!TX) return out({ ok: false, falta: 'TELNYX_API_KEY' });
       const falla = async (paso: string, estado: number, errores: unknown) => { await sb.from('llaves').upsert({ nombre: 'telnyx_error', valor: `${paso}: ${estado}` }); return out({ ok: false, paso, estado, errores }); };
       if (await perfil()) return out({ ok: true, ya: true });
-      const t = await telnyx('/verify_profiles/templates', { text: '{{app_name}}: su código para firmar el contrato es {{code}}. No lo comparta.' });
+      const t = await telnyx('/verify_profiles/templates', { text: 'Soy Dueno: {{code}} es su codigo para firmar el acuerdo de su propiedad. No lo comparta.' });
       if (!t.ok) return await falla('plantilla', t.estado, t.d.errors);
-      const p = await telnyx('/verify_profiles', { name: 'Soy Dueno contratos', sms: { app_name: 'Soy Dueno', code_length: 6, alpha_sender: 'Soy Dueno', messaging_template_id: t.d.data.id, whitelisted_destinations: ['DO', 'US', 'PR', 'CA', 'ES'], default_verification_timeout_secs: 600 } });
+      // Sin remitente propio: Telnyx elige el que entrega en cada país. La llamada queda como segunda vía.
+      const base = { name: 'Soy Dueno contratos', sms: { app_name: 'Soy Dueno', code_length: 6, messaging_template_id: t.d.data.id, whitelisted_destinations: ['DO', 'US', 'PR', 'CA', 'ES'], default_verification_timeout_secs: 600 } };
+      const voz = { call: { app_name: 'Soy Dueno', code_length: 6, whitelisted_destinations: ['DO', 'US', 'PR', 'CA', 'ES'], default_verification_timeout_secs: 600 } };
+      let p = await telnyx('/verify_profiles', { ...base, ...voz, language: 'es-MX' }); if (!p.ok) p = await telnyx('/verify_profiles', { ...base, ...voz, language: 'es-ES' }); if (!p.ok) p = await telnyx('/verify_profiles', { ...base, ...voz }); if (!p.ok) p = await telnyx('/verify_profiles', base);
       if (!p.ok) return await falla('perfil', p.estado, p.d.errors);
       const { error } = await sb.from('llaves').upsert({ nombre: 'telnyx_perfil', valor: p.d.data.id }); if (error) throw error;
       return out({ ok: true });
+    }
+    // Consultas de solo lectura a Telnyx para diagnosticar. Solo las puede pedir la propia base de datos.
+    if (d.accion === 'consulta') {
+      const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
+      if (!a?.valor || req.headers.get('x-aviso') !== a.valor) throw new Aviso('Sin permiso.', 403);
+      const ruta = String(d.ruta ?? ''); if (!/^\/(verifications|verify_profiles|balance|detail_records|messages|messaging_profiles|phone_numbers)\b[^\s]*$/.test(ruta)) throw new Aviso('Ruta no válida.');
+      await carga(); const r = await fetch('https://api.telnyx.com/v2' + ruta, { headers: { Authorization: 'Bearer ' + TX, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+      return out({ estado: r.status, d: await r.json().catch(() => null) });
+    }
+    // Pone en español el mensaje de la llamada. Solo lo puede pedir la propia base de datos.
+    if (d.accion === 'voz') {
+      const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
+      if (!a?.valor || req.headers.get('x-aviso') !== a.valor) throw new Aviso('Sin permiso.', 403);
+      const pf = await perfil(); if (!pf) return out({ ok: false, falta: 'perfil' });
+      const t = await telnyx('/verify_profiles/templates', { text: 'Soy Dueño. Su código para firmar el acuerdo de su propiedad es {{code}}. Repetimos: {{code}}.' }), s = await telnyx('/verify_profiles/templates', { text: 'Soy Dueno: {{code}} es su codigo para firmar el acuerdo de su propiedad. No lo comparta.' });
+      if (!t.ok || !s.ok) return out({ ok: false, paso: 'plantilla', errores: [t.d.errors, s.d.errors] });
+      const r = await fetch('https://api.telnyx.com/v2/verify_profiles/' + pf, { method: 'PATCH', headers: { Authorization: 'Bearer ' + TX, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ language: 'es-MX', sms: { messaging_template_id: s.d.data.id, app_name: 'Soy Dueno', code_length: 6, whitelisted_destinations: ['DO', 'US', 'PR', 'CA', 'ES'], default_verification_timeout_secs: 600 }, call: { messaging_template_id: t.d.data.id, app_name: 'Soy Dueno', code_length: 6, whitelisted_destinations: ['DO', 'US', 'PR', 'CA', 'ES'], default_verification_timeout_secs: 600 } }), signal: AbortSignal.timeout(12000) });
+      return out({ ok: r.ok, estado: r.status, d: await r.json().catch(() => null) });
     }
     // Envía un código de prueba. Solo lo puede pedir la propia base de datos.
     if (d.accion === 'probar') {
       const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
       if (!a?.valor || req.headers.get('x-aviso') !== a.valor) throw new Aviso('Sin permiso.', 403);
       const pf = await perfil(); if (!pf) return out({ ok: false, falta: 'perfil' });
-      const r = await telnyx('/verifications/sms', { phone_number: String(d.telefono), verify_profile_id: pf, timeout_secs: 600 });
+      const r = await telnyx('/verifications/' + (d.via === 'call' ? 'call' : 'sms'), { phone_number: String(d.telefono), verify_profile_id: pf, timeout_secs: 600 });
       return out({ ok: r.ok, estado: r.estado, errores: r.d.errors, dato: r.d.data && { id: r.d.data.id, status: r.d.data.status } });
     }
     const llave = String(d.llave ?? ''); if (!LL.test(llave)) throw new Aviso('El enlace no es válido.', 404);
@@ -164,7 +187,7 @@ Deno.serve(async (req) => {
       const { data: f } = await sb.from('contrato_firmas').select('orden,nombre,papel,documento,trazo,huella,creado,ip,telefono').eq('contrato_id', k.id).order('orden');
       const { data: p } = k.propiedad_id ? await sb.from('propiedades').select('fotos').eq('id', k.propiedad_id).maybeSingle() : { data: null };
       return { numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, propietario: k.propietario, propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
-        texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, correo: abierto ? al?.correo || undefined : undefined, conSms: abierto && !!(await perfil()), sms: !!k.datos?.sms, firmantes: k.firmantes.map((x: { nombre: string; papel: string; telefono?: string }) => ({ nombre: x.nombre, papel: x.papel, tel: String(x.telefono ?? '').slice(-4) })), ficha: al && abierto && !(f ?? []).length ? await ficha() : undefined, firmas: (f ?? []).map((x) => ({ ...x, telefono: x.telefono.slice(-4) })), creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
+        texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, correo: abierto ? al?.correo || undefined : undefined, conSms: abierto && !!(await exige()), sms: !!k.datos?.sms, firmantes: k.firmantes.map((x: { nombre: string; papel: string; telefono?: string }) => ({ nombre: x.nombre, papel: x.papel, tel: String(x.telefono ?? '').slice(-4) })), ficha: al && abierto && !(f ?? []).length ? await ficha() : undefined, firmas: (f ?? []).map((x) => ({ ...x, telefono: x.telefono.slice(-4) })), creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
         informe: ['Firmado', 'Terminado'].includes(k.estado) ? await rpc('informe_propietario', { p_contrato: k.id }) : null };
     };
     const fresco = async () => vista((await sb.from('contratos').select('*').eq('id', c.id).single()).data);
@@ -173,7 +196,7 @@ Deno.serve(async (req) => {
     if (d.accion === 'datos') {
       if (!abierto) throw new Aviso('Este contrato ya no se puede completar.');
       const x = d.datos ?? {}, uno = (v: unknown, l: string[], m: string) => { if (!l.includes(String(v))) throw new Aviso(m); return String(v); }, req_ = (v: unknown, m: string, n = 3, k = 160) => { const t = tx(v, k); if (t.length < n) throw new Aviso(m); return may(t); };
-      const t: Record<string, unknown> & { civil: string; calidad: string; copropietario?: Record<string, string> } = { nombre: nom(req_(x.nombre, 'Escriba su nombre completo.', 5, 80)), tipoDoc: uno(x.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', civil: uno(x.civil, CIVIL, 'Elija su estado civil.'), calidad: uno(x.calidad, CAL, 'Elija en qué calidad firma.'), domicilio: req_(x.domicilio, 'Escriba su domicilio.', 5), direccion: req_(x.direccion, 'Escriba la dirección del inmueble.', 5), matricula: tx(x.matricula, 40), cargas: tx(x.cargas, 300), correo: mail(x.correo), sms: !!(await perfil()) };
+      const t: Record<string, unknown> & { civil: string; calidad: string; copropietario?: Record<string, string> } = { nombre: nom(req_(x.nombre, 'Escriba su nombre completo.', 5, 80)), tipoDoc: uno(x.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', civil: uno(x.civil, CIVIL, 'Elija su estado civil.'), calidad: uno(x.calidad, CAL, 'Elija en qué calidad firma.'), domicilio: req_(x.domicilio, 'Escriba su domicilio.', 5), direccion: req_(x.direccion, 'Escriba la dirección del inmueble.', 5), matricula: tx(x.matricula, 40), cargas: tx(x.cargas, 300), correo: mail(x.correo), sms: !!(await exige()) };
       t.documento = doc(t.tipoDoc as string, String(x.documento ?? ''));
       const F: Record<string, unknown>[] = [{ nombre: t.nombre, documento: t.documento, papel: t.calidad, telefono: c.telefono }];
       const par = t.civil === CIVIL[1], cop = t.calidad === CAL[1];
@@ -197,7 +220,7 @@ Deno.serve(async (req) => {
       const falla = () => new Aviso('No se pudo completar con el servicio de mensajes. Intente en un minuto.', 502);
       if (d.accion === 'codigo') {
         const k = await rpc('codigo_pedir', { p_id: c.id, p_orden: orden, p_huella: huella });
-        const r = await telnyx('/verifications/sms', { phone_number: '+' + k.telefono, verify_profile_id: pf, timeout_secs: 600 }).catch(() => null);
+        const via = d.via === 'call' ? 'call' : 'sms', r = await telnyx('/verifications/' + via, { phone_number: '+' + k.telefono, verify_profile_id: pf, timeout_secs: 600 }).catch(() => null);
         if (!r?.ok) throw r && r.estado >= 400 && r.estado < 500 && r.estado !== 401 && r.estado !== 429 ? new Aviso('No se pudo enviar el código a ese teléfono. Escríbanos por WhatsApp.') : falla();
         return out({ ok: true, tel: k.telefono.slice(-4) });
       }
