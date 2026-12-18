@@ -5,12 +5,12 @@ const BASE='https://iupuqxexefuypcypdpil.supabase.co/rest/v1',CLAVE='sb_publisha
 const TASA='https://app.panorard.com/api/public/reference-rates';
 const SEG={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY'};
 const SUPA='https://iupuqxexefuypcypdpil.supabase.co';
-const CSP=`default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' ${SUPA} data: blob:; media-src 'self' ${SUPA} blob:; connect-src 'self' ${SUPA} ${SUPA.replace('https','wss')}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
+const CSP=`default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' ${SUPA} data: blob:; media-src 'self' ${SUPA} blob:; connect-src 'self' ${SUPA} ${SUPA.replace('https','wss')} https://tiles.openfreemap.org https://photon.komoot.io; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 const ok=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const json=(o,s=200,c='no-store')=>new Response(JSON.stringify(o),{status:s,headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':c}});
 const sb=(ruta,o={})=>fetch(BASE+ruta,{...o,headers:{apikey:CLAVE,'Content-Type':'application/json',...o.headers},signal:AbortSignal.timeout(6000)});
 // Para la lista solo viaja lo necesario; el detalle de cada propiedad se pide al abrirla. Así aguanta miles.
-const CAMPOS='id,title,type,zone,prov,city,sector,price,beds,baths,park,m2,status,estado,star,foto,nf,videos';
+const CAMPOS='id,title,type,zone,prov,city,sector,price,beds,baths,park,m2,status,estado,star,foto,nf,videos,lat,lng';
 async function catalogo(campos=CAMPOS){
   const L=[];for(let i=0;i<10000;i+=1000){const r=await sb(`/catalogo?select=${campos}&order=star.desc,at.desc,id.asc&limit=1000&offset=${i}`);if(!r.ok)throw 0;const a=await r.json();L.push(...a);if(a.length<1000)break}
   return L;
@@ -63,6 +63,14 @@ async function interes(req){
   let d;try{d=JSON.parse(t)}catch{return json({error:'Señal no válida.'},400)}
   try{const r=await sb('/rpc/registrar_interes',{method:'POST',body:JSON.stringify({p_sesion:d.sesion,p_clase:d.clase,p_propiedad:String(d.propiedad||''),p_origen:String(d.origen||'')})});return json({ok:r.ok},r.ok?200:400)}catch{return json({ok:false},502)}
 }
+// Abre un enlace corto de Google Maps (maps.app.goo.gl) para leer la ubicación. Solo sigue enlaces de Google Maps.
+async function enlaceMapa(url){
+  const G=/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)(\/|\?|$)/i;
+  let u=(url.searchParams.get('u')||'').trim();if(!G.test(u)||u.length>600)return json({error:'Enlace no válido.'},400);
+  try{for(let i=0;i<5;i++){const r=await fetch(u,{redirect:'manual',headers:{'User-Agent':'Mozilla/5.0 (Soy Dueño)'},signal:AbortSignal.timeout(5000)}),l=r.headers.get('location');if(!l||r.status<300||r.status>399)break;u=new URL(l,u).href;if(!G.test(u)&&!/^https:\/\/consent\.google\./.test(u))break}
+    const c=u.match(/[?&]continue=([^&]+)/);if(/consent\.google/.test(u)&&c)u=decodeURIComponent(c[1]);
+    return json({url:G.test(u)?u:''},200,'public, max-age=3600')}catch{return json({error:'No se pudo abrir el enlace.'},502)}
+}
 async function tasa(req){
   if(req.method!=='GET')return json({error:'Método no permitido.'},405);
   try{
@@ -80,6 +88,7 @@ export default{async fetch(req,env){
   if(p==='/api/solicitud')return solicitud(req);
   if(p==='/api/interes')return interes(req);
   if(p==='/api/tasa')return tasa(req);
+  if(p==='/api/mapa')return enlaceMapa(url);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);
   if(p==='/panel'||p.startsWith('/panel/')||p==='/propietario'||p.startsWith('/propietario/')){if(p.startsWith('/propietario'))h.set('Referrer-Policy','no-referrer');h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','no-cache');h.set('Content-Security-Policy',CSP)}
   return new Response(r.body,{status:r.status,headers:h});
