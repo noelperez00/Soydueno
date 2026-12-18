@@ -106,8 +106,7 @@ body.inicio main{padding-top:0}body.inicio main{overflow-x:clip}
 @media(max-width:760px){.pvg{grid-template-columns:repeat(2,1fr);gap:10px}.pvt b{font-size:15px}.pvt span{left:10px;bottom:9px}.vnd{grid-template-columns:1fr}.vndi img{min-height:0;aspect-ratio:16/9}.vndt{padding:20px}.vndt h2{font-size:22px}.hxq{flex-wrap:wrap}.hxq .b{width:100%;justify-content:center}.hxc{padding-block:36px 22px}.pt{gap:32px}}
 @media(prefers-reduced-motion:reduce){.hxf{animation:none;transform:none}.ap{opacity:1;transform:none;transition:none}}
 /* mapa de propiedades, ubicación y calculadora */
-.mpa body{overflow:hidden}
-#mp{position:fixed;inset:0;z-index:60;background:#eef2f5;display:flex;flex-direction:column}
+#mp{position:fixed;inset:0;z-index:60;background:#eef2f5;display:flex;flex-direction:column;overscroll-behavior:contain;touch-action:none}
 #mp[hidden]{display:none}
 .mpb{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));background:#fff;border-bottom:1px solid var(--line)}
 .mpb .b{min-height:40px;padding:0 14px;font-size:14px}.mpb .b svg{width:18px;height:18px}
