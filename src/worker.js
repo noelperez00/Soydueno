@@ -67,9 +67,10 @@ async function interes(req){
 async function enlaceMapa(url){
   const G=/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)(\/|\?|$)/i;
   let u=(url.searchParams.get('u')||'').trim();if(!G.test(u)||u.length>600)return json({error:'Enlace no válido.'},400);
-  try{for(let i=0;i<5;i++){const r=await fetch(u,{redirect:'manual',headers:{'User-Agent':'Mozilla/5.0 (Soy Dueño)'},signal:AbortSignal.timeout(5000)}),l=r.headers.get('location');if(!l||r.status<300||r.status>399)break;u=new URL(l,u).href;if(!G.test(u)&&!/^https:\/\/consent\.google\./.test(u))break}
-    const c=u.match(/[?&]continue=([^&]+)/);if(/consent\.google/.test(u)&&c)u=decodeURIComponent(c[1]);
-    return json({url:G.test(u)?u:''},200,'public, max-age=3600')}catch{return json({error:'No se pudo abrir el enlace.'},502)}
+  const C=/!3d-?\d|@-?\d+\.\d+,-?\d|[?&](q|query|ll|center)=-?\d+\.\d+/;let bueno=C.test(u)?u:'',ult=u;
+  try{for(let i=0;i<6&&!bueno;i++){const r=await fetch(ult,{redirect:'manual',headers:{'User-Agent':'Mozilla/5.0 (Soy Dueño)'},signal:AbortSignal.timeout(5000)}),l=r.headers.get('location');if(!l||r.status<300||r.status>399)break;ult=new URL(l,ult).href;
+      const c=ult.match(/[?&]continue=([^&]+)/);const v=c?decodeURIComponent(c[1]):ult;if(G.test(v)&&C.test(v))bueno=v;else if(!G.test(ult)&&!/^https:\/\/consent\.google\./.test(ult))break}
+    return json({url:bueno},200,'public, max-age=3600')}catch{return json({error:'No se pudo abrir el enlace.'},502)}
 }
 async function tasa(req){
   if(req.method!=='GET')return json({error:'Método no permitido.'},405);

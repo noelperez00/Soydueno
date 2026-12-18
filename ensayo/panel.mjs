@@ -24,7 +24,7 @@ for (const [n,B,d] of [['safari',webkit,devices['iPhone 13']],['chrome',chromium
  const hay=await q.locator('#ubT').count();
  await q.locator("[data-a=ubE]").click();await q.waitForSelector('.ubd .ubmm canvas',{timeout:20000}).catch(()=>{});await q.waitForTimeout(2500);
  await q.fill('.ubq input','Gurabo Santiago');await q.waitForTimeout(2500);const res=await q.locator('.ubl button').allInnerTexts();
- if(res.length)await q.locator('.ubl button').first().click();await q.waitForTimeout(1500);await q.screenshot({path:'cap/elige.png'});
+ if(res.length)await q.locator('.ubl button').first().click();await q.waitForTimeout(1500);await q.waitForTimeout(3000);const cvs=await q.evaluate("JSON.stringify([...document.querySelectorAll('.ubd canvas')].map(c=>[c.width,c.height,c.clientWidth,c.clientHeight]).concat([document.querySelector('.ubmm')?.getBoundingClientRect().height,document.querySelector('.ubmp')?.getBoundingClientRect().height]))");console.log('R lienzo '+cvs);await q.screenshot({path:'cap/elige.png'});
  await q.click('.ubd [data-k=ok]');await q.waitForTimeout(500);const v=await q.inputValue('#ubT'),s=await q.locator('#ubS').innerText();
  await q.screenshot({path:'cap/form.png'});const api1=await q.evaluate("fetch('/api/mapa?u='+encodeURIComponent('https://evil.com/x')).then(r=>r.status)"),api2=await q.evaluate("fetch('/api/mapa?u='+encodeURIComponent('https://www.google.com/maps/place/X/@19.45,-70.69,17z')).then(r=>r.json())");
  console.log(`R panel: campo ${hay}, resultados ${JSON.stringify(res.slice(0,3))}, valor ${v}, ${s}, api ajena ${api1}, api google ${JSON.stringify(api2)}, errores ${JSON.stringify(E)}`);await b.close()}
