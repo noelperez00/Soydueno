@@ -1,7 +1,5 @@
-import{webkit,chromium}from'playwright';import fs from'fs';fs.mkdirSync('cap',{recursive:true});let mal=0;
-for(const[nom,eng]of[['safari',webkit],['chrome',chromium]]){const b=await eng.launch();const c=await b.newContext({viewport:{width:390,height:664},isMobile:nom==='chrome',hasTouch:true,deviceScaleFactor:2,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'}),q=await c.newPage();
-await q.addInitScript(()=>{window.MU=[];window.SC=[];addEventListener('DOMContentLoaded',()=>{new MutationObserver(m=>{for(const x of m)if(x.type==='childList'&&x.target.id)MU.push([Math.round(performance.now()),x.target.id,scrollY])}).observe(document.body,{childList:true,subtree:true})});let u=0;addEventListener('scroll',()=>{const y=scrollY;if(y<u-80)SC.push([Math.round(performance.now()),'sube de',u,'a',y]);u=y},{passive:true})});
-await q.goto('https://soydueno.com/?r='+Date.now());await q.waitForTimeout(2500);
-for(let i=0;i<16;i++){await q.mouse.wheel(0,260);await q.waitForTimeout(220)}
-await q.waitForTimeout(1500);const r=await q.evaluate(()=>({mu:MU,sc:SC,y:scrollY,h:document.documentElement.scrollHeight,dlg:document.querySelector('dialog[open]')?.innerText?.slice(0,60)}));console.log('R',nom,JSON.stringify(r).slice(0,1500));await q.screenshot({path:`cap/${nom}.png`});await b.close()}
-console.log('R TOTAL fallos',mal);process.exit(0)
+import {chromium,webkit} from 'playwright';
+for (const [n,B] of [['chromium',chromium],['webkit',webkit]]){const b=await B.launch(),q=await b.newPage({viewport:{width:390,height:844}}),E=[];q.on('pageerror',e=>E.push(String(e)));
+await q.goto('https://soydueno.com/');await q.waitForSelector('.hx',{timeout:15000});await q.waitForTimeout(1500);
+const sw=await q.evaluate('document.documentElement.scrollWidth');await q.screenshot({path:`cap/po_${n}.png`});
+console.log(n,'portada',await q.isVisible('.hx'),'ancho',sw,'errores',JSON.stringify(E));await b.close()}
