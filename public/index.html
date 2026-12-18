@@ -311,6 +311,6 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Obj
  else publica(f,n,t,d)});
 function ruta(){if($('#dg').open)$('#dg').close();const h=location.hash.match(/^#propiedad-(.+)/);if(h)history.replaceState({},'','/propiedad/'+h[1]);const m=location.pathname.match(/^\/(propiedad|propiedades)\/([a-z0-9-]+)/),p=m?.[1]==='propiedad'&&by(m[2]);if(m?.[1]==='propiedades')PV=PR.find(x=>slug(x[0])===m[2])?.[0]||'';else if(!m)PV='';
  if(!V.length)return vacia();if(p){abreP(p,false);mira(p.id)}else{lista();if(m?.[1]==='propiedad')$('#ls').insertAdjacentHTML('afterbegin','<p class="ms">Esa propiedad ya no está disponible.</p>');va(yV);yV=0}}
-addEventListener('hashchange',ruta);addEventListener('popstate',()=>{if(mapaCierra()){if(MPv){const i=MPv;MPv='';irP(i)}return}if(history.state?.mapa)return;if(location.hash)return;if(P)yV=yL;ruta()});history.scrollRestoration='manual';quien();ruta();
+addEventListener('hashchange',ruta);addEventListener('popstate',()=>{if(mapaCierra()){if(MPv){const i=MPv;MPv='';setTimeout(()=>irP(i),30)}return}if(history.state?.mapa)return;if(location.hash)return;if(P)yV=yL;ruta()});history.scrollRestoration='manual';quien();ruta();
 }
 </script></body></html>
