@@ -9,12 +9,13 @@ for (const [n,B,d] of [['safari',webkit,devices['iPhone 13']],['chrome',chromium
  await q.screenshot({path:`cap/mapa_${n}.png`});
  const card=await q.locator('#mpc .mpt').count();
  await q.locator('#mpc .mpt').click();await q.waitForSelector('#ti');await q.waitForTimeout(800);const url=q.url();
- await q.locator('#ubm').scrollIntoViewIfNeeded();await q.waitForSelector('#ubm canvas',{timeout:20000}).catch(()=>{});await q.waitForTimeout(3500);
+ const u0=await q.evaluate("JSON.stringify({ubm:!!document.querySelector('#ubm'),y:scrollY,t:document.querySelector('#ubm')?.getBoundingClientRect().top})");
+ await q.evaluate("document.querySelector('#ubm')?.scrollIntoView({block:'center'})");await q.waitForTimeout(800);await q.waitForSelector('#ubm canvas',{timeout:20000}).catch(()=>{});await q.waitForTimeout(3000);
+ const u1=await q.evaluate("JSON.stringify({y:scrollY,cv:!!document.querySelector('#ubm canvas'),t:document.querySelector('#ubm')?.getBoundingClientRect().top})");
  await q.screenshot({path:`cap/ubic_${n}.png`});
- const cal=await q.locator('#cal').count();await q.locator('#cal').scrollIntoViewIfNeeded();await q.waitForTimeout(1200);await q.screenshot({path:`cap/cal_${n}.png`});
- const cuo=await q.locator('#cC').innerText(),rd=await q.locator('#cRD').innerText();
+ const cal=await q.locator('#cal').count();let cuo='',rd='';if(cal){await q.evaluate("document.querySelector('#cal').scrollIntoView({block:'center'})");await q.waitForTimeout(1200);await q.screenshot({path:`cap/cal_${n}.png`});cuo=await q.locator('#cC').innerText();rd=await q.locator('#cRD').innerText()}
  await q.goBack();await q.waitForTimeout(800);
- console.log(`R ${n}: botón ${nb}, marcadores ${mk}, tarjeta ${card}, ficha ${url.replace('https://soydueno.com','')}, mapa ficha ${await q.evaluate("0")}, calc ${cal} ${cuo} ${rd}, volvió ${q.url()}, errores ${JSON.stringify(E)}`);
+ console.log(`R ${n}: botón ${nb}, marcadores ${mk}, tarjeta ${card}, ficha ${url.replace('https://soydueno.com','')}, ubic ${u0} ${u1}, calc ${cal} ${cuo} ${rd}, volvió ${q.url()}, errores ${JSON.stringify(E)}`);
  await b.close()}
 // panel: elegir en el mapa
 {const b=await chromium.launch(),q=await b.newPage({viewport:{width:390,height:844}}),E=[];q.on('pageerror',e=>E.push(String(e)));
