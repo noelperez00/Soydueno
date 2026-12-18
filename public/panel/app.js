@@ -78,7 +78,7 @@ const db={collection:k=>({onSnapshot(cb,err){let ok=false,t,vistos=null;
    if(k==='solic')await uno(sb.from('solicitudes').update({atendida:true}).eq('id',id))},
   async delete(){await uno(sb.from(TB[k]).delete().eq('id',id))}}}};
 const refresca=()=>{if(document.visibilityState==='visible'&&SD.yo)for(const k in VI)VI[k]()};document.addEventListener('visibilitychange',refresca);addEventListener('online',refresca);
-const chica=async b=>{const i=await createImageBitmap(b),k=Math.min(1,640/i.width),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return new Promise(s=>c.toBlob(s,'image/jpeg',.78))};
+const chica=b=>SUBE.foto(b,{max:800,min:0,tope:400000});
 const assets={async upload(b){const u=crypto.randomUUID(),n=u+'.jpg',op={contentType:'image/jpeg',cacheControl:'31536000'},{error}=await sb.storage.from('fotos').upload(n,b,op);if(error)throw Error('No se pudo subir la foto.');try{await sb.storage.from('fotos').upload(u+'-m.jpg',await chica(b),op)}catch{}return{id:sb.storage.from('fotos').getPublicUrl(n).data.publicUrl}}};
 SD.fotos=async L=>{const o=[];for(const n of L||[]){const{data,error}=await sb.storage.from('expedientes').download(n);if(error)throw error;o.push((await assets.upload(new Blob([data],{type:'image/jpeg'}))).id)}return o};
 SD.sube=async(b,r)=>{const n=`captacion/${r}/${crypto.randomUUID()}.jpg`,{error}=await sb.storage.from('expedientes').upload(n,b,{contentType:'image/jpeg'});if(error)throw Error('No se pudo subir la foto.');return n};
