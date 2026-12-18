@@ -1,12 +1,10 @@
-import {webkit,devices} from 'playwright';
-const b=await webkit.launch(),c=await b.newContext({...devices['iPhone 13']}),q=await c.newPage();
-await q.addInitScript(`window.__l=[];const T=()=>Math.round(performance.now());const _s=window.scrollTo;window.scrollTo=function(...a){__l.push(T()+' scrollTo '+JSON.stringify(a));return _s.apply(this,a)};
-for(const k of ['focus','scrollIntoView','scrollBy'])if(HTMLElement.prototype[k]||Element.prototype[k]){const P=HTMLElement.prototype[k]?HTMLElement.prototype:Element.prototype,o=P[k];P[k]=function(...a){__l.push(T()+' '+k+' '+(this.id||this.className));return o.apply(this,a)}}
-addEventListener('scroll',()=>__l.push(T()+' y='+scrollY));addEventListener('popstate',()=>__l.push(T()+' popstate y='+scrollY),true);addEventListener('focusin',e=>__l.push(T()+' focusin '+(e.target.id||e.target.className)));`);
+import {chromium,webkit,devices} from 'playwright';
+for (const [n,B,d] of [['safari',webkit,devices['iPhone 13']],['chrome',chromium,devices['Pixel 7']]]){const b=await B.launch(),c=await b.newContext({...d}),q=await c.newPage(),E=[];q.on('pageerror',e=>E.push(String(e)));
+await q.addInitScript("window.__n=0;new MutationObserver(m=>{for(const x of m)if(x.target.id==='v')window.__n++}).observe(document,{childList:true,subtree:true});addEventListener('scroll',()=>{(window.__y=window.__y||[]).push(Math.round(scrollY))})");
 await q.goto('https://soydueno.com/');await q.waitForSelector('.hca .pc');await q.waitForTimeout(1200);
-await q.evaluate("scrollTo(0,document.querySelector('.hca').getBoundingClientRect().top+scrollY-150)");await q.waitForTimeout(800);
-await q.evaluate("document.querySelectorAll('.hca .pc .go')[0].click()");await q.waitForTimeout(2000);await q.evaluate('window.__l=[]');
-await q.goBack();await q.waitForTimeout(1500);console.log('R '+(await q.evaluate('__l')).join(' | '));
-// prueba 2: volver con history.back desde la página
-await q.evaluate("scrollTo(0,500)");await q.waitForTimeout(500);await q.evaluate("document.querySelectorAll('.hca .pc .go')[0].click()");await q.waitForTimeout(1500);await q.evaluate('window.__l=[]');
-await q.evaluate('history.back()');await q.waitForTimeout(1500);console.log('R2 '+(await q.evaluate('__l')).join(' | '));await b.close()
+await q.evaluate("scrollTo(0,document.querySelector('.hca').getBoundingClientRect().top+scrollY-150)");await q.waitForTimeout(800);const y0=await q.evaluate('scrollY');
+await q.evaluate('window.__n=0;window.__y=[]');await q.evaluate("(()=>{const b=document.querySelectorAll('.hca .pc .go')[0];b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));b.click()})()");await q.waitForTimeout(2500);
+const dib=await q.evaluate('window.__n'),fo=await q.locator('#ti .ph').count(),ya=await q.evaluate('scrollY'),pasos=await q.evaluate('window.__y||[]');
+await q.evaluate('window.__y=[]');await q.goBack();await q.waitForTimeout(1500);const y1=await q.evaluate('scrollY'),p2=await q.evaluate('window.__y||[]');
+console.log("R "+n,'ficha: dibujos',dib,'fotos',fo,'arriba',ya,'pasos',JSON.stringify(pasos.slice(0,8)),'| volver',y1,'de',y0,'pasos',JSON.stringify(p2.slice(0,8)),'errores',JSON.stringify(E));
+const pq=await c.newPage();await pq.goto('https://soydueno.com/panel/');await pq.waitForTimeout(2000);console.log("R "+n,'panel',await pq.evaluate("getComputedStyle(document.documentElement).overscrollBehaviorY"));await b.close()}
