@@ -1,10 +1,29 @@
-import {chromium,webkit,devices} from 'playwright';
-for (const [n,B,d] of [['safari',webkit,devices['iPhone 13']],['chrome',chromium,devices['Pixel 7']]]){const b=await B.launch(),c=await b.newContext({...d}),q=await c.newPage(),E=[];q.on('pageerror',e=>E.push(String(e)));
-await q.addInitScript("window.__n=0;new MutationObserver(m=>{for(const x of m)if(x.target.id==='v')window.__n++}).observe(document,{childList:true,subtree:true});addEventListener('scroll',()=>{(window.__y=window.__y||[]).push(Math.round(scrollY))})");
-await q.goto('https://soydueno.com/');await q.waitForSelector('.hca .pc');await q.waitForTimeout(1200);
-await q.evaluate("scrollTo(0,document.querySelector('.hca').getBoundingClientRect().top+scrollY-150)");await q.waitForTimeout(800);const y0=await q.evaluate('scrollY');
-await q.evaluate('window.__n=0;window.__y=[]');await q.evaluate("(()=>{const b=document.querySelectorAll('.hca .pc .go')[0];b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));b.click()})()");await q.waitForTimeout(2500);
-const dib=await q.evaluate('window.__n'),fo=await q.locator('#ti .ph').count(),ya=await q.evaluate('scrollY'),pasos=await q.evaluate('window.__y||[]');
-await q.evaluate('window.__y=[]');await q.goBack();await q.waitForTimeout(1500);const y1=await q.evaluate('scrollY'),p2=await q.evaluate('window.__y||[]');
-console.log("R "+n,'ficha: dibujos',dib,'fotos',fo,'arriba',ya,'pasos',JSON.stringify(pasos.slice(0,8)),'| volver',y1,'de',y0,'pasos',JSON.stringify(p2.slice(0,8)),'errores',JSON.stringify(E));
-const pq=await c.newPage();await pq.goto('https://soydueno.com/panel/');await pq.waitForTimeout(2000);console.log("R "+n,'panel',await pq.evaluate("getComputedStyle(document.documentElement).overscrollBehaviorY"));await b.close()}
+import {chromium,webkit,devices} from 'playwright';import fs from 'fs';
+const STUB=fs.readFileSync(new URL('./panel_stub2.html',import.meta.url),'utf8');
+for (const [n,B,d] of [['safari',webkit,devices['iPhone 13']],['chrome',chromium,{viewport:{width:1280,height:860}}]]){
+ const b=await B.launch(),c=await b.newContext({...d}),q=await c.newPage(),E=[];q.on('pageerror',e=>E.push(String(e)));q.on('console',m=>{if(m.type()==='error')E.push('consola: '+m.text().slice(0,160))});
+ await q.goto('https://soydueno.com/');await q.waitForSelector('.hx');await q.waitForTimeout(800);
+ const nb=await q.locator('[data-a=mapa]').count();await q.locator('[data-a=mapa]').first().click();
+ await q.waitForSelector('#mpm canvas',{timeout:20000}).catch(()=>{});await q.waitForTimeout(4000);
+ const mk=await q.locator('.mk').count();if(mk)await q.locator('.mk').first().click();await q.waitForTimeout(800);
+ await q.screenshot({path:`cap/mapa_${n}.png`});
+ const card=await q.locator('#mpc .mpt').count();
+ await q.locator('#mpc .mpt').click();await q.waitForSelector('#ti');await q.waitForTimeout(800);const url=q.url();
+ await q.locator('#ubm').scrollIntoViewIfNeeded();await q.waitForSelector('#ubm canvas',{timeout:20000}).catch(()=>{});await q.waitForTimeout(3500);
+ await q.screenshot({path:`cap/ubic_${n}.png`});
+ const cal=await q.locator('#cal').count();await q.locator('#cal').scrollIntoViewIfNeeded();await q.waitForTimeout(1200);await q.screenshot({path:`cap/cal_${n}.png`});
+ const cuo=await q.locator('#cC').innerText(),rd=await q.locator('#cRD').innerText();
+ await q.goBack();await q.waitForTimeout(800);
+ console.log(`R ${n}: botón ${nb}, marcadores ${mk}, tarjeta ${card}, ficha ${url.replace('https://soydueno.com','')}, mapa ficha ${await q.evaluate("0")}, calc ${cal} ${cuo} ${rd}, volvió ${q.url()}, errores ${JSON.stringify(E)}`);
+ await b.close()}
+// panel: elegir en el mapa
+{const b=await chromium.launch(),q=await b.newPage({viewport:{width:390,height:844}}),E=[];q.on('pageerror',e=>E.push(String(e)));
+ await q.route('https://soydueno.com/panel/prueba',r=>r.fulfill({body:STUB,contentType:'text/html'}));
+ await q.goto('https://soydueno.com/panel/prueba');await q.waitForSelector('.hero');await q.evaluate("A.pNew?A.pNew():0");await q.waitForTimeout(500);
+ const hay=await q.locator('#ubT').count();await q.evaluate("document.querySelector('#db form')&&(document.querySelector('#db form').dataset.paso='2')");
+ await q.evaluate("UB.elige()");await q.waitForSelector('.ubd .ubmm canvas',{timeout:20000}).catch(()=>{});await q.waitForTimeout(2500);
+ await q.fill('.ubq input','Gurabo Santiago');await q.waitForTimeout(2500);const res=await q.locator('.ubl button').allInnerTexts();
+ if(res.length)await q.locator('.ubl button').first().click();await q.waitForTimeout(1500);await q.screenshot({path:'cap/elige.png'});
+ await q.click('.ubd [data-k=ok]');await q.waitForTimeout(500);const v=await q.inputValue('#ubT'),s=await q.locator('#ubS').innerText();
+ const api1=await q.evaluate("fetch('/api/mapa?u='+encodeURIComponent('https://evil.com/x')).then(r=>r.status)"),api2=await q.evaluate("fetch('/api/mapa?u='+encodeURIComponent('https://www.google.com/maps/place/X/@19.45,-70.69,17z')).then(r=>r.json())");
+ console.log(`R panel: campo ${hay}, resultados ${JSON.stringify(res.slice(0,3))}, valor ${v}, ${s}, api ajena ${api1}, api google ${JSON.stringify(api2)}, errores ${JSON.stringify(E)}`);await b.close()}
