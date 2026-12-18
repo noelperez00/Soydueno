@@ -1,0 +1,7 @@
+// Contraseñas de las cuentas de clientes: crear, comprobar y cambiar. Solo pasan por el servicio de acceso de Supabase.
+// Devuelven el mensaje para el cliente cuando algo falla; index.ts lo muestra.
+import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2';
+const msg = (m = '', otro: string) => /password|weak/i.test(m) ? 'Elija una contraseña más segura.' : otro;
+export const prueba = async (correo: string, clave: string) => { const a = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } }); const { data, error } = await a.auth.signInWithPassword({ email: correo, password: clave }); return error ? null : data.user?.id ?? null; };
+export const crea = async (sb: SupabaseClient, correo: string, clave: string) => { const { data, error } = await sb.auth.admin.createUser({ email: correo, password: clave, email_confirm: true, user_metadata: { tipo: 'cliente' } }); if (error || !data.user) { console.error('crear usuario', error?.message); return { error: msg(error?.message, 'No se pudo crear la cuenta. Intente de nuevo.') }; } return { id: data.user.id }; };
+export const cambiaClave = async (sb: SupabaseClient, id: string, clave: string) => { const { error } = await sb.auth.admin.updateUserById(id, { password: clave }); return error ? msg(error.message, 'No se pudo cambiar la contraseña. Intente de nuevo.') : ''; };

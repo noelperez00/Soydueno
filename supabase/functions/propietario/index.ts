@@ -1,5 +1,6 @@
 // Contratos con propietarios: abrir, completar, firmar e informe. La llave privada del enlace identifica el contrato.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { prueba, crea, cambiaClave } from './cuentas.ts';
 import { contrato, numero } from './contrato.js';
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
 const ORI = ['https://soydueno.com', 'https://www.soydueno.com'];
@@ -35,6 +36,10 @@ const exige = async () => (await sb.from('llaves').select('valor').eq('nombre', 
 const tapa = (c: string) => c ? c.replace(/^(.).*?(@.*)$/, '$1***$2') : '';
 const mail = (v: unknown) => { const c = tx(v, 120).toLowerCase(); if (c && !/^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(c)) throw new Aviso('Revise el correo.'); return c; };
 const LL = /^[A-Za-z0-9_-]{40,60}$/;
+// Cuentas de clientes con correo y contraseña. La contraseña solo la ve el servicio de acceso.
+const clave_ = (v: unknown) => { const k = String(v ?? ''); if (k.length < 8) throw new Aviso('La contraseña debe tener al menos 8 caracteres.'); if (k.length > 72) throw new Aviso('La contraseña es demasiado larga.'); return k; };
+const pruebaClave = (c: string, k: string) => prueba(c, k), creaUsuario = async (c: string, k: string) => { const r = await crea(sb, c, k); if (!r.id) throw new Aviso(r.error ?? 'No se pudo crear la cuenta. Intente de nuevo.'); return r.id; };
+const usuarioDe = async (correo: string) => (await rpc('usuario_por_correo', { p_correo: correo })) as string | null;
 
 Deno.serve(async (req) => {
   const o = req.headers.get('Origin') ?? '';
@@ -48,6 +53,24 @@ Deno.serve(async (req) => {
     let d; try { d = JSON.parse(raw); } catch { throw new Aviso('Datos no válidos.'); }
     const ip = tx((req.headers.get('x-forwarded-for') ?? '').split(',')[0], 45), eq = tx(req.headers.get('user-agent'), 250);
 
+    // Comprador nuevo: crea su cuenta con correo y contraseña.
+    if (d.accion === 'registro') {
+      if (d.autoriza !== true) throw new Aviso('Marque la autorización para poder responderle.');
+      const nombre = nom(tx(d.nombre, 80)), tel = String(d.telefono ?? '').replace(/\D/g, ''), correo = mail(d.correo), clave = clave_(d.clave);
+      if (nombre.length < 3) throw new Aviso('Escriba su nombre completo.'); if (tel.length < 10 || tel.length > 15) throw new Aviso('Escriba su WhatsApp con código de área.'); if (!correo) throw new Aviso('Escriba su correo.');
+      const { count } = await sb.from('cuentas').select('id', { count: 'exact', head: true }).gte('creado', new Date(Date.now() - 36e5).toISOString()); if ((count ?? 0) >= 60) throw new Aviso('Hay muchas solicitudes en este momento. Intente en unos minutos.', 429);
+      if (await usuarioDe(correo)) throw new Aviso('Ese correo ya tiene una cuenta. Inicie sesión o use «¿Olvidó su contraseña?».', 409);
+      const u = await creaUsuario(correo, clave); await rpc('cuenta_guardar', { p_id: u, p_nombre: nombre, p_telefono: tel, p_correo: correo, p_alta: null });
+      return out({ ok: true });
+    }
+    // Contraseña olvidada: se envía un código al correo. Siempre responde igual, exista o no la cuenta.
+    if (d.accion === 'olvido') { const correo = mail(d.correo); if (!correo) throw new Aviso('Escriba su correo.'); await rpc('clave_olvido', { p_correo: correo }); return out({ ok: true }); }
+    if (d.accion === 'nueva_clave') {
+      const correo = mail(d.correo), clave = clave_(d.clave); if (!correo) throw new Aviso('Escriba su correo.');
+      const u = await rpc('clave_verifica', { p_correo: correo, p_codigo: String(d.codigo ?? '') }); if (!u) throw new Aviso('El código no es correcto o ya venció. Pida uno nuevo.', 403);
+      const e2 = await cambiaClave(sb, u as string, clave); if (e2) throw new Aviso(e2);
+      return out({ ok: true });
+    }
     // El propietario comienza solo. Si los contratos todavía no están habilitados, responde «cerrado» y la página envía una solicitud normal.
     if (d.accion === 'iniciar') {
       if (d.autoriza !== true) throw new Aviso('Marque la autorización para poder responderle.');
@@ -133,6 +156,17 @@ Deno.serve(async (req) => {
       if (v === 'mal') throw new Aviso('El código no es correcto.', 403);
       if (v !== 'ok') { const { data: w } = await sb.from('ajustes').select('whatsapp').eq('id', 1).single(); if (d.accion !== 'ver') throw new Aviso('Escriba su código de acceso.', 403); return out({ estado: 'Código', nombre: al.nombre.split(' ')[0], correo: tapa(al.correo), empresa: { whatsapp: w?.whatsapp ?? '' } }); }
     }
+    // Invitación: con el enlace y el código, el propietario crea su acceso con correo y contraseña (o une esta propiedad a su cuenta).
+    if (d.accion === 'cuenta') {
+      if (!al) throw new Aviso('Este enlace no admite cuenta.');
+      if (al.usuario) return out({ ok: true });
+      const correo = mail(d.correo), clave = clave_(d.clave); if (!correo) throw new Aviso('Escriba su correo.');
+      let u = await usuarioDe(correo);
+      if (u) { if ((await pruebaClave(correo, clave)) !== u) throw new Aviso('Ese correo ya tiene una cuenta. Escriba la contraseña de esa cuenta.', 409); }
+      else u = await creaUsuario(correo, clave);
+      await rpc('cuenta_guardar', { p_id: u, p_nombre: al.nombre, p_telefono: al.telefono, p_correo: correo, p_alta: al.id });
+      return out({ ok: true });
+    }
     if (al && !c && new Date(al.vence) < new Date()) throw new Aviso('El enlace venció. Pida uno nuevo a Soy Dueño.', 410);
     const firmado = async () => !!c && (!['Enviado', 'Por firmar'].includes(c.estado) || !!(await sb.from('contrato_firmas').select('id').eq('contrato_id', c.id).limit(1).maybeSingle()).data);
     // Lo que el propietario ya puso de su propiedad, para completarlo o corregirlo.
@@ -178,7 +212,7 @@ Deno.serve(async (req) => {
       if (d.accion !== 'ver') throw new Aviso('Complete primero los datos de su propiedad.');
       if (!al.abierto) { await sb.from('altas').update({ abierto: new Date().toISOString() }).eq('id', al.id); }
       const { data: e } = await sb.from('ajustes_internos').select('doc').eq('id', 1).single(), { data: w } = await sb.from('ajustes').select('whatsapp').eq('id', 1).single();
-      return out({ estado: 'Alta', propietario: al.nombre, tipo: al.tipo, dias: al.dias, comision: +al.comision, empresa: { legal: e?.doc?.legal ?? 'Soy Dueño', whatsapp: w?.whatsapp ?? '' }, ficha: await ficha() });
+      return out({ estado: 'Alta', cuenta: !!al.usuario, correoCuenta: al.correo ?? '', propietario: al.nombre, tipo: al.tipo, dias: al.dias, comision: +al.comision, empresa: { legal: e?.doc?.legal ?? 'Soy Dueño', whatsapp: w?.whatsapp ?? '' }, ficha: await ficha() });
     }
     if (c.estado === 'Anulado') throw new Aviso('Este contrato fue anulado. Pida uno nuevo a Soy Dueño.', 410);
     const abierto = ['Enviado', 'Por firmar'].includes(c.estado);
@@ -186,7 +220,7 @@ Deno.serve(async (req) => {
     const vista = async (k = c) => {
       const { data: f } = await sb.from('contrato_firmas').select('orden,nombre,papel,documento,trazo,huella,creado,ip,telefono').eq('contrato_id', k.id).order('orden');
       const { data: p } = k.propiedad_id ? await sb.from('propiedades').select('fotos').eq('id', k.propiedad_id).maybeSingle() : { data: null };
-      return { numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, propietario: k.propietario, propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
+      return { ...(al ? { cuenta: !!al.usuario, correoCuenta: al.correo ?? '' } : {}), numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, propietario: k.propietario, propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
         texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, correo: abierto ? al?.correo || undefined : undefined, conSms: abierto && !!(await exige()), sms: !!k.datos?.sms, firmantes: k.firmantes.map((x: { nombre: string; papel: string; telefono?: string }) => ({ nombre: x.nombre, papel: x.papel, tel: String(x.telefono ?? '').slice(-4) })), ficha: al && abierto && !(f ?? []).length ? await ficha() : undefined, firmas: (f ?? []).map((x) => ({ ...x, telefono: x.telefono.slice(-4) })), creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
         informe: ['Firmado', 'Terminado'].includes(k.estado) ? await rpc('informe_propietario', { p_contrato: k.id }) : null };
     };
