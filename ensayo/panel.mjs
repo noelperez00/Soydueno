@@ -7,7 +7,6 @@ await q.evaluate("scrollTo(0,300)");await q.waitForTimeout(300);console.log('R i
 await q.goto('https://soydueno.com/propiedad/riviera-golf-playa-dorada');await q.waitForSelector('#ti');await q.waitForTimeout(1500);
 await q.evaluate("scrollTo(0,500)");await q.waitForTimeout(400);console.log('R ficha directa '+await q.evaluate(st));
 await q.evaluate("document.querySelector('#ubm').scrollIntoView({block:'center'})");await q.waitForTimeout(600);console.log('R ficha directa siv '+await q.evaluate(st));
-await q.mouse.wheel(0,300);await q.waitForTimeout(600);console.log('R ficha rueda '+await q.evaluate(st));
 // B: desde el mapa
 await q.goto('https://soydueno.com/');await q.waitForSelector('.hx');await q.waitForTimeout(800);await q.locator('[data-a=mapa]').first().click();await q.waitForTimeout(4000);await q.locator('.mk').first().click();await q.waitForTimeout(500);
 await q.locator('#mpc .mpt').click();await q.waitForSelector('#ti');await q.waitForTimeout(1500);console.log('R desde mapa '+await q.evaluate(st));
