@@ -20,8 +20,8 @@ for (const [n,B,d] of [['safari',webkit,devices['iPhone 13']],['chrome',chromium
 // panel: elegir en el mapa
 {const b=await chromium.launch(),q=await b.newPage({viewport:{width:390,height:844}}),E=[];q.on('pageerror',e=>E.push(String(e)));
  await q.route('https://soydueno.com/panel/prueba',r=>r.fulfill({body:STUB,contentType:'text/html'}));
- await q.goto('https://soydueno.com/panel/prueba');await q.waitForSelector('.hero');await q.evaluate("A.pNew?A.pNew():0");await q.waitForTimeout(500);
- const hay=await q.locator('#ubT').count();await q.evaluate("document.querySelector('#db form')&&(document.querySelector('#db form').dataset.paso='2')");
+ await q.goto('https://soydueno.com/panel/prueba');await q.waitForSelector('.hero');await q.evaluate("A.pNew()");await q.waitForTimeout(500);await q.fill('#pegM','Apartamento en Gurabo, Santiago, 3 habitaciones, 2 baños, 150 m², US$185,000. Propietario Rosa Núñez, 809-555-0133.');await q.waitForTimeout(800);await q.evaluate("A.pasoB()");await q.waitForTimeout(600);
+ const hay=await q.locator('#ubT').count();
  await q.locator("[data-a=ubE]").click();await q.waitForSelector('.ubd .ubmm canvas',{timeout:20000}).catch(()=>{});await q.waitForTimeout(2500);
  await q.fill('.ubq input','Gurabo Santiago');await q.waitForTimeout(2500);const res=await q.locator('.ubl button').allInnerTexts();
  if(res.length)await q.locator('.ubl button').first().click();await q.waitForTimeout(1500);await q.screenshot({path:'cap/elige.png'});
