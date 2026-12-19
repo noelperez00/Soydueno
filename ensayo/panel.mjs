@@ -5,7 +5,7 @@ const b=await bt.launch(),c=await b.newContext(o),q=await c.newPage(),E=[],pedid
 await q.route('**/functions/v1/propietario',async r=>{if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST'}});
  const d=JSON.parse(r.request().postData()||'{}');pedidos.push(d.accion);const H={'access-control-allow-origin':'*','content-type':'application/json'};
  if(d.accion==='llamar'){await new Promise(z=>setTimeout(z,600));return r.fulfill({status:200,headers:H,body:JSON.stringify({ok:true,tel:'1234'})})}
- return r.fulfill({status:200,headers:H,body:JSON.stringify({estado:'Alta',cuenta:false,correoCuenta:'',propietario:'Juan Pérez',tipo:'Exclusiva compartida',dias:90,comision:5,empresa:{legal:'Soy Dueño',whatsapp:'18098576995'},ficha:{tipo:'Casa',precio:150000,provincia:'Santiago',ciudad:'Santiago de los Caballeros',sector:'Gurabo',fotos:[]}})})});
+ return r.fulfill({status:200,headers:H,body:JSON.stringify({estado:'Alta',cuenta:true,correoCuenta:'juan@ejemplo.com',propietario:'Juan Pérez',tipo:'Exclusiva compartida',dias:90,comision:5,empresa:{legal:'Soy Dueño',whatsapp:'18098576995'},ficha:{tipo:'Casa',precio:150000,provincia:'Santiago',ciudad:'Santiago de los Caballeros',sector:'Gurabo',fotos:[]}})})});
 await q.goto('https://soydueno.com/propietario/#'+LL);await q.waitForTimeout(3000);
 const n=await q.locator('[data-llamar]').count();console.log(`R ${nm} botones llamar=${n} | titulo=${(await q.locator('h1').first().innerText().catch(()=>'-'))}`);
 await q.screenshot({path:`cap/ll_${nm}_0.png`,fullPage:false});
