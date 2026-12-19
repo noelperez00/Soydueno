@@ -100,7 +100,7 @@ export default{async fetch(req,env){
   if(p==='/api/evento')return evento(req);
   if(p==='/api/tasa')return tasa(req);
   if(p==='/api/mapa')return enlaceMapa(url);
-  const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);
+  const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');
   if(p==='/panel'||p.startsWith('/panel/')||p==='/propietario'||p.startsWith('/propietario/')){if(p.startsWith('/propietario'))h.set('Referrer-Policy','no-referrer');h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','no-cache');h.set('Content-Security-Policy',CSP)}
   return new Response(r.body,{status:r.status,headers:h});
 }};
