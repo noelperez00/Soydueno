@@ -1,13 +1,15 @@
 import {webkit,chromium,devices} from 'playwright';
+const LL='pruebaSoloVisual0123456789abcdefghijklmnopq';
 for(const [nm,bt,o] of [['safari',webkit,devices['iPhone 13']],['chrome',chromium,devices['Pixel 7']]]){
-const b=await bt.launch(),c=await b.newContext(o),q=await c.newPage(),E=[];q.on('pageerror',e=>E.push(String(e)));
-await q.goto('https://soydueno.com/');await q.waitForTimeout(2500);
-await q.evaluate(()=>document.querySelectorAll('.ap').forEach(x=>x.classList.add('vi')));
-await q.locator('#rA').scrollIntoViewIfNeeded();await q.waitForTimeout(600);await q.locator('#rA').tap();await q.waitForTimeout(500);
-const pos=async()=>q.evaluate(()=>({campo:Math.round(document.querySelector('#rA').getBoundingClientRect().top),scroll:Math.round(scrollY),alto:document.body.scrollHeight,foco:document.activeElement?.id}));
-console.log(`R ${nm} antes ${JSON.stringify(await pos())}`);let i=0;
-for(const ch of '1500'){const t=Date.now();await q.keyboard.type(ch);await q.waitForTimeout(150);console.log(`R ${nm} tecla ${ch} ms=${Date.now()-t-250} ${JSON.stringify(await pos())}`);await q.screenshot({path:`cap/al_${nm}_${i++}.png`})}
-await q.waitForTimeout(1000);console.log(`R ${nm} al salir ${JSON.stringify(await pos())}`);await q.screenshot({path:`cap/al_${nm}_fin.png`});
-console.log(`R ${nm} resultado: ${(await q.locator('#rR').innerText()).replace(/\n/g,' | ').slice(0,260)}`);
-const t=Date.now();await q.locator('#rR [data-a=raV]').tap();await q.waitForTimeout(1500);console.log(`R ${nm} boton ver -> ${q.url()} ${Date.now()-t}ms ${JSON.stringify(await pos().catch(()=>({})))}`);await q.screenshot({path:`cap/al_${nm}_ver.png`});
-console.log(`R ${nm} errores=${JSON.stringify(E)}`);await b.close()}
+const b=await bt.launch(),c=await b.newContext(o),q=await c.newPage(),E=[],pedidos=[];q.on('pageerror',e=>E.push(String(e)));
+await q.route('**/functions/v1/propietario',async r=>{if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST'}});
+ const d=JSON.parse(r.request().postData()||'{}');pedidos.push(d.accion);const H={'access-control-allow-origin':'*','content-type':'application/json'};
+ if(d.accion==='llamar'){await new Promise(z=>setTimeout(z,600));return r.fulfill({status:200,headers:H,body:JSON.stringify({ok:true,tel:'1234'})})}
+ return r.fulfill({status:200,headers:H,body:JSON.stringify({estado:'Alta',cuenta:false,correoCuenta:'',propietario:'Juan Pérez',tipo:'Exclusiva compartida',dias:90,comision:5,empresa:{legal:'Soy Dueño',whatsapp:'18098576995'},ficha:{tipo:'Casa',precio:150000,provincia:'Santiago',ciudad:'Santiago de los Caballeros',sector:'Gurabo',fotos:[]}})})});
+await q.goto('https://soydueno.com/propietario/#'+LL);await q.waitForTimeout(3000);
+const n=await q.locator('[data-llamar]').count();console.log(`R ${nm} botones llamar=${n} | titulo=${(await q.locator('h1').first().innerText().catch(()=>'-'))}`);
+await q.screenshot({path:`cap/ll_${nm}_0.png`,fullPage:false});
+if(n){const bb=await q.locator('[data-llamar]').boundingBox();console.log(`R ${nm} boton alto=${Math.round(bb.height)} y=${Math.round(bb.y)} texto=${await q.locator('[data-llamar]').innerText()}`);
+ await q.locator('[data-llamar]').tap();await q.waitForTimeout(200);console.log(`R ${nm} mientras: ${await q.locator('[data-llamar]').innerText()}`);await q.waitForTimeout(1200);
+ console.log(`R ${nm} despues: ${await q.locator('[data-llamar]').innerText()} | deshabilitado=${await q.locator('[data-llamar]').isDisabled()}`);await q.screenshot({path:`cap/ll_${nm}_1.png`})}
+console.log(`R ${nm} pedidos=${pedidos.join(',')} errores=${JSON.stringify(E)}`);await b.close()}
