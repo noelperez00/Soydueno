@@ -33,10 +33,11 @@ const he=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function pagina(req,env,url){
   const [,k,id]=url.pathname.split('/');let ti='',de='',fo='',pre='',st=200;
   if(k==='propiedades'){if(!PROV[id])return Response.redirect(url.origin+'/',302);ti=`Propiedades en venta en ${PROV[id]}`;de=`Apartamentos, casas, villas y solares en venta en ${PROV[id]}, República Dominicana. Vea las fotos y coordine su visita.`}
+  else if(k==='seleccion'){const ids=[...new Set((id||'').split('~').filter(Boolean))].slice(0,10),C=await catalogo().catch(()=>[]),L=ids.map(x=>C.find(y=>y.id===x)).filter(Boolean);if(!L.length)return Response.redirect(url.origin+'/',302);ti=`${L.length} ${L.length===1?'propiedad seleccionada':'propiedades seleccionadas'} para usted`;de=L.map(x=>x.title).join(', ')+'.';fo=L.find(x=>x.foto)?.foto||'';}
   else{const p=await una(id||'').catch(()=>null);if(!p)st=404;else{const m=+p.price?', US$'+Math.round(p.price).toLocaleString('en-US'):'';ti=`${p.title}, ${p.zone}${m}`;de=[`${p.type} en venta en ${p.zone}`,+p.beds&&`${p.beds} hab.`,+p.baths&&`${+p.baths} baños`,+p.m2&&`${+p.m2} m²`,p.videos?.length&&'Con video'].filter(Boolean).join(', ')+'.';fo=p.foto;pre=`<script>window.DET=${JSON.stringify(p).replace(/</g,'\\u003c')}</script>`}}
   let h=await(await env.ASSETS.fetch(new Request(url.origin+'/'))).text();const u=url.origin+url.pathname,og=(n,v)=>{h=h.replace(new RegExp(`(<meta property="og:${n}" content=")[^"]*`),(_,a)=>a+he(v))};
-  if(ti){h=h.replace(/<title>[^<]*/,()=>`<title>${he(ti)} | Soy Dueño`).replace(/(<meta name="description" content=")[^"]*/,(_,a)=>a+he(de));og('title',ti);og('description',de);og('url',u);if(fo)og('image',fo)}
-  h=h.replace('</head>',()=>`<link rel="canonical" href="${he(u)}"></head>`).replace('<script src="/datos.js">',()=>pre+'<script src="/datos.js">');
+  if(ti){h=h.replace(/<title>[^<]*/,()=>`<title>${he(ti)} | Soy Dueño`).replace(/(<meta name="description" content=")[^"]*/,(_,a)=>a+he(de));og('title',ti);og('description',de);og('url',u);if(fo)og('image',new URL(fo,url.origin).href)}
+  h=h.replace('</head>',()=>`<link rel="canonical" href="${he(u)}">${k==='seleccion'?'<meta name="robots" content="noindex">':''}</head>`).replace('<script src="/datos.js">',()=>pre+'<script src="/datos.js">');
   return new Response(h,{status:st,headers:{...SEG,'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=0, must-revalidate'}});
 }
 async function mapa(url){
@@ -94,7 +95,7 @@ export default{async fetch(req,env){
   if(p==='/datos.js')return datos(req,env);
   if(p==='/api/propiedad')return propiedad(url);
   if(p==='/sitemap.xml')return mapa(url);
-  if(/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p))return pagina(req,env,url);
+  if(/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p)||/^\/seleccion\/[a-z0-9~-]+\/?$/.test(p))return pagina(req,env,url);
   if(p==='/api/solicitud')return solicitud(req);
   if(p==='/api/interes')return interes(req);
   if(p==='/api/evento')return evento(req);
