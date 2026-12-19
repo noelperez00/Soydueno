@@ -147,8 +147,6 @@ Deno.serve(async (req) => {
           lee: (t: string) => { const m = t.match(/Pr[eé]stamo\s+Hipotecario\s*(\d+(?:[.,]\d+)?)\s*%\s*-\s*(\d+(?:[.,]\d+)?)\s*%/i); return m ? { min: num(m[1]), max: num(m[2]), plazo: null } : null; } },
         { id: 'mamoncito', nombre: 'Cooperativa Mamoncito', url: 'https://mamoncito.com.do/personal/tasas',
           lee: (t: string) => { const m = t.match(/Pr[eé]stamo\s+Hipotecario\s*(\d+(?:[.,]\d+)?)\s*%\s*-\s*(\d+(?:[.,]\d+)?)\s*%/i); return m ? { min: num(m[1]), max: num(m[2]), plazo: null } : null; } },
-        { id: 'coopnama', nombre: 'Coopnama', url: 'https://coopnama.coop/productos-y-servicios/',
-          lee: (t: string) => { const i = t.search(/Pr[eé]stamo\s+Hipotecario\s+para\s+Vivienda/i); if (i < 0) return null; const s = t.slice(i, i + 900), m = s.match(/(\d+(?:[.,]\d+)?)\s*%\s*anual/i), p = s.match(/plazo\s+m[aá]ximo\s+de\s+hasta\s+(\d+)\s+meses/i); return m ? { min: num(m[1]), max: num(m[1]), plazo: p ? +p[1] : null } : null; } },
       ];
       const res = await Promise.all(COOP.map(async (c) => {
         try {
@@ -163,6 +161,7 @@ Deno.serve(async (req) => {
       }));
       // Se lee cada 6 horas. Si una lectura falla, se sigue mostrando la última buena hasta 3 días; pasado ese tiempo se oculta y se avisa.
       const { data: antes } = await sb.from('tasas_cooperativas').select('id,leido,ok');
+      // Solo se tocan las cooperativas de la lectura automática; las aproximadas (cargadas con su fuente) no se cambian aquí.
       for (const x of res) {
         const v = (antes ?? []).find((y) => y.id === x.id), fresca = v?.ok && v.leido && Date.now() - Date.parse(v.leido) < 3 * 864e5;
         const fila = !x.ok && fresca ? { id: x.id, nombre: x.nombre, url: x.url, error: x.error } : x;
