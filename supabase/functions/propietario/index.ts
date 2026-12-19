@@ -159,7 +159,13 @@ Deno.serve(async (req) => {
           return { id: c.id, nombre: c.nombre, url: c.url, tasa_min: v.min, tasa_max: v.max, plazo_meses: v.plazo, moneda: 'DOP', leido: new Date().toISOString(), ok: true, error: '' };
         } catch (e) { return { id: c.id, nombre: c.nombre, url: c.url, ok: false, error: String((e as Error).message || e).slice(0, 200) }; }
       }));
-      for (const x of res) { const { error } = await sb.from('tasas_cooperativas').upsert(x, { onConflict: 'id' }); if (error) return out({ ok: false, error: error.message }); }
+      // Se lee cada 6 horas. Si una lectura falla, se sigue mostrando la última buena hasta 3 días; pasado ese tiempo se oculta y se avisa.
+      const { data: antes } = await sb.from('tasas_cooperativas').select('id,leido,ok');
+      for (const x of res) {
+        const v = (antes ?? []).find((y) => y.id === x.id), fresca = v?.ok && v.leido && Date.now() - Date.parse(v.leido) < 3 * 864e5;
+        const fila = !x.ok && fresca ? { id: x.id, nombre: x.nombre, url: x.url, error: x.error } : x;
+        const { error } = await sb.from('tasas_cooperativas').upsert(fila, { onConflict: 'id' }); if (error) return out({ ok: false, error: error.message });
+      }
       return out({ ok: true, cooperativas: res.map((x) => x.nombre + ': ' + (x.ok ? (x as { tasa_min: number }).tasa_min + ' %' : 'sin leer (' + x.error + ')')) });
     }
     // Prepara el servicio de códigos. Solo lo puede pedir la propia base de datos.
