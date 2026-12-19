@@ -163,6 +163,22 @@ Deno.serve(async (req) => {
       const r = await telnyx('/verifications/' + (d.via === 'call' ? 'call' : 'sms'), { phone_number: String(d.telefono), verify_profile_id: pf, timeout_secs: 600 });
       return out({ ok: r.ok, estado: r.estado, errores: r.d.errors, dato: r.d.data && { id: r.d.data.id, status: r.d.data.status } });
     }
+    // Invitación de desarrollador: revisa el código y crea (o une) su cuenta con correo y contraseña.
+    if (d.accion === 'dev_ver' || d.accion === 'dev_cuenta') {
+      const ll = String(d.llave ?? ''); if (!LL.test(ll)) throw new Aviso('El enlace no es válido.', 404);
+      const cod = String(d.codigo ?? '').replace(/\D/g, '').slice(0, 6);
+      const v = await rpc('desarrollador_aceptar', { p_llave: ll, p_codigo: cod, p_usuario: null });
+      if (v === 'vencido') throw new Aviso('La invitación venció. Pida una nueva a Soy Dueño.', 410);
+      if (v === 'bloqueado') throw new Aviso('Demasiados intentos. Pida una invitación nueva a Soy Dueño.', 403);
+      if (v === 'mal') throw new Aviso('El código no es correcto.', 403);
+      if (d.accion === 'dev_ver') return out({ ok: true });
+      const correo = mail(d.correo), clave = clave_(d.clave); if (!correo) throw new Aviso('Escriba su correo.');
+      let u = await usuarioDe(correo);
+      if (u) { if ((await pruebaClave(correo, clave)) !== u) throw new Aviso('Ese correo ya tiene una cuenta. Escriba la contraseña de esa cuenta.', 409); }
+      else u = await creaUsuario(correo, clave);
+      const w = await rpc('desarrollador_aceptar', { p_llave: ll, p_codigo: cod, p_usuario: u }); if (w !== 'ok') throw new Aviso('No se pudo completar. Pida una invitación nueva a Soy Dueño.');
+      return out({ ok: true });
+    }
     const llave = String(d.llave ?? ''); if (!LL.test(llave)) throw new Aviso('El enlace no es válido.', 404);
     if (d.accion === 'propuesta_foto') {
       const { data: s } = await sb.from('solicitudes').select('id,fotos,creado').eq('llave', llave).maybeSingle();
