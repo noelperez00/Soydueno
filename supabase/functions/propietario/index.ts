@@ -180,7 +180,11 @@ Deno.serve(async (req) => {
       const hecho: string[] = [];
       for (const p of pend) {
         let lat: number | null = null, lng: number | null = null;
+        // Primero a través del servidor del sitio, que sí alcanza los servicios de mapas.
         for (const q of [`${p.sector}, ${p.ciudad}, República Dominicana`, `${p.sector}, ${p.provincia || p.ciudad}, República Dominicana`]) {
+          try { const r = await fetch('https://soydueno.com/api/geo?' + new URLSearchParams({ q }), { signal: AbortSignal.timeout(30000) }); if (r.ok) { const j = await r.json(); if (j.lat != null) { lat = j.lat; lng = j.lng; break; } } } catch { /* se intenta directo abajo */ }
+        }
+        if (lat == null) for (const q of [`${p.sector}, ${p.ciudad}, República Dominicana`, `${p.sector}, ${p.provincia || p.ciudad}, República Dominicana`]) {
           try {
             const r = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'json', limit: '1', countrycodes: 'do' }), { headers: { 'User-Agent': 'SoyDueno/1.0 (soydueno.com)', 'Accept-Language': 'es' }, signal: AbortSignal.timeout(15000) });
             const j = r.ok ? await r.json() : [];
@@ -188,6 +192,13 @@ Deno.serve(async (req) => {
           } catch { /* se reintenta en la próxima vuelta */ }
           await new Promise((x) => setTimeout(x, 1100));
         }
+        // Segunda fuente (Photon, también de OpenStreetMap) si la primera no encontró el sector.
+        if (lat == null) try {
+          const r = await fetch('https://photon.komoot.io/api/?' + new URLSearchParams({ q: `${p.sector}, ${p.ciudad}, República Dominicana`, limit: '5' }), { headers: { 'User-Agent': 'SoyDueno/1.0 (soydueno.com)' }, signal: AbortSignal.timeout(15000) });
+          const j = r.ok ? await r.json() : { features: [] };
+          const f = (j.features ?? []).find((x: { properties: { countrycode?: string } }) => x.properties?.countrycode === 'DO');
+          if (f) { lng = Math.round(f.geometry.coordinates[0] * 1000) / 1000; lat = Math.round(f.geometry.coordinates[1] * 1000) / 1000; }
+        } catch { /* se reintenta en la próxima vuelta */ }
         const z = ya.get(p.sector + '|' + p.ciudad);
         await sb.from('zonas').upsert({ sector: p.sector, ciudad: p.ciudad, lat, lng, ok: lat != null && lat > 17 && lat < 20.2 && lng! > -72.1 && lng! < -68.2, intentos: (z?.intentos ?? 0) + 1, actualizado: new Date().toISOString() }, { onConflict: 'sector,ciudad' });
         hecho.push(p.sector + ', ' + p.ciudad + ': ' + (lat != null ? lat + ',' + lng : 'sin resultado'));
