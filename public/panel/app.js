@@ -29,7 +29,8 @@ async function dentro(){
  const{data:{session}}=await sb.auth.getSession();if(!session)return entra();
  const{data,error}=await sb.from('equipo').select('*').eq('id',session.user.id).maybeSingle();
  if(error){entra();return falla('No hay conexión. Intente de nuevo.')}
- if(!data||!data.activo){await sb.auth.signOut({scope:'local'});entra();return falla('Su acceso no está activo.')}
+ if(!data){try{sb.auth.stopAutoRefresh()}catch{}try{const v=localStorage.getItem('sd-panel');if(v){localStorage.setItem('sd-cliente',v);localStorage.removeItem('sd-panel')}}catch{}location.href='/?cuenta=1';return}
+ if(!data.activo){await sb.auth.signOut({scope:'local'});entra();return falla('Su acceso no está activo.')}
  SD.yo=data;try{await SD.traeEquipo()}catch{SD.equipo=[data]}
  document.body.classList.toggle('vend',!SD.dueno());try{localStorage.setItem('sd-equipo','1')}catch{}$('#ent').hidden=true;abrir();if(SD.dueno())sb.channel('v-equipo').on('postgres_changes',{event:'*',schema:'public',table:'equipo'},()=>SD.traeEquipo().catch(()=>{})).subscribe()}
 $('#ent form').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const f=e.target,d=Object.fromEntries(new FormData(f));f.querySelector('.b').disabled=true;$('#ent .err').textContent='';

@@ -320,8 +320,11 @@ const hayS=()=>{try{return!!localStorage.getItem('sd-cliente')}catch{return fals
 const er_=(f,m)=>{const e=f.querySelector('.er');if(e){e.textContent=m;e.hidden=!m}},bt_=(f,v)=>{const b=f.querySelector('button.p');if(b)b.disabled=!!v},okC=c=>/^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(c);
 const CL=(k,t,ac)=>`<label class="f_" for="${k}">${t}<span class="cv_"><input id="${k}" name="${k.slice(2)}" type="password" autocomplete="${ac}" maxlength="72"><button type="button" class="vo_" data-a="ojo" data-u="${k}" aria-label="Ver la contraseña">Ver</button></span></label>`;
 // Trae la cuenta del servidor y junta lo guardado en este teléfono. El equipo entra por el panel.
+// Un solo inicio de sesión: el equipo pasa al panel con la misma sesión; el dueño va a su propiedad; el cliente se queda en su cuenta.
+const mueveS=(de,a)=>{try{const v=localStorage.getItem(de);if(!v)return false;localStorage.setItem(a,v);localStorage.removeItem(de);return true}catch{return false}};
+const rutaCuenta=()=>{const h=luego;luego=null;if(h)return h();if(MIS.length===1&&!GU.length){location.href=`/propietario/#${MIS[0].llave}.${MIS[0].codigo}`;return}A.cuenta()};
 async function sincroniza(){const sb=await sbc(),{data:{session:s}}=await sb.auth.getSession();if(!s){if(CU?.s){CU=null;pon('cuenta',null);quien()}return false}
- const{data:eqp}=await sb.from('equipo').select('id').eq('id',s.user.id).maybeSingle();if(eqp){await sb.auth.signOut({scope:'local'});return'equipo'}
+ const{data:eqp}=await sb.from('equipo').select('id').eq('id',s.user.id).maybeSingle();if(eqp){try{sb.auth.stopAutoRefresh()}catch{}SB=null;mueveS('sd-cliente','sd-panel');return'equipo'}
  const[{data:c},{data:m}]=await Promise.all([sb.from('cuentas').select('nombre,telefono,correo,guardadas,precios').eq('id',s.user.id).maybeSingle(),sb.rpc('mis_propiedades')]);
  MIS=Array.isArray(m)?m:[];const g=[...new Set([...(c?.guardadas||[]),...GU])],pr=[...new Set([...(c?.precios||[]),...PE])];
  CU={nombre:c?.nombre||CU?.nombre||s.user.email,tel:c?.telefono||CU?.tel||'',correo:s.user.email,s:1};pon('cuenta',CU);GU=g;PE=pr;pon('guardadas',GU);pon('precios',PE);quien();
@@ -332,8 +335,8 @@ const nclave=c=>open('Cambiar contraseña',`<form class="fo" id="fnc" data-k="nc
 const CUE={
  async entrar(f,d){const c=(d.correo||'').trim().toLowerCase();if(!okC(c))return er_(f,'Revise el correo.');if(!d.clave)return er_(f,'Escriba su contraseña.');er_(f,'');bt_(f,1);
   try{const sb=await sbc(),{error}=await sb.auth.signInWithPassword({email:c,password:d.clave});if(error){bt_(f,0);return er_(f,error.status===400?'Correo o contraseña incorrectos.':'No hay conexión. Intente de nuevo.')}
-   const r=await sincroniza();if(r==='equipo')return open('Cuenta del equipo',`<div class="db"><p>Esta cuenta es del equipo de Soy Dueño. Entre por el panel.</p><div class="bo"><a class="b p" href="/panel/">Ir al panel</a></div></div>`);
-   const h=luego;luego=null;if(h)h();else A.cuenta()}catch(x){bt_(f,0);er_(f,x.message||'No hay conexión. Intente de nuevo.')}},
+   const r=await sincroniza();if(r==='equipo'){location.href='/panel/';return}
+   rutaCuenta()}catch(x){bt_(f,0);er_(f,x.message||'No hay conexión. Intente de nuevo.')}},
  async olvido(f,d){const c=(d.correo||'').trim().toLowerCase();if(!okC(c))return er_(f,'Revise el correo.');er_(f,'');bt_(f,1);try{await srv({accion:'olvido',correo:c});nclave(c)}catch(x){bt_(f,0);er_(f,x.message)}},
  async nclave(f,d){const c=f.dataset.c,k=(d.codigo||'').replace(/\D/g,'');if(k.length!==6)return er_(f,'Escriba los 6 números del código.');if((d.clave||'').length<8)return er_(f,'La contraseña debe tener al menos 8 caracteres.');er_(f,'');bt_(f,1);
   try{await srv({accion:'nueva_clave',correo:c,codigo:k,clave:d.clave});const sb=await sbc();await sb.auth.signInWithPassword({email:c,password:d.clave});await sincroniza();open('Contraseña cambiada',`<div class="db"><p>Listo. Ya entró con su contraseña nueva.</p><div class="bo"><button class="b p" data-a="cuenta">Ver mi cuenta</button></div></div>`)}catch(x){bt_(f,0);er_(f,x.message||'No hay conexión. Intente de nuevo.')}}};
@@ -571,6 +574,6 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Obj
  else publica(f,n,t,d)});
 function ruta(){if($('#dg').open)$('#dg').close();va0();leeCuota();const h=location.hash.match(/^#propiedad-(.+)/);if(h)history.replaceState({},'','/propiedad/'+h[1]);const m=location.pathname.match(/^\/(propiedad|propiedades)\/([a-z0-9-]+)/),p=m?.[1]==='propiedad'&&by(m[2]);if(m?.[1]==='propiedades')PV=PR.find(x=>slug(x[0])===m[2])?.[0]||'';else if(!m)PV='';
  if(!V.length)return vacia();if(p){abreP(p,false);mira(p.id)}else{lista();if(m?.[1]==='propiedad')$('#ls').insertAdjacentHTML('afterbegin','<p class="ms">Esa propiedad ya no está disponible.</p>');va(yV);yV=0}}
-addEventListener('hashchange',ruta);addEventListener('popstate',()=>{if(mapaCierra())return;if(history.state?.mapa)return;if(location.hash)return;if(P)yV=yL;ruta()});history.scrollRestoration='manual';quien();anzBoot();ruta();{const n=String(D.whatsapp||'').replace(/\D/g,''),a=$('#pw');if(n.length===11)a.href=wa('Buenas. Deseo información sobre Soy Dueño.');else a.hidden=true;$('#ano').textContent=new Date().getFullYear()}if(hayS())sincroniza().catch(()=>{});
+addEventListener('hashchange',ruta);addEventListener('popstate',()=>{if(mapaCierra())return;if(history.state?.mapa)return;if(location.hash)return;if(P)yV=yL;ruta()});history.scrollRestoration='manual';quien();anzBoot();ruta();{const n=String(D.whatsapp||'').replace(/\D/g,''),a=$('#pw');if(n.length===11)a.href=wa('Buenas. Deseo información sobre Soy Dueño.');else a.hidden=true;$('#ano').textContent=new Date().getFullYear()}{const cq=/[?&]cuenta=1/.test(location.search);if(cq)history.replaceState({},'',location.pathname);if(hayS())sincroniza().then(r=>{if(r==='equipo'){location.href='/panel/';return}if(cq&&r===true)rutaCuenta()}).catch(()=>{})}
 }
 </script></body></html>
