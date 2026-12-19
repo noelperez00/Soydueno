@@ -1,12 +1,12 @@
 import {webkit,chromium,devices} from 'playwright';
-const LL='pruebaSoloVisual0123456789abcdefghijklmnopq';
 for(const [nm,bt,o] of [['safari',webkit,devices['iPhone 13']],['chrome',chromium,devices['Pixel 7']]]){
-for(const est of ['Alta','Enviado','Firmado']){
-const b=await bt.launch(),c=await b.newContext(o),q=await c.newPage(),E=[];q.on('pageerror',e=>E.push(String(e)));
-await q.route('**/functions/v1/propietario',async r=>{if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST'}});
- const H={'access-control-allow-origin':'*','content-type':'application/json'};
- const base={estado:est,cuenta:false,correoCuenta:'',propietario:'Juan Pérez',tipo:'Exclusiva compartida',dias:90,comision:5,empresa:{legal:'Soy Dueño',whatsapp:'18098576995',rep:'X'},ficha:{tipo:'Casa',precio:150000,provincia:'Santiago',ciudad:'Santiago de los Caballeros',sector:'Gurabo',fotos:[]}};
- if(est==='Enviado')Object.assign(base,{numero:'SD-1',id:'p1',precio:150000,propiedad:{titulo:'Casa en Gurabo',zona:'Gurabo'},texto:'Contrato',huella:'h',datos:{},firmantes:[],firmas:[],foto:''});
- return r.fulfill({status:200,headers:H,body:JSON.stringify(base)})});
-await q.goto('https://soydueno.com/propietario/#'+LL);await q.waitForTimeout(3000);
-console.log(`R ${nm} ${est} -> ${(await q.locator('h1').first().innerText().catch(()=>'-')).replace(/\n/g,' ')} | errores=${E.length}`);await b.close()}}
+const b=await bt.launch(),c=await b.newContext(o),q=await c.newPage(),E=[],M=[];q.on('pageerror',e=>E.push(String(e)));q.on('response',r=>{if(r.url().includes('torre-zorzal')&&r.status()>=400)M.push(r.status()+' '+r.url())});
+await q.goto('https://soydueno.com/');await q.waitForTimeout(3000);
+const cards=await q.evaluate(()=>[...document.querySelectorAll('h3')].map(h=>h.closest('article,a,div')?.innerText.replace(/\n+/g,' | ').slice(0,170)).filter(t=>/Zorzal/.test(t)));console.log(`R ${nm} portada: ${JSON.stringify(cards)}`);
+await q.screenshot({path:`cap/zz_${nm}_home.png`,fullPage:false});
+for(const id of ['torre-zorzal-b3','torre-zorzal-a2']){await q.goto('https://soydueno.com/propiedad/'+id);await q.waitForTimeout(3500);
+ const t=await q.evaluate(()=>document.querySelector('main')?.innerText.replace(/\n+/g,' | ').slice(0,420));console.log(`R ${nm} ${id}: ${t}`);
+ const fot=await q.evaluate(()=>[...document.querySelectorAll('#ti img,#ti video')].map(x=>[x.tagName,x.currentSrc||x.src||x.poster,x.naturalWidth||x.videoWidth||0]).slice(0,10));console.log(`R ${nm} ${id} medios: ${JSON.stringify(fot)}`);
+ await q.screenshot({path:`cap/zz_${nm}_${id}.png`})}
+const v=await fetch('https://soydueno.com/img/torre-zorzal/v2.mp4',{method:'HEAD'});console.log(`R video ${v.status} ${v.headers.get('content-type')} ${v.headers.get('content-length')}`);
+console.log(`R ${nm} fallos=${JSON.stringify(M)} errores=${JSON.stringify(E)}`);await b.close()}
