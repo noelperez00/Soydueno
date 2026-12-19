@@ -93,6 +93,11 @@ async function tasa(req){
 // Segunda ruta para leer la página pública de una cooperativa cuando el servidor de datos no la alcanza. Solo direcciones fijas.
 const COOPU={coopnama:'https://coopnama.coop/productos-y-servicios/',mamoncito:'https://mamoncito.com.do/personal/tasas',coopmedica:'https://coopmedica.com/Servicios/Calculadoras'};
 async function coop(url){const u=COOPU[url.searchParams.get('id')];if(!u)return json({error:'No disponible.'},404);try{const r=await fetch(u,{headers:{'User-Agent':'Mozilla/5.0 (Soy Dueño)',Accept:'text/html'},signal:AbortSignal.timeout(20000),cf:{cacheTtl:3600}});if(!r.ok)return json({error:'HTTP '+r.status},502);return new Response(await r.text(),{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=3600'}})}catch{return json({error:'No responde.'},502)}}
+// Centro aproximado de un sector de RD (OpenStreetMap), para el mapa. Solo devuelve coordenadas redondeadas.
+async function geo(url){const q=(url.searchParams.get('q')||'').slice(0,120);if(q.length<3)return json({error:'Falta el sector.'},400);const H={'User-Agent':'SoyDueno/1.0 (soydueno.com)','Accept-Language':'es'},r3=x=>Math.round(+x*1000)/1000;
+ try{const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q,format:'json',limit:'1',countrycodes:'do'}),{headers:H,signal:AbortSignal.timeout(12000),cf:{cacheTtl:2592000}});const j=r.ok?await r.json():[];if(j[0])return json({lat:r3(j[0].lat),lng:r3(j[0].lon),fuente:'nominatim'},200,'public, max-age=86400')}catch{}
+ try{const r=await fetch('https://photon.komoot.io/api/?'+new URLSearchParams({q,limit:'5'}),{headers:H,signal:AbortSignal.timeout(12000),cf:{cacheTtl:2592000}});const j=r.ok?await r.json():{};const f=(j.features||[]).find(x=>x.properties?.countrycode==='DO');if(f)return json({lat:r3(f.geometry.coordinates[1]),lng:r3(f.geometry.coordinates[0]),fuente:'photon'},200,'public, max-age=86400')}catch{}
+ return json({error:'No encontrado.'},404)}
 export default{async fetch(req,env){
   const url=new URL(req.url),p=url.pathname;
   if(p==='/datos.js')return datos(req,env);
@@ -103,6 +108,7 @@ export default{async fetch(req,env){
   if(p==='/api/interes')return interes(req);
   if(p==='/api/evento')return evento(req);
   if(p==='/api/coop')return coop(url);
+  if(p==='/api/geo')return geo(url);
   if(p==='/api/tasa')return tasa(req);
   if(p==='/api/mapa')return enlaceMapa(url);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');
