@@ -102,12 +102,11 @@ Deno.serve(async (req) => {
       // Primero se comprueba la clave con un servicio conocido; luego se buscan los de tasas.
       // Cartera hipotecaria por entidad: bancos múltiples, asociaciones y bancos de ahorro y crédito.
       type Fila = { periodo: string; tipoEntidad: string; entidad: string; tipoCartera: string; cantidadCredito: number; deuda: number; tasaPorDeuda: number; tasaPromedioPonderado: number };
-      const filas: Fila[] = []; let s0 = 0, detalle = '';
-      for (const te of ['BM', 'AAyP', 'BAyC']) {
-        const u = base + 'carteras/creditos/tipo?' + new URLSearchParams({ periodoInicial: mes(5), periodoFinal: mes(0), tipoEntidad: te, paginas: '1', registros: '5000' });
-        try { const x = await fetch(u, { headers: { 'Ocp-Apim-Subscription-Key': String(k), 'User-Agent': 'Mozilla/5.0 (Soy Dueño)' }, signal: AbortSignal.timeout(30000) }); if (te === 'BM') s0 = x.status; const j = x.ok ? await x.json() : null; if (Array.isArray(j)) filas.push(...j); else detalle += te + ':' + x.status + ' '; }
-        catch (e) { detalle += te + ':' + String(e).slice(0, 80) + ' '; }
-      }
+      let s0 = 0, detalle = '';
+      // Las nueve consultas van a la vez: por tipo de cartera, por moneda y por tipo de préstamo, para las tres clases de entidad.
+      const trae = async (ruta: string, te: string, n: number) => { try { const x = await fetch(base + ruta + '?' + new URLSearchParams({ periodoInicial: mes(n), periodoFinal: mes(0), tipoEntidad: te, paginas: '1', registros: '20000' }), { headers: { 'Ocp-Apim-Subscription-Key': String(k), 'User-Agent': 'Mozilla/5.0 (Soy Dueño)' }, signal: AbortSignal.timeout(45000) }); if (ruta.endsWith('tipo') && te === 'BM') s0 = x.status; const j = x.ok ? await x.json() : null; if (Array.isArray(j)) return j; detalle += ruta + ':' + te + ':' + x.status + ' '; } catch (e) { detalle += ruta + ':' + te + ':' + String(e).slice(0, 60) + ' '; } return []; };
+      const TE = ['BM', 'AAyP', 'BAyC'], R = await Promise.all([...TE.map((te) => trae('carteras/creditos/tipo', te, 5)), ...TE.map((te) => trae('carteras/creditos/moneda', te, 3)), ...TE.map((te) => trae('carteras/creditos/facilidad', te, 3))]);
+      const filas: Fila[] = R.slice(0, 3).flat();
       if (s0 === 401 || s0 === 403) { await sb.from('llaves').delete().eq('nombre', 'sb_estado'); await pon('sb_error', String(s0)); return out({ ok: false, s0 }); }
       // Último mes de cada entidad; la tasa se comprueba también como intereses ÷ deuda.
       const hip = filas.filter((f) => /hipotecario/i.test(f.tipoCartera) && f.deuda > 0 && f.cantidadCredito >= 50);
@@ -115,10 +114,25 @@ Deno.serve(async (req) => {
       const reg = Object.values(ult).filter((f) => { const t2 = f.tasaPorDeuda / f.deuda; return Math.abs(t2 - f.tasaPromedioPonderado) < 0.05 && t2 > 1 && t2 < 40; })
         .map((f) => ({ entidad: f.entidad, tipo_entidad: f.tipoEntidad, moneda: 'TODAS', tasa: Math.round(f.tasaPromedioPonderado * 100) / 100, periodo: f.periodo, cantidad: f.cantidadCredito, deuda: Math.round(f.deuda), fuente: 'Superintendencia de Bancos', actualizado: new Date().toISOString() }));
       if (!reg.length) { await pon('sb_error', 'sin datos ' + detalle); return out({ ok: false, detalle }); }
-      const { error: e1 } = await sb.from('tasas_bancos').upsert(reg, { onConflict: 'entidad,moneda' }); if (e1) { await pon('sb_error', 'guardar ' + e1.message); return out({ ok: false }); }
-      await sb.from('tasas_bancos').delete().not('entidad', 'in', '(' + reg.map((r) => '"' + r.entidad.replace(/"/g, '') + '"').join(',') + ')');
-      await sb.from('llaves').delete().eq('nombre', 'sb_error'); await pon('sb_estado', 'Conectado'); await pon('sb_prueba', JSON.stringify({ filas: filas.length, entidades: reg.length, detalle }));
-      return out({ ok: true, entidades: reg.length });
+      // Por moneda: préstamos hipotecarios en dólares (USD) y en pesos (DOP) de cada entidad.
+      type FM = Fila & { tipoMoneda: string }; type FF = Fila & { facilidad: string };
+      const fm = R.slice(3, 6).flat() as FM[], ff = R.slice(6, 9).flat() as FF[];
+      const ok = (f: Fila) => { const t2 = f.tasaPorDeuda / f.deuda; return f.deuda > 0 && Math.abs(t2 - f.tasaPromedioPonderado) < 0.05 && t2 > 1 && t2 < 40; };
+      const um: Record<string, FM> = {};
+      for (const f of fm) { if (!/hipotecario/i.test(f.tipoCartera) || f.cantidadCredito < 20 || !ok(f)) continue; const m = /extranjera/i.test(f.tipoMoneda) ? 'USD' : /nacional/i.test(f.tipoMoneda) ? 'DOP' : ''; if (!m) continue; const kk = f.entidad + '|' + m; if (!um[kk] || f.periodo > um[kk].periodo) um[kk] = f; }
+      const regM = Object.entries(um).map(([kk, f]) => ({ entidad: f.entidad, tipo_entidad: f.tipoEntidad, moneda: kk.split('|')[1], tasa: Math.round(f.tasaPromedioPonderado * 100) / 100, periodo: f.periodo, cantidad: f.cantidadCredito, deuda: Math.round(f.deuda), fuente: 'Superintendencia de Bancos', actualizado: new Date().toISOString() }));
+      const todo = [...reg, ...regM];
+      const { error: e1 } = await sb.from('tasas_bancos').upsert(todo, { onConflict: 'entidad,moneda' }); if (e1) { await pon('sb_error', 'guardar ' + e1.message); return out({ ok: false }); }
+      const { data: viejas } = await sb.from('tasas_bancos').select('entidad,moneda'); const ya = new Set(todo.map((r) => r.entidad + '|' + r.moneda));
+      for (const v of viejas ?? []) if (!ya.has(v.entidad + '|' + v.moneda)) await sb.from('tasas_bancos').delete().eq('entidad', v.entidad).eq('moneda', v.moneda);
+      // Por tipo de préstamo de vivienda: promedio ponderado por deuda de todas las entidades, en el último mes disponible.
+      const fv = ff.filter((f) => /vivienda/i.test(f.facilidad) && ok(f)); const pmax = fv.reduce((s, f) => f.periodo > s ? f.periodo : s, '');
+      const ag: Record<string, { d: number; i: number; c: number; e: Set<string> }> = {};
+      for (const f of fv) { if (f.periodo !== pmax) continue; const g = ag[f.facilidad] ??= { d: 0, i: 0, c: 0, e: new Set() }; g.d += f.deuda; g.i += f.tasaPorDeuda; g.c += f.cantidadCredito; g.e.add(f.entidad); }
+      const regT = Object.entries(ag).filter(([, g]) => g.c >= 50 && g.d > 0).map(([n, g]) => ({ facilidad: n, tasa: Math.round(g.i / g.d * 100) / 100, cantidad: g.c, deuda: Math.round(g.d), entidades: g.e.size, periodo: pmax, actualizado: new Date().toISOString() }));
+      if (regT.length) { await sb.from('tasas_tipos').delete().neq('facilidad', ''); await sb.from('tasas_tipos').insert(regT); }
+      await sb.from('llaves').delete().eq('nombre', 'sb_error'); await pon('sb_estado', 'Conectado'); await pon('sb_prueba', JSON.stringify({ filas: filas.length, entidades: reg.length, monedas: regM.length, tipos: regT.length, detalle }));
+      return out({ ok: true, entidades: reg.length, monedas: regM.length, tipos: regT.map((x) => x.facilidad + ' ' + x.tasa + ' (' + x.cantidad + ')') });
     }
     // Prepara el servicio de códigos. Solo lo puede pedir la propia base de datos.
     if (d.accion === 'preparar') {
