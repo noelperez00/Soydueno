@@ -185,6 +185,8 @@ Deno.serve(async (req) => {
       if (v === 'mal') throw new Aviso('El código no es correcto.', 403);
       if (v !== 'ok') { const { data: w } = await sb.from('ajustes').select('whatsapp').eq('id', 1).single(); if (d.accion !== 'ver') throw new Aviso('Escriba su código de acceso.', 403); return out({ estado: 'Código', nombre: al.nombre.split(' ')[0], correo: tapa(al.correo), empresa: { whatsapp: w?.whatsapp ?? '' } }); }
     }
+    // «Prefiero que me llamen»: avisa al equipo con su nombre, teléfono y el paso en que va.
+    if (d.accion === 'llamar') { if (!al) throw new Aviso('Escríbanos por WhatsApp.'); const t = String(await rpc('alta_llamar', { p_llave: llave }) ?? ''); return out({ ok: true, tel: t.slice(-4) }); }
     // Invitación: con el enlace y el código, el propietario crea su acceso con correo y contraseña (o une esta propiedad a su cuenta).
     if (d.accion === 'cuenta') {
       if (!al) throw new Aviso('Este enlace no admite cuenta.');
