@@ -348,7 +348,7 @@ const entra=(nombre,tel,correo)=>{CU={nombre,tel,correo:correo||CU?.correo||''};
 const cora=p=>`<button class="gu" data-a="guarda" data-id="${esc(p.id)}" aria-label="Guardar ${esc(p.title)}" aria-pressed="${GU.includes(p.id)}">${ic('heart')}</button>`;
 const pbot=p=>+val(p)?`<b class="num">${precio(p)}</b>`:`<button class="cp" data-a="precio">Consultar precio</button>`;
 const uni=p=>p.unidades?.find(u=>u.n===UN[p.id]),val=p=>uni(p)?.p||p.price,precio=p=>+val(p)?(p.unidades?.length&&!uni(p)?'Desde ':'')+usd(val(p)):'Consultar precio';
-const mini=u=>/(\/fotos\/[\w-]{36}|\/img\/riviera-golf\/\d)\.jpg$/.test(u)?u.replace(/\.jpg$/,'-m.jpg'):u;
+const mini=u=>/(\/fotos\/[\w-]{36}|\/img\/[\w-]+\/\d+)\.jpg$/.test(u)?u.replace(/\.jpg$/,'-m.jpg'):u;
 const picM=(p,i)=>p.foto?`<img class="ph" src="${esc(mini(p.foto))}" data-g="${esc(p.foto)}" alt="${esc(p.title)}" decoding="async" ${i>2?'loading="lazy"':''}>`:pic({...p,fotos:[]});
 const pic=(p,i=0,z='')=>p.fotos?.[i]?`<img class="ph" src="${esc(p.fotos[i])}" alt="${esc(p.title)}, foto ${i+1}" ${i?'loading="lazy"':'fetchpriority="high"'} ${z}>`:`<span class="ph nf">${ic(['Casa','Villa'].includes(p.type)?'house':'building-2')}<span>Fotos en preparación</span></span>`;
 const datos=p=>[[p.beds,pl(p.beds,'Habitación','Habitaciones')],[p.baths,pl(p.baths,'Baño','Baños')],[p.m2&&p.m2+' m²','Área'],[p.park,pl(p.park,'Parqueo','Parqueos')]].filter(x=>x[0]&&x[0]!=='0');
