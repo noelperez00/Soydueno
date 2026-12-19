@@ -1,11 +1,3 @@
-import {webkit,devices} from 'playwright';
-const b=await webkit.launch(),c=await b.newContext(devices['iPhone 13']),q=await c.newPage(),E=[];q.on('pageerror',e=>E.push(String(e)));q.on('console',m=>{if(m.type()==='error')E.push('consola: '+m.text())});
-await q.goto('https://soydueno.com/propiedad/torre-zorzal-a2');await q.waitForTimeout(5000);
-await q.screenshot({path:'cap/mv_1.png'});
-const t=async(n,f)=>{try{console.log(`R ${n}: ${await f()}`)}catch(x){console.log(`R ${n}: FALLA ${String(x).slice(0,120)}`)}};
-await t('h1',()=>q.locator('h1').first().innerText({timeout:3000}));
-await t('#cb',()=>q.locator('#cb').count());
-await t('cb texto',async()=>(await q.locator('#cb').innerText({timeout:3000})).replace(/\n/g,' | ').slice(0,300));
-await t('cT',()=>q.locator('#cT').inputValue({timeout:3000}));
-await t('fcu',()=>q.locator('#fcu').innerText({timeout:3000}));
-console.log(`R errores=${JSON.stringify(E).slice(0,600)}`);await b.close();
+const SBU='https://iupuqxexefuypcypdpil.supabase.co',K='sb_publishable_-a_BeGEWEC1lrDFfBEMSLA_6ZH1T5nn';
+for(const u of ['/rest/v1/tasas_bancos?select=entidad,tipo_entidad,tasa,periodo,cantidad,deuda&moneda=in.(USD,DOP)&order=tasa.asc','/rest/v1/tasas_tipos?select=facilidad,tasa,cantidad,periodo&order=tasa.asc']){
+ const r=await fetch(SBU+u,{headers:{apikey:K}});const t=await r.text();console.log(`R ${r.status} ${u.slice(9,30)} ${t.slice(0,200)}`)}
