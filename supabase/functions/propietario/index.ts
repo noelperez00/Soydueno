@@ -134,6 +134,34 @@ Deno.serve(async (req) => {
       await sb.from('llaves').delete().eq('nombre', 'sb_error'); await pon('sb_estado', 'Conectado'); await pon('sb_prueba', JSON.stringify({ filas: filas.length, entidades: reg.length, monedas: regM.length, tipos: regT.length, detalle }));
       return out({ ok: true, entidades: reg.length, monedas: regM.length, tipos: regT.map((x) => x.facilidad + ' ' + x.tasa + ' (' + x.cantidad + ')') });
     }
+    // Tasas hipotecarias de cooperativas: el IDECOOP no publica tasas comparables; se lee la que cada cooperativa publica en su página.
+    // Si una página cambia y no se puede leer, esa cooperativa deja de mostrarse y la base de datos avisa al dueño.
+    if (d.accion === 'cooperativas') {
+      const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
+      if (!a?.valor || req.headers.get('x-aviso') !== a.valor) throw new Aviso('Sin permiso.', 403);
+      const ACE: Record<string, string> = { aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', ntilde: 'ñ', Ntilde: 'Ñ', nbsp: ' ', amp: '&' };
+      const texto = (h: string) => h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&([a-zA-Z]+);/g, (m, n) => ACE[n] ?? m).replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/\s+/g, ' ');
+      const num = (x: string) => +x.replace(',', '.');
+      const COOP = [
+        { id: 'coopmedica', nombre: 'Coopmedica', url: 'https://coopmedica.com/Servicios/Calculadoras',
+          lee: (t: string) => { const m = t.match(/Pr[eé]stamo\s+Hipotecario\s*(\d+(?:[.,]\d+)?)\s*%\s*-\s*(\d+(?:[.,]\d+)?)\s*%/i); return m ? { min: num(m[1]), max: num(m[2]), plazo: null } : null; } },
+        { id: 'coopnama', nombre: 'Coopnama', url: 'https://coopnama.coop/productos-y-servicios/',
+          lee: (t: string) => { const i = t.search(/Pr[eé]stamo\s+Hipotecario\s+para\s+Vivienda/i); if (i < 0) return null; const s = t.slice(i, i + 900), m = s.match(/(\d+(?:[.,]\d+)?)\s*%\s*anual/i), p = s.match(/plazo\s+m[aá]ximo\s+de\s+hasta\s+(\d+)\s+meses/i); return m ? { min: num(m[1]), max: num(m[1]), plazo: p ? +p[1] : null } : null; } },
+      ];
+      const res = await Promise.all(COOP.map(async (c) => {
+        try {
+          // Si la dirección principal no responde, se prueba con «www.» delante y, si tampoco, a través del servidor del sitio.
+          const pide = (u: string) => fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Soy Dueño)', Accept: 'text/html' }, signal: AbortSignal.timeout(30000) });
+          let r: Response; try { r = await pide(c.url); } catch { try { r = await pide(c.url.replace('://', '://www.')); } catch { r = await pide('https://soydueno.com/api/coop?id=' + c.id); } }
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const v = c.lee(texto(await r.text()));
+          if (!v || !(v.min > 3 && v.min < 40 && v.max >= v.min && v.max < 40)) throw new Error('No se encontró la tasa hipotecaria en la página.');
+          return { id: c.id, nombre: c.nombre, url: c.url, tasa_min: v.min, tasa_max: v.max, plazo_meses: v.plazo, moneda: 'DOP', leido: new Date().toISOString(), ok: true, error: '' };
+        } catch (e) { return { id: c.id, nombre: c.nombre, url: c.url, ok: false, error: String((e as Error).message || e).slice(0, 200) }; }
+      }));
+      for (const x of res) { const { error } = await sb.from('tasas_cooperativas').upsert(x, { onConflict: 'id' }); if (error) return out({ ok: false, error: error.message }); }
+      return out({ ok: true, cooperativas: res.map((x) => x.nombre + ': ' + (x.ok ? (x as { tasa_min: number }).tasa_min + ' %' : 'sin leer (' + x.error + ')')) });
+    }
     // Prepara el servicio de códigos. Solo lo puede pedir la propia base de datos.
     if (d.accion === 'preparar') {
       const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
