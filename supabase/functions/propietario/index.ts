@@ -169,6 +169,32 @@ Deno.serve(async (req) => {
       }
       return out({ ok: true, cooperativas: res.map((x) => x.nombre + ': ' + (x.ok ? (x as { tasa_min: number }).tasa_min + ' %' : 'sin leer (' + x.error + ')')) });
     }
+    // Centro de cada sector para el mapa (OpenStreetMap). Solo busca los sectores que aún no tienen punto; máximo 5 intentos por sector.
+    if (d.accion === 'zonas') {
+      const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
+      if (!a?.valor || req.headers.get('x-aviso') !== a.valor) throw new Aviso('Sin permiso.', 403);
+      const { data: ps } = await sb.from('propiedades').select('sector,ciudad,provincia').eq('publicada', true).is('lat', null);
+      const { data: zs } = await sb.from('zonas').select('sector,ciudad,ok,intentos');
+      const ya = new Map((zs ?? []).map((z) => [z.sector + '|' + z.ciudad, z]));
+      const pend = [...new Map((ps ?? []).filter((p) => p.sector && p.ciudad).map((p) => [p.sector + '|' + p.ciudad, p])).values()].filter((p) => { const z = ya.get(p.sector + '|' + p.ciudad); return !z || (!z.ok && z.intentos < 5); }).slice(0, 10);
+      const hecho: string[] = [];
+      for (const p of pend) {
+        let lat: number | null = null, lng: number | null = null;
+        for (const q of [`${p.sector}, ${p.ciudad}, República Dominicana`, `${p.sector}, ${p.provincia || p.ciudad}, República Dominicana`]) {
+          try {
+            const r = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'json', limit: '1', countrycodes: 'do' }), { headers: { 'User-Agent': 'SoyDueno/1.0 (soydueno.com)', 'Accept-Language': 'es' }, signal: AbortSignal.timeout(15000) });
+            const j = r.ok ? await r.json() : [];
+            if (j[0]) { lat = Math.round(+j[0].lat * 1000) / 1000; lng = Math.round(+j[0].lon * 1000) / 1000; break; }
+          } catch { /* se reintenta en la próxima vuelta */ }
+          await new Promise((x) => setTimeout(x, 1100));
+        }
+        const z = ya.get(p.sector + '|' + p.ciudad);
+        await sb.from('zonas').upsert({ sector: p.sector, ciudad: p.ciudad, lat, lng, ok: lat != null && lat > 17 && lat < 20.2 && lng! > -72.1 && lng! < -68.2, intentos: (z?.intentos ?? 0) + 1, actualizado: new Date().toISOString() }, { onConflict: 'sector,ciudad' });
+        hecho.push(p.sector + ', ' + p.ciudad + ': ' + (lat != null ? lat + ',' + lng : 'sin resultado'));
+        await new Promise((x) => setTimeout(x, 1100));
+      }
+      return out({ ok: true, zonas: hecho });
+    }
     // Prepara el servicio de códigos. Solo lo puede pedir la propia base de datos.
     if (d.accion === 'preparar') {
       const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
