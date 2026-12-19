@@ -332,11 +332,11 @@ footer .pie{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.2fr;gap:28px;padd
 .cpm u{text-decoration:none;color:#027eb5}
 .cpt{display:flex;justify-content:flex-end;align-items:center;gap:3px;padding:2px 7px 3px;font-size:11px;color:#667781}
 .cpt .i{width:16px;height:16px;color:#53bdeb}
-.cpw{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border:0;font-family:inherit;cursor:pointer;border-radius:8px;background:#128c4a;color:#fff;font-size:15px;font-weight:600;text-decoration:none;box-shadow:0 1px 2px #0c2f4833;transition:background .15s,transform .15s}
-.cpw:active{transform:scale(.98);background:#0f7a40}.cpw .i{width:19px;height:19px}
-.cpo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cpo.u{grid-template-columns:1fr}
-.cpo button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font:inherit;font-size:14px;font-weight:600;transition:color .2s,border-color .2s}
-.cpo button .i{width:17px;height:17px}.cpo button.ok{color:#157347;border-color:#157347}
+.cpw{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:8px;background:#128c4a;color:#fff;font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer;box-shadow:0 1px 2px #0c2f4833;transition:background .15s,transform .15s}
+.cpw:active{transform:scale(.97);background:#0f7a40}.cpw .i{width:17px;height:17px}
+.cpo{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.cpo button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;transition:color .2s,border-color .2s}
+.cpo button .i{width:16px;height:16px;flex:none}.cpo button.ok{color:#157347;border-color:#157347}
 .cpo button.ok .i{animation:cpK .35s cubic-bezier(.2,1.4,.4,1)}@keyframes cpK{from{transform:scale(.3)}}
 button.sli{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:0 12px;min-height:36px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap}
 .sli .i{width:16px;height:16px}.lhx{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -347,8 +347,8 @@ button.sli{display:inline-flex;align-items:center;gap:6px;border:1px solid var(-
 .sel .pc.on:after{background:#145f9c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/16px no-repeat;animation:cpK .3s cubic-bezier(.2,1.4,.4,1)}
 #sbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 16px #0c2f4814;animation:sbI .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes sbI{from{transform:translateY(100%)}}
-#sbar b{flex:1;font-size:14px;color:var(--navy)}#sbar .b{min-height:44px}
-#sbar .cpw{min-height:44px;padding:0 16px;font-size:14px}#sbar .cpw[aria-disabled=true]{background:#9aa5b1;pointer-events:none;box-shadow:none}
+#sbar b{flex:1;font-size:14px;color:var(--navy)}#sbar .b{height:40px;min-height:0;padding:0 14px;font-size:14px}
+#sbar .cpw[aria-disabled=true]{background:#9aa5b1;pointer-events:none;box-shadow:none}
 .sel main{padding-bottom:84px}
 .slh{display:grid;gap:4px;margin:4px 0 16px}.slh h1{margin:0}.slh small{color:var(--mut);font-size:13px}
 .slh .ac{display:flex;margin-top:8px}
@@ -642,7 +642,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Obj
 // Compartir por WhatsApp: una propiedad o una selección. El mensaje lleva primero el enlace que WhatsApp convierte en vista previa con foto.
 let SEL=null,CMP=null;
 const urlP=id=>`${location.origin}/propiedad/${id}`,urlS=ids=>`${location.origin}/seleccion/${ids.join('~')}`,zonaP=p=>p.zone||lug(p);
-const ogP=p=>[`${p.title}, ${zonaP(p)}${+p.price?', US$'+Math.round(p.price).toLocaleString('en-US'):''}`,[`${p.type} en venta en ${zonaP(p)}`,+p.beds&&`${p.beds} hab.`,+p.baths&&`${+p.baths} baños`,+p.m2&&`${+p.m2} m²`,p.videos?.length&&'Con video'].filter(Boolean).join(', ')+'.'];
+const ogP=p=>[`${p.title}, ${zonaP(p)}${+p.price?', US$'+Math.round(p.price).toLocaleString('en-US'):''}`,[`${p.type} en venta en ${zonaP(p)}`,+p.beds&&`${p.beds} hab.`,+p.baths&&`${+p.baths} baños`,+p.m2&&`${+p.m2} m²`,p.videos?.length&&'con video'].filter(Boolean).join(', ')+'.'];
 const ogS=L=>[`${L.length} ${pl(L.length,'propiedad seleccionada','propiedades seleccionadas')} para usted`,L.map(p=>p.title).join(', ')+'.'];
 const txP=p=>{const c=cuP(p),b=benV(p)[0],d=[+p.beds&&`${p.beds} hab.`,+p.m2&&`${+p.m2} m²`].filter(Boolean).join(' · ');return[`*${p.title}*`,`${p.type} en ${lug(p)}${d?' · '+d:''}`,+val(p)?`Precio: ${precio(p)}`:'',c?`Cuota estimada: ${enM(c)} al mes con ${iniT()} de inicial a ${SIM.pl} años`:'',b?`Beneficio: ${b.t}`:'',`Vea fotos${p.videos?.length?', videos':''} y detalles:`,urlP(p.id)].filter(Boolean).join('\n')};
 const txS=L=>[`*${ogS(L)[0]}*`,`Véalas todas juntas: ${urlS(L.map(p=>p.id))}`,...L.map((p,k)=>{const c=cuP(p),l=[+val(p)?precio(p):'',c?`Cuota estimada ${enM(c)} al mes`:''].filter(Boolean).join(' · ');return`\n${k+1}. *${p.title}*, ${lugC(p)}${l?'\n'+l:''}\n${urlP(p.id)}`})].join('\n');
@@ -650,7 +650,7 @@ const fmtW=t=>esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/https?:\/\/\
 const shbt=p=>`<button type="button" class="shb" data-a="comp" data-id="${esc(p.id)}" aria-label="Compartir ${esc(p.title)}">${ic('share')}</button>`;
 function comparte(L){L=L.filter(Boolean);if(!L.length)return;const one=L.length===1,p=L[0],t=one?txP(p):txS(L),[ti,de]=one?ogP(p):ogS(L),f=p.foto||p.fotos?.[0]||'',hr=new Date().toLocaleTimeString('es-DO',{hour:'numeric',minute:'2-digit'}),sh=!!navigator.share;
  CMP={t,u:one?urlP(p.id):urlS(L.map(x=>x.id)),ti,id:one?p.id:'',n:L.length};
- open(one?'Compartir propiedad':'Compartir selección',`<div class="cmp"><div class="cpc" aria-hidden="true"><div class="cpb"><span class="cpl">${f?`<img src="${esc(f)}" alt="">`:''}<div><b>${esc(ti)}</b><small>${esc(de)}</small><span>soydueno.com</span></div></span><p class="cpm${t.length>240?' lg':''}">${fmtW(t)}</p><div class="cpt"><span class="num">${esc(hr)}</span>${ic('check-check')}</div></div></div><a class="cpw" href="https://api.whatsapp.com/send?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">${WA}Enviar por WhatsApp</a><div class="cpo${sh?'':' u'}"><button type="button" data-a="cpC">${ic('link')}<span>Copiar enlace</span></button>${sh?`<button type="button" data-a="cpN">${ic('share')}<span>Más opciones</span></button>`:''}</div></div>`)}
+ open(one?'Compartir propiedad':'Compartir selección',`<div class="cmp"><div class="cpc" aria-hidden="true"><div class="cpb"><span class="cpl">${f?`<img src="${esc(f)}" alt="">`:''}<div><b>${esc(ti)}</b><small>${esc(de)}</small><span>soydueno.com</span></div></span><p class="cpm${t.length>240?' lg':''}">${fmtW(t)}</p><div class="cpt"><span class="num">${esc(hr)}</span>${ic('check-check')}</div></div></div><div class="cpo"><a class="cpw" href="https://api.whatsapp.com/send?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">${WA}WhatsApp</a><button type="button" data-a="cpC" aria-label="Copiar enlace">${ic('link')}<span>Copiar</span></button>${sh?`<button type="button" data-a="cpN">${ic('share')}<span>Más</span></button>`:''}</div></div>`)}
 document.addEventListener('click',e=>{if(e.target.closest('a.cpw[href*="api.whatsapp.com"]')&&CMP)ev('propiedad_compartida',{medio:'whatsapp',cantidad:CMP.n},CMP.id)});
 const barra=()=>{let e=$('#sbar');if(!SEL){e?.remove();return}if(!e){e=document.createElement('div');e.id='sbar';document.body.append(e)}const n=SEL.length;e.innerHTML=`<b class="num">${n?`${n} ${pl(n,'seleccionada','seleccionadas')}`:'Toque las propiedades'}</b><button type="button" class="b" data-a="selX">Cancelar</button><button type="button" class="cpw" data-a="selC" aria-disabled="${!n}">${WA}Compartir</button>`};
 const selFin=()=>{SEL=null;document.body.classList.remove('sel');document.querySelectorAll('.pc.on').forEach(x=>x.classList.remove('on'));barra()};
@@ -660,7 +660,7 @@ const vistaS=L=>{P=null;clearInterval(tv);va0();$('#mb').hidden=true;document.bo
 {const ver0=A.ver;Object.assign(A,{
  ver:b=>SEL?selT(b.dataset.id):ver0(b),
  comp:b=>comparte([by(b.dataset.id)||(P?.id===b.dataset.id?P:null)]),
- cpC:b=>{const ok=()=>{b.classList.add('ok');b.innerHTML=ic('check')+'<span>Enlace copiado</span>';ev('propiedad_compartida',{medio:'copiar',cantidad:CMP.n},CMP.id);setTimeout(()=>{if(b.isConnected){b.classList.remove('ok');b.innerHTML=ic('link')+'<span>Copiar enlace</span>'}},2200)},viejo=()=>{const x=document.createElement('textarea');x.value=CMP.u;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;opacity:0';document.body.append(x);x.select();try{if(document.execCommand('copy'))ok()}catch{}x.remove()};if(navigator.clipboard?.writeText)navigator.clipboard.writeText(CMP.u).then(ok,viejo);else viejo()},
+ cpC:b=>{const ok=()=>{b.classList.add('ok');b.innerHTML=ic('check')+'<span>Copiado</span>';ev('propiedad_compartida',{medio:'copiar',cantidad:CMP.n},CMP.id);setTimeout(()=>{if(b.isConnected){b.classList.remove('ok');b.innerHTML=ic('link')+'<span>Copiar</span>'}},2200)},viejo=()=>{const x=document.createElement('textarea');x.value=CMP.u;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;opacity:0';document.body.append(x);x.select();try{if(document.execCommand('copy'))ok()}catch{}x.remove()};if(navigator.clipboard?.writeText)navigator.clipboard.writeText(CMP.u).then(ok,viejo);else viejo()},
  cpN:()=>{navigator.share({title:CMP.ti,text:CMP.t}).then(()=>ev('propiedad_compartida',{medio:'otra',cantidad:CMP.n},CMP.id)).catch(()=>{})},
  selI:()=>{SEL=[];document.body.classList.add('sel');barra()},
  selX:()=>selFin(),
