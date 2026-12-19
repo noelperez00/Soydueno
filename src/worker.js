@@ -50,7 +50,7 @@ async function solicitud(req){
   let d;try{d=JSON.parse(t)}catch{return json({error:'Solicitud no válida.'},400)}
   try{
     const r=await sb('/rpc/enviar_solicitud',{method:'POST',body:JSON.stringify({p_clase:d.clase,p_nombre:d.nombre,p_telefono:d.telefono,p_detalle:d.detalle||{},p_autoriza:d.autoriza===true})});
-    if(r.ok)return json({ok:true});
+    if(r.ok){const a=d.alerta;if(a&&typeof a==='object'&&+a.cuota>0){await sb('/rpc/guardar_cuota',{method:'POST',body:JSON.stringify({p_nombre:d.nombre,p_telefono:d.telefono,p_cuota:+a.cuota,p_inicial:+a.inicial||20,p_inicial_monto:+a.inicial_monto||0,p_plazo:+a.plazo||20,p_moneda:a.moneda==='RD'?'RD':'USD',p_propiedad:String(a.propiedad||''),p_autoriza:d.autoriza===true})}).catch(()=>null)}return json({ok:true})}
     const e=await r.json().catch(()=>({}));return json({error:e.code==='P0001'?e.message:'No se pudo guardar la solicitud.'},e.code==='P0001'?400:502);
   }catch{return json({error:'No se pudo guardar la solicitud.'},502)}
 }
