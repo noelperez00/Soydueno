@@ -1,12 +1,11 @@
-import {webkit,chromium,devices} from 'playwright';
-for(const [nm,bt,o] of [['safari',webkit,devices['iPhone 13']],['chrome',chromium,devices['Pixel 7']]]){
-const b=await bt.launch(),c=await b.newContext(o),q=await c.newPage(),E=[];q.on('pageerror',e=>E.push(String(e)));
-await q.goto('https://soydueno.com/');await q.waitForTimeout(3500);
-console.log(`R ${nm} portada A2: ${await q.locator('[data-cu="torre-zorzal-a2"]').first().innerText().catch(()=>'-')} | Gardeno: ${await q.locator('[data-cu="gardeno-a2"]').first().innerText().catch(()=>'-')}`);
-await q.goto('https://soydueno.com/propiedad/torre-zorzal-a2');await q.waitForTimeout(4000);
-const e=q.locator('#cb');await e.scrollIntoViewIfNeeded();await q.waitForTimeout(800);
-console.log(`R ${nm} ficha: ${(await e.innerText()).replace(/\n/g,' | ').slice(0,420)} | tasa ${await q.inputValue('#cT')} | arriba ${await q.locator('#fcu').innerText()}`);
-await e.screenshot({path:`cap/mon_${nm}.png`});
-await q.locator('[data-a=tbM][data-u=DOP]').tap?.().catch(()=>q.locator('[data-a=tbM][data-u=DOP]').click());await q.waitForTimeout(800);
-console.log(`R ${nm} pesos: ${(await e.innerText()).replace(/\n/g,' | ').slice(0,200)} | tasa ${await q.inputValue('#cT')}`);
-console.log(`R ${nm} errores=${JSON.stringify(E)}`);await b.close()}
+import {webkit,devices} from 'playwright';
+const b=await webkit.launch(),c=await b.newContext(devices['iPhone 13']),q=await c.newPage(),E=[];q.on('pageerror',e=>E.push(String(e)));q.on('console',m=>{if(m.type()==='error')E.push('consola: '+m.text())});
+await q.goto('https://soydueno.com/propiedad/torre-zorzal-a2');await q.waitForTimeout(5000);
+await q.screenshot({path:'cap/mv_1.png'});
+const t=async(n,f)=>{try{console.log(`R ${n}: ${await f()}`)}catch(x){console.log(`R ${n}: FALLA ${String(x).slice(0,120)}`)}};
+await t('h1',()=>q.locator('h1').first().innerText({timeout:3000}));
+await t('#cb',()=>q.locator('#cb').count());
+await t('cb texto',async()=>(await q.locator('#cb').innerText({timeout:3000})).replace(/\n/g,' | ').slice(0,300));
+await t('cT',()=>q.locator('#cT').inputValue({timeout:3000}));
+await t('fcu',()=>q.locator('#fcu').innerText({timeout:3000}));
+console.log(`R errores=${JSON.stringify(E).slice(0,600)}`);await b.close();
