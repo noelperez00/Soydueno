@@ -10,6 +10,6 @@ await t('tasa',()=>q.locator('#cT').inputValue({timeout:3000}));
 await t('chip',()=>q.locator('#fcu').innerText({timeout:3000}));
 await q.locator('#cb').screenshot({path:`cap/mon_${nm}.png`,timeout:5000}).catch(()=>{});
 const p=q.locator('[data-a=tbM]').nth(1);
-await t('pesos',async()=>{await p.click({timeout:3000});await q.waitForTimeout(900);return (await q.locator('#cb').innerText()).replace(/\n/g,' | ').slice(0,200)+' | tasa '+await q.locator('#cT').inputValue()});
+await t('pesos',async()=>{await p.click({timeout:3000});await q.waitForTimeout(900);return (await q.locator('#cb').innerText()).replace(/\n/g,' | ').slice(0,330)+' | tasa '+await q.locator('#cT').inputValue()+' | fx '+JSON.stringify(await (await q.request.get('https://soydueno.com/api/tasa')).json())});
 await q.locator('#cb').screenshot({path:`cap/mon_${nm}_p.png`,timeout:5000}).catch(()=>{});
 console.log(`R ${nm} errores=${JSON.stringify(E)}`);await b.close()}
