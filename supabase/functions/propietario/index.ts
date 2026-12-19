@@ -145,6 +145,8 @@ Deno.serve(async (req) => {
       const COOP = [
         { id: 'coopmedica', nombre: 'Coopmedica', url: 'https://coopmedica.com/Servicios/Calculadoras',
           lee: (t: string) => { const m = t.match(/Pr[eé]stamo\s+Hipotecario\s*(\d+(?:[.,]\d+)?)\s*%\s*-\s*(\d+(?:[.,]\d+)?)\s*%/i); return m ? { min: num(m[1]), max: num(m[2]), plazo: null } : null; } },
+        { id: 'mamoncito', nombre: 'Cooperativa Mamoncito', url: 'https://mamoncito.com.do/personal/tasas',
+          lee: (t: string) => { const m = t.match(/Pr[eé]stamo\s+Hipotecario\s*(\d+(?:[.,]\d+)?)\s*%\s*-\s*(\d+(?:[.,]\d+)?)\s*%/i); return m ? { min: num(m[1]), max: num(m[2]), plazo: null } : null; } },
         { id: 'coopnama', nombre: 'Coopnama', url: 'https://coopnama.coop/productos-y-servicios/',
           lee: (t: string) => { const i = t.search(/Pr[eé]stamo\s+Hipotecario\s+para\s+Vivienda/i); if (i < 0) return null; const s = t.slice(i, i + 900), m = s.match(/(\d+(?:[.,]\d+)?)\s*%\s*anual/i), p = s.match(/plazo\s+m[aá]ximo\s+de\s+hasta\s+(\d+)\s+meses/i); return m ? { min: num(m[1]), max: num(m[1]), plazo: p ? +p[1] : null } : null; } },
       ];

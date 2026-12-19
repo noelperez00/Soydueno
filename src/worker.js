@@ -91,7 +91,7 @@ async function tasa(req){
   }catch{return json({error:'Tasa no disponible.'},503)}
 }
 // Segunda ruta para leer la página pública de una cooperativa cuando el servidor de datos no la alcanza. Solo direcciones fijas.
-const COOPU={coopnama:'https://coopnama.coop/productos-y-servicios/',coopmedica:'https://coopmedica.com/Servicios/Calculadoras'};
+const COOPU={coopnama:'https://coopnama.coop/productos-y-servicios/',mamoncito:'https://mamoncito.com.do/personal/tasas',coopmedica:'https://coopmedica.com/Servicios/Calculadoras'};
 async function coop(url){const u=COOPU[url.searchParams.get('id')];if(!u)return json({error:'No disponible.'},404);try{const r=await fetch(u,{headers:{'User-Agent':'Mozilla/5.0 (Soy Dueño)',Accept:'text/html'},signal:AbortSignal.timeout(20000),cf:{cacheTtl:3600}});if(!r.ok)return json({error:'HTTP '+r.status},502);return new Response(await r.text(),{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=3600'}})}catch{return json({error:'No responde.'},502)}}
 export default{async fetch(req,env){
   const url=new URL(req.url),p=url.pathname;
