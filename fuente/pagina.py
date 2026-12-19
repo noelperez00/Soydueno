@@ -17,6 +17,6 @@ assert 'Si crea una cuenta' in priv
 import sys
 sys.path[:0]=['/home/claude/logo2','/home/claude/soydueno/fuente'];import g2,barra
 LOGO=g2.HB(1)
-t=open('/home/claude/soydueno/fuente/plantilla.html').read().replace('{{BARRA}}',barra.FONDO+';'+barra.SOMBRA).replace('{{LOGO}}',LOGO).replace('{{ICO}}',ICO).replace('{{PRIV}}',priv)
+t=open('/home/claude/soydueno/fuente/plantilla.html').read().replace('{{BARRA}}',barra.FONDO+';'+barra.SOMBRA).replace('{{FONDO}}',barra.FONDO).replace('{{LOGO}}',LOGO).replace('{{ICO}}',ICO).replace('{{PRIV}}',priv)
 assert '{{' not in t
 open('/home/claude/soydueno/public/index.html','w').write(t);print(len(t),sorted(sim)[:60])
