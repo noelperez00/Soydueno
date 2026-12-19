@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
       const COOP = [
         { id: 'coopmedica', nombre: 'Coopmedica', url: 'https://coopmedica.com/Servicios/Calculadoras',
           lee: (t: string) => { const m = t.match(/Pr[eé]stamo\s+Hipotecario\s*(\d+(?:[.,]\d+)?)\s*%\s*-\s*(\d+(?:[.,]\d+)?)\s*%/i); return m ? { min: num(m[1]), max: num(m[2]), plazo: null } : null; } },
-        { id: 'mamoncito', nombre: 'Cooperativa Mamoncito', url: 'https://mamoncito.com.do/personal/tasas',
+        { id: 'mamoncito', nombre: 'Mamoncito', url: 'https://mamoncito.com.do/personal/tasas',
           lee: (t: string) => { const m = t.match(/Pr[eé]stamo\s+Hipotecario\s*(\d+(?:[.,]\d+)?)\s*%\s*-\s*(\d+(?:[.,]\d+)?)\s*%/i); return m ? { min: num(m[1]), max: num(m[2]), plazo: null } : null; } },
       ];
       const res = await Promise.all(COOP.map(async (c) => {
