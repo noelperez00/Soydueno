@@ -63,6 +63,15 @@ async function interes(req){
   let d;try{d=JSON.parse(t)}catch{return json({error:'Señal no válida.'},400)}
   try{const r=await sb('/rpc/registrar_interes',{method:'POST',body:JSON.stringify({p_sesion:d.sesion,p_clase:d.clase,p_propiedad:String(d.propiedad||''),p_origen:String(d.origen||'')})});return json({ok:r.ok},r.ok?200:400)}catch{return json({ok:false},502)}
 }
+// Eventos de analítica (anónimos). No guarda nombre, teléfono ni dirección IP.
+async function evento(req){
+  if(req.method!=='POST')return json({error:'Método no permitido.'},405);
+  const or=req.headers.get('Origin');if(or&&or!==new URL(req.url).origin)return json({error:'Origen no permitido.'},403);
+  if(/bot|crawl|spider|preview|headless/i.test(req.headers.get('User-Agent')||''))return json({ok:true});
+  const t=await req.text();if(t.length>800)return json({error:'Evento no válido.'},413);
+  let d;try{d=JSON.parse(t)}catch{return json({error:'Evento no válido.'},400)}
+  try{const r=await sb('/rpc/registrar_evento',{method:'POST',body:JSON.stringify({p_sesion:d.sesion,p_evento:d.evento,p_propiedad:String(d.propiedad||''),p_datos:d.datos&&typeof d.datos==='object'?d.datos:{},p_origen:String(d.origen||'')})});return json({ok:r.ok},r.ok?200:400)}catch{return json({ok:false},502)}
+}
 // Abre un enlace corto de Google Maps (maps.app.goo.gl) para leer la ubicación. Solo sigue enlaces de Google Maps.
 async function enlaceMapa(url){
   const G=/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)(\/|\?|$)/i;
@@ -88,6 +97,7 @@ export default{async fetch(req,env){
   if(/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p))return pagina(req,env,url);
   if(p==='/api/solicitud')return solicitud(req);
   if(p==='/api/interes')return interes(req);
+  if(p==='/api/evento')return evento(req);
   if(p==='/api/tasa')return tasa(req);
   if(p==='/api/mapa')return enlaceMapa(url);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);
