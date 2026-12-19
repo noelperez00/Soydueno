@@ -1,6 +1,6 @@
 import fs from 'fs';fs.mkdirSync('cap/a',{recursive:true});
-const T={BANRESERVAS:['Banreservas','Banco de Reservas'],POPULAR:['App Popular','Banco Popular Dominicano'],BHD:['BHD'],SCOTIABANK:['Scotia en linea','Scotiabank Republica Dominicana'],APAP:['APAP'],LA_NACIONAL:['La Nacional ahorros'],VIMENCA:['Banco Vimenca'],BANESCO:['Banesco Republica Dominicana','Banesco Movil'],ADEMI:['Banco Ademi','Ademi'],BONAO:['Abonap','Abonet'],BANCOTUI:['Bancotui','Banco Cotui'],JMMB:['JMMB Bank Dominicana','JMMB Republica Dominicana']};
-for(const [k,ts] of Object.entries(T)){const o=[];let i=0;for(const t of ts){try{
+const T={CARIBE:'Banco Caribe',LAFISE:'Lafise',ALAVER:'La Vega Real',DUARTE:'Asociacion Duarte',MAGUANA:'Maguana',ATLANTICO:'Banco Atlantico',PROMERICA:'Promerica',MOTOR_CREDITO:'Motor Credito',CIBAO:'Asociacion Cibao',MOCANA:'Asomap',JMMB:'JMMB',SANTA_CRUZ:'Banco Santa Cruz',BDI:'Banco BDI',PERAVIA:'Peravia',UNION:'Banco Union',BANCOTUI:'Bancotui',SCOTIABANK:'Scotiabank Dominicana',BANFONDESA:'Banfondesa',BLH:'Lopez de Haro',ROMANA:'ARAP'};
+for(const [k,t] of Object.entries(T)){try{
  const r=await fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:t,country:'do',entity:'software',limit:'6'}));const j=await r.json();
- for(const a of j.results||[]){i++;const im=await fetch(a.artworkUrl512||a.artworkUrl100);fs.writeFileSync(`cap/a/${k}__b${i}.png`,Buffer.from(await im.arrayBuffer()));o.push(`b${i}:${a.trackName}〔${a.sellerName}〕`)}}catch(e){o.push('FALLA '+t)}}
- console.log('R '+k+' | '+o.join(' ; '))}
+ let i=0;const o=[];for(const a of j.results||[]){i++;const u=a.artworkUrl512||a.artworkUrl100;const im=await fetch(u);fs.writeFileSync(`cap/a/${k}__${i}.png`,Buffer.from(await im.arrayBuffer()));o.push(`${i}:${a.trackName}〔${a.sellerName}〕`)}
+ console.log('R '+k+' | '+o.join(' ; '))}catch(e){console.log('R FALLA '+k+' '+e)}}
