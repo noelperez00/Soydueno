@@ -98,20 +98,27 @@ Deno.serve(async (req) => {
       const { data: k } = await sb.rpc('clave_sb'); if (!k) return out({ ok: false, falta: 'clave' });
       const pon = (n: string, v: string) => sb.from('llaves').upsert({ nombre: n, valor: v });
       const hoy = new Date(), mes = (m: number) => { const x = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - m, 1)); return x.toISOString().slice(0, 7); };
-      const q = new URLSearchParams({ periodoInicial: mes(4), periodoFinal: mes(0), paginas: '1', registros: '5' });
       const base = 'https://apis.sb.gob.do/estadisticas/v2/';
       // Primero se comprueba la clave con un servicio conocido; luego se buscan los de tasas.
-      const rutas = ['indicadores/financieros', 'tasas/activas', 'tasas-interes/activas', 'tasas/creditos', 'tasas-de-interes', 'tasas', 'carteras/creditos', 'creditos/tasas', 'creditos/desembolsos', 'desembolsos/tasas'];
-      const vistas: Record<string, unknown> = {};
-      for (const r of rutas) {
-        try { const x = await fetch(base + r + '?' + q, { headers: { 'Ocp-Apim-Subscription-Key': String(k), 'User-Agent': 'Mozilla/5.0 (Soy Dueño)' }, signal: AbortSignal.timeout(15000) }); const t = await x.text(); vistas[r] = { s: x.status, t: t.slice(0, 700) }; }
-        catch (e) { vistas[r] = { s: 0, t: String(e).slice(0, 200) }; }
+      // Cartera hipotecaria por entidad: bancos múltiples, asociaciones y bancos de ahorro y crédito.
+      type Fila = { periodo: string; tipoEntidad: string; entidad: string; tipoCartera: string; cantidadCredito: number; deuda: number; tasaPorDeuda: number; tasaPromedioPonderado: number };
+      const filas: Fila[] = []; let s0 = 0, detalle = '';
+      for (const te of ['BM', 'AAyP', 'BAyC']) {
+        const u = base + 'carteras/creditos/tipo?' + new URLSearchParams({ periodoInicial: mes(5), periodoFinal: mes(0), tipoEntidad: te, paginas: '1', registros: '5000' });
+        try { const x = await fetch(u, { headers: { 'Ocp-Apim-Subscription-Key': String(k), 'User-Agent': 'Mozilla/5.0 (Soy Dueño)' }, signal: AbortSignal.timeout(30000) }); if (te === 'BM') s0 = x.status; const j = x.ok ? await x.json() : null; if (Array.isArray(j)) filas.push(...j); else detalle += te + ':' + x.status + ' '; }
+        catch (e) { detalle += te + ':' + String(e).slice(0, 80) + ' '; }
       }
-      await pon('sb_prueba', JSON.stringify(vistas).slice(0, 9000));
-      const s0 = (vistas['indicadores/financieros'] as { s: number }).s;
       if (s0 === 401 || s0 === 403) { await sb.from('llaves').delete().eq('nombre', 'sb_estado'); await pon('sb_error', String(s0)); return out({ ok: false, s0 }); }
-      await sb.from('llaves').delete().eq('nombre', 'sb_error'); await pon('sb_estado', 'Conectado');
-      return out({ ok: true, s0 });
+      // Último mes de cada entidad; la tasa se comprueba también como intereses ÷ deuda.
+      const hip = filas.filter((f) => /hipotecario/i.test(f.tipoCartera) && f.deuda > 0 && f.cantidadCredito >= 50);
+      const ult: Record<string, Fila> = {}; for (const f of hip) if (!ult[f.entidad] || f.periodo > ult[f.entidad].periodo) ult[f.entidad] = f;
+      const reg = Object.values(ult).filter((f) => { const t2 = f.tasaPorDeuda / f.deuda; return Math.abs(t2 - f.tasaPromedioPonderado) < 0.05 && t2 > 1 && t2 < 40; })
+        .map((f) => ({ entidad: f.entidad, tipo_entidad: f.tipoEntidad, moneda: 'TODAS', tasa: Math.round(f.tasaPromedioPonderado * 100) / 100, periodo: f.periodo, cantidad: f.cantidadCredito, deuda: Math.round(f.deuda), fuente: 'Superintendencia de Bancos', actualizado: new Date().toISOString() }));
+      if (!reg.length) { await pon('sb_error', 'sin datos ' + detalle); return out({ ok: false, detalle }); }
+      const { error: e1 } = await sb.from('tasas_bancos').upsert(reg, { onConflict: 'entidad,moneda' }); if (e1) { await pon('sb_error', 'guardar ' + e1.message); return out({ ok: false }); }
+      await sb.from('tasas_bancos').delete().not('entidad', 'in', '(' + reg.map((r) => '"' + r.entidad.replace(/"/g, '') + '"').join(',') + ')');
+      await sb.from('llaves').delete().eq('nombre', 'sb_error'); await pon('sb_estado', 'Conectado'); await pon('sb_prueba', JSON.stringify({ filas: filas.length, entidades: reg.length, detalle }));
+      return out({ ok: true, entidades: reg.length });
     }
     // Prepara el servicio de códigos. Solo lo puede pedir la propia base de datos.
     if (d.accion === 'preparar') {

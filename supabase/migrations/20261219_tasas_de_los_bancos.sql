@@ -1,0 +1,4 @@
+-- Tasas hipotecarias por entidad desde la API de la Superintendencia de Bancos (carteras/creditos/tipo).
+-- Tabla public.tasas_bancos (lectura pública), clave cifrada en Vault 'sb_api_clave' (guardar_clave_sb, clave_sb, sb_estado),
+-- acción 'tasas' en la función propietario y tarea semanal:
+-- select cron.schedule('tasas-bancos-semanal','17 13 * * 1', $$ select net.http_post(... body:='{"accion":"tasas"}') $$);
