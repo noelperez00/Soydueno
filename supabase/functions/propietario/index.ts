@@ -91,6 +91,28 @@ Deno.serve(async (req) => {
       await sb.from('solicitudes').update({ llave }).eq('id', s.id);
       return out({ ok: true, llave });
     }
+    // Tasas de los bancos: consulta la API de estadísticas de la Superintendencia de Bancos. Solo lo puede pedir la propia base de datos.
+    if (d.accion === 'tasas') {
+      const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
+      if (!a?.valor || req.headers.get('x-aviso') !== a.valor) throw new Aviso('Sin permiso.', 403);
+      const { data: k } = await sb.rpc('clave_sb'); if (!k) return out({ ok: false, falta: 'clave' });
+      const pon = (n: string, v: string) => sb.from('llaves').upsert({ nombre: n, valor: v });
+      const hoy = new Date(), mes = (m: number) => { const x = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - m, 1)); return x.toISOString().slice(0, 7); };
+      const q = new URLSearchParams({ periodoInicial: mes(4), periodoFinal: mes(0), paginas: '1', registros: '5' });
+      const base = 'https://apis.sb.gob.do/estadisticas/v2/';
+      // Primero se comprueba la clave con un servicio conocido; luego se buscan los de tasas.
+      const rutas = ['indicadores/financieros', 'tasas/activas', 'tasas-interes/activas', 'tasas/creditos', 'tasas-de-interes', 'tasas', 'carteras/creditos', 'creditos/tasas', 'creditos/desembolsos', 'desembolsos/tasas'];
+      const vistas: Record<string, unknown> = {};
+      for (const r of rutas) {
+        try { const x = await fetch(base + r + '?' + q, { headers: { 'Ocp-Apim-Subscription-Key': String(k), 'User-Agent': 'Mozilla/5.0 (Soy Dueño)' }, signal: AbortSignal.timeout(15000) }); const t = await x.text(); vistas[r] = { s: x.status, t: t.slice(0, 700) }; }
+        catch (e) { vistas[r] = { s: 0, t: String(e).slice(0, 200) }; }
+      }
+      await pon('sb_prueba', JSON.stringify(vistas).slice(0, 9000));
+      const s0 = (vistas['indicadores/financieros'] as { s: number }).s;
+      if (s0 === 401 || s0 === 403) { await sb.from('llaves').delete().eq('nombre', 'sb_estado'); await pon('sb_error', String(s0)); return out({ ok: false, s0 }); }
+      await sb.from('llaves').delete().eq('nombre', 'sb_error'); await pon('sb_estado', 'Conectado');
+      return out({ ok: true, s0 });
+    }
     // Prepara el servicio de códigos. Solo lo puede pedir la propia base de datos.
     if (d.accion === 'preparar') {
       const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
