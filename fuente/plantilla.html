@@ -220,7 +220,7 @@ footer .pie{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.2fr;gap:28px;padd
 .vnb{grid-column:1/-1;justify-self:start;background:#fff!important;color:#0c2f48!important;border-color:#fff!important;min-height:46px}.vnb svg{width:18px;height:18px}
 @media(max-width:760px){.vnp{grid-template-columns:1fr;padding:22px 18px;gap:16px}.vnh h2{font-size:21px}.vnb{width:100%;justify-content:center}}
 /* anzuelo por cuota */
-.hx h1{max-width:20ch;font-size:clamp(28px,4.4vw,46px)}@media(max-width:560px){.hx h1{font-size:27px;line-height:1.12}.hxs{font-size:15px}}
+.hx h1{max-width:20ch;font-size:clamp(26px,4vw,42px)}@media(max-width:560px){.hx h1{font-size:24px;line-height:1.15}.hxcu{gap:6px;padding:10px 12px 12px!important}#kV{font-size:26px}.kf select{min-height:40px;font-size:15px}.kgo{min-height:44px!important}.hxt button{min-height:32px!important;padding:0 14px!important}}
 .hxcu{display:grid!important;gap:8px;padding:12px 14px 14px!important;align-items:stretch!important}
 .kh{display:flex;justify-content:space-between;align-items:center;gap:8px}.kh label{font-size:14px;font-weight:600;color:var(--navy)}
 .kmo{display:inline-flex;border:1px solid #c6d0da;border-radius:999px;padding:2px;background:#fff;flex:none}.kmo button{border:0;background:none;min-height:30px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer}.kmo button[aria-pressed=true]{background:var(--navy);color:#fff}.kmo button:disabled{opacity:.4;cursor:default}
@@ -351,7 +351,7 @@ const iniU=p=>{const v=+val(p);return SIM.mi>0?Math.min(SIM.mi,v):v*SIM.ini/100}
 const cuP=p=>{const v=+val(p);return!v||p.rent?0:cuK(v-iniU(p),SIM.pl*12)};
 const enRD=()=>SIM.mon==='RD'&&FX,enM=n=>enRD()?'RD$'+Math.round(n*FX).toLocaleString('en-US'):usd(n);
 const iniT=()=>SIM.mi>0?usd(SIM.mi):SIM.ini+' %',tasaT=()=>TP.t.toFixed(2)+' %';
-const kxT=()=>`Tasa ${tasaT()}: promedio de ${TP.n} bancos y asociaciones, ${mes(TP.pe)}. Fuente: Superintendencia de Bancos.`;
+const kxT=()=>`Tasa promedio ${tasaT()} · Superintendencia de Bancos`;
 const selI=c=>`<select class="${c} siI" aria-label="Inicial">${[...new Set([...SIMO,SIM.mi?0:SIM.ini])].filter(Boolean).sort((a,b)=>a-b).map(v=>`<option value="${v}" ${!SIM.mi&&SIM.ini===v?'selected':''}>${v} %</option>`).join('')}<option value="m" ${SIM.mi?'selected':''}>${SIM.mi?usd(SIM.mi):'Otra cantidad'}</option></select>`;
 const selP=c=>`<select class="${c} siP" aria-label="Plazo">${PLO.map(v=>`<option value="${v}" ${SIM.pl===v?'selected':''}>${v} años</option>`).join('')}</select>`;
 const EVY={};const ev=(evento,datos={},id='')=>{if(eq())return;const k=evento+JSON.stringify(datos)+id;if(EVY[k])return;EVY[k]=1;fetch('/api/evento',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({sesion:SES,evento,propiedad:id,datos,origen:ORI})}).catch(()=>{})};
@@ -449,11 +449,11 @@ document.addEventListener('focusout',e=>{if(e.target.id==='rA'||e.target.id==='r
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MPo)history.back()});
 // Portada: una entrada amplia, búsqueda al centro, lo destacado, provincias y cómo vender.
 function portada(){const H=ORD.find(p=>p.foto)?.foto||'/img/vivir.jpg',D=ORD.slice(0,8),T=[...new Set(V.map(p=>p.city).filter(Boolean))].slice(0,5),CP=PR.map(([p,n])=>[p,n,ORD.find(x=>x.prov===p&&x.foto)?.foto]).slice(0,6);
- return`<section class="hx"><div class="hxf" style="background-image:url('${esc(H)}')"></div><div class="hxc"><p class="hxk">Compra por cuota mensual</p><h1>Su propiedad en República Dominicana, por la cuota que puede pagar</h1><p class="hxs">Vea el inicial y la cuota mensual de cada propiedad con las tasas de ${TP.n} bancos y asociaciones.</p>
+ return`<section class="hx"><div class="hxf" style="background-image:url('${esc(H)}')"></div><div class="hxc"><h1>Su propiedad en República Dominicana, por la cuota que puede pagar</h1>
  <div class="hxb"><div class="hxt" role="tablist"><button role="tab" aria-selected="true" data-a="hxT" data-x="k">Por cuota</button><button role="tab" aria-selected="false" data-a="hxT" data-x="c">Por zona</button><button role="tab" aria-selected="false" data-a="hxT" data-x="v">Vender</button></div>${kq()}
  <div class="hxq" id="hqc" hidden><div class="hxr"><div class="q">${ic('search')}<input id="bq" type="search" aria-label="Buscar por provincia, ciudad o sector" placeholder="Provincia, ciudad o sector" autocomplete="off"></div><button class="b p hxg" data-a="hxB" aria-label="Buscar">${ic('search')}<span>Buscar</span></button></div>
  <div class="hxs2"><select id="hT" aria-label="Tipo de propiedad"><option value="">Tipo</option>${TI.map(x=>`<option>${esc(x)}</option>`).join('')}</select><select id="hM" aria-label="Precio máximo"><option value="">Precio</option>${PRE.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select><select id="hH" aria-label="Habitaciones"><option value="">Hab.</option>${[1,2,3,4].map(n=>`<option value="${n}">${n} o más</option>`).join('')}</select></div></div>
- <div class="hxq hxv" id="hqv" hidden><p>Publíquela gratis. Solo paga comisión si se vende.</p><button class="b p" data-a="vender">${ic('pen-line')}Publicar mi propiedad</button></div></div><div class="hxtr"><span>${ic('video')}Visitas por videollamada</span><span>${WA}Atención por WhatsApp</span><span>${ic('check')}Precio y cuota a la vista</span></div><button class="hxo" data-a="vender">¿Vende su propiedad? Publique gratis${ic('der')}</button>
+ <div class="hxq hxv" id="hqv" hidden><p>Publíquela gratis. Solo paga comisión si se vende.</p><button class="b p" data-a="vender">${ic('pen-line')}Publicar mi propiedad</button></div></div>
  ${T.length?`<div class="hxc2">${T.map(c=>`<button data-a="hxC" data-x="${esc(c)}">${ic('map-pin')}${esc(c)}</button>`).join('')}</div>`:''}</div></section>
  <div class="pt">
  <section class="sx ap"><div class="gh"><h2>${ORD.some(p=>p.star)?'Propiedades destacadas':'Propiedades recientes'}</h2>${V.length>D.length?`<button data-a="hxL">Ver las ${V.length}${ic('der')}</button>`:conU(V).length?`<button class="b mpB" data-a="mapa">${ic('map')}Ver en el mapa</button>`:''}</div><div class="ca hca">${D.map((p,i)=>tar(p,i)).join('')}</div></section>
