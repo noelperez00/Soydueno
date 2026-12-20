@@ -736,6 +736,7 @@ const open=(t,h,k)=>{const g=$('#dg');$('#dt').innerHTML=(k?ic(k):'')+esc(t);g.c
 const SS=(k,f)=>{try{let v=sessionStorage.getItem('sd-'+k);if(!v){v=f();sessionStorage.setItem('sd-'+k,v)}return v}catch{return f()}},eq=()=>{try{return JSON.parse(localStorage.getItem('sd-equipo'))}catch{return 0}};
 const SES=SS('ses',()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join(''));
 const ORI=SS('de',()=>{const q=new URLSearchParams(location.search),t=(q.get('de')||q.get('utm_source')||(q.has('igsh')?'instagram':'')||document.referrer).toLowerCase();return[['instagram','Instagram'],['facebook','Facebook'],['tiktok','TikTok'],['youtube','YouTube'],['whatsapp','WhatsApp'],['google','Google']].find(x=>t.includes(x[0]))?.[1]||'Directo'});
+if(/[?&]soy-equipo\b/.test(location.search)){try{localStorage.setItem('sd-equipo','1')}catch{}history.replaceState({},'',location.pathname)}
 const YA={},senal=(clase,id='')=>{const k=clase+id;if(YA[k]||eq())return;YA[k]=1;fetch('/api/interes',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({sesion:SES,clase,propiedad:id,origen:ORI})}).catch(()=>{})};
 // Mueve la pantalla al instante. Safari a veces usa el alto de la pantalla anterior: se repite antes de pintar hasta llegar.
 // Safari se traba si la página se acorta estando muy abajo: se sube antes de cambiar el contenido (no se llega a ver).
