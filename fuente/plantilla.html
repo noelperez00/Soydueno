@@ -470,7 +470,7 @@ body:has(#mb:not([hidden])) #asb{display:none}
 
 /* Resultado de la calculadora más limpio */
 .clr{gap:4px;padding:14px 16px;border:1px solid var(--line);background:#fff;border-radius:12px}.clr>span{font-size:13px}#cC{font-size:32px;line-height:1.1;letter-spacing:-.02em}#cRD{font-size:13px;min-height:0}.clr dl{margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}.cfxr{margin-top:6px;font-size:12px}
-#mb .re{overflow:hidden;text-overflow:ellipsis}
+#mb .re{flex:none;overflow:visible}#mb .ac{flex:1 1 auto;min-width:0;justify-content:flex-end}#mb .ac .b{flex:1 1 auto;min-width:0;max-width:240px;padding:0 12px;overflow:hidden;text-overflow:ellipsis}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="inicio">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
