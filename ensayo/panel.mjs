@@ -11,4 +11,4 @@ for(const [la,ln] of P){let fallo=[];const G=[];
  const a=AER.map(([n,y,x])=>({n,y,x,d:kmD(la,ln,y,x)})).sort((p,q)=>p.d-q.d)[0];G.push({k:'aer',t:'Aeropuerto',u:[a]});
  const PP=G.flatMap(g=>g.u);let D=null;try{const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${ln},${la};${PP.map(o=>o.x.toFixed(5)+','+o.y.toFixed(5)).join(';')}?sources=0&annotations=duration,distance`,{headers:H});const j=await r.json();if(j.code==='Ok')D={t:j.durations[0].slice(1),m:j.distances[0].slice(1)}}catch{}
  let i=0;const L=G.map(g=>{const c=g.u.map(o=>{const s=D?.t[i]??null,m=D?.m[i]??null;i++;return{...o,s,m}});const b=D?c.filter(o=>o.s!=null).sort((p,q)=>p.s-q.s)[0]:c[0];if(!b)return null;return{k:g.k,t:g.t,n:b.n,min:b.s!=null?Math.max(1,Math.round(b.s/60)):null,km:Math.round((b.m!=null?b.m/1000:b.d)*10)/10}}).filter(Boolean);
- console.log('R',JSON.stringify({lat:la,lng:ln,ok:!fallo.length&&!!D,fallo,L,cand:G.map(g=>g.k+':'+g.u.map(o=>o.n+' '+o.d.toFixed(1)).join(' / '))}));await z(2000)}
+ console.log('R P',la,ln,!fallo.length&&!!D);for(const x of L)console.log('R L',la,ln,JSON.stringify(x));await z(2000)}
