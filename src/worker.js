@@ -29,22 +29,42 @@ async function propiedad(url){
   try{const p=await una(url.searchParams.get('id')||'');return p?json(p,200,'public, max-age=30'):json({error:'Esta propiedad ya no está disponible.'},404)}catch{return json({error:'No se pudo abrir la propiedad.'},502)}
 }
 // Cada propiedad y cada provincia tienen su propia dirección, con su título y su foto al compartirse.
+// Páginas por sector y por tipo de zona, para que Google encuentre cada búsqueda («apartamentos en venta en La Esmeralda»).
+const slugS=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim().replace(/[^a-z0-9]+/g,'-');
+const ZON={'zonas-exclusivas':['exc','Propiedades en zonas exclusivas','Apartamentos, casas y villas en venta en las zonas más exclusivas de República Dominicana.'],'cerca-de-la-playa':['playa','Propiedades cerca de la playa','Apartamentos, villas y solares en venta cerca de la playa en República Dominicana.'],'zonas-en-crecimiento':['crecimiento','Propiedades en zonas en crecimiento','Propiedades en venta en las zonas de mayor crecimiento de República Dominicana, ideales para invertir.'],'clima-de-montana':['montana','Propiedades con clima de montaña','Casas, villas y solares en venta en zonas de montaña de República Dominicana.'],'renta-turistica':['renta','Propiedades para renta turística','Apartamentos en venta ideales para renta corta y Airbnb en República Dominicana.']};
+const TIPOLD={Apartamento:'Apartment',Penthouse:'Apartment',Casa:'SingleFamilyResidence',Villa:'SingleFamilyResidence'};
+const ld=o=>`<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org',...o}).replace(/</g,'\\u003c')}</script>`;
+const migas=(o,L)=>({'@type':'BreadcrumbList',itemListElement:[['Inicio',o+'/'],...L].map(([n,u],i)=>({'@type':'ListItem',position:i+1,name:n,...(u?{item:u}:{})}))});
+const lista_=(o,L)=>({'@type':'ItemList',numberOfItems:L.length,itemListElement:L.slice(0,30).map((p,i)=>({'@type':'ListItem',position:i+1,url:o+'/propiedad/'+p.id,name:p.title}))});
+const u_=(o,url)=>o+(url.pathname.replace(/\/$/,'')||'/');
 const he=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function pagina(req,env,url){
-  const [,k,id]=url.pathname.split('/');let ti='',de='',fo='',pre='',st=200;
-  if(k==='propiedades'){if(!PROV[id])return Response.redirect(url.origin+'/',302);ti=`Propiedades en venta en ${PROV[id]}`;de=`Apartamentos, casas, villas y solares en venta en ${PROV[id]}, República Dominicana. Vea las fotos y coordine su visita.`}
+  const [,k,id,sec]=url.pathname.split('/');let ti='',de='',fo='',pre='',st=200,js='';const o=url.origin,EMP={'@type':'RealEstateAgent','@id':o+'/#empresa',name:'Soy Dueño',url:o+'/',logo:o+'/icono.png',image:o+'/portada.png',slogan:'Propiedades para vivir e invertir',areaServed:{'@type':'Country',name:'República Dominicana'},address:{'@type':'PostalAddress',addressLocality:'Santiago de los Caballeros',addressRegion:'Santiago',addressCountry:'DO'}};
+  if(!k){js=ld({'@graph':[EMP,{'@type':'WebSite','@id':o+'/#sitio',url:o+'/',name:'Soy Dueño',inLanguage:'es-DO',publisher:{'@id':o+'/#empresa'}}]})}
+  else if(k==='propiedades'){if(!PROV[id])return Response.redirect(o+'/',302);const C=await catalogo().catch(()=>[]),pv=PROV[id];let L=C.filter(x=>x.prov===pv);
+    if(sec){const S=L.filter(x=>slugS(x.sector)===sec);if(!S.length)return Response.redirect(o+'/propiedades/'+id,302);const sn=S[0].sector,T=[...new Set(S.map(x=>x.type))];L=S;ti=`Propiedades en venta en ${sn}, ${pv}`;de=`${L.length} ${L.length===1?'propiedad':'propiedades'} en venta en ${sn}, ${pv}: ${T.join(', ').toLowerCase()}. Precios, fotos, cuota mensual y visita por videollamada.`;js=ld({'@graph':[migas(o,[[pv,o+'/propiedades/'+id],[sn]]),lista_(o,L)]})}
+    else{ti=`Propiedades en venta en ${pv}`;de=`Apartamentos, casas, villas y solares en venta en ${pv}, República Dominicana. Vea las fotos, calcule su cuota y coordine su visita.`;js=ld({'@graph':[migas(o,[[pv]]),lista_(o,L)]})}
+    fo=L.find(x=>x.foto)?.foto||''}
+  else if(k==='zonas'){const z=ZON[id];if(!z)return Response.redirect(o+'/',302);const C=await catalogo().catch(()=>[]),L=C.filter(x=>z[0]==='exc'?x.exc:(x.cats||[]).includes(z[0]));ti=z[1];de=z[2]+' Precios, fotos y cuota mensual.';fo=L.find(x=>x.foto)?.foto||'';js=ld({'@graph':[migas(o,[[z[1]]]),lista_(o,L)]})}
   else if(k==='seleccion'){const ids=[...new Set((id||'').split('~').filter(Boolean))].slice(0,10),C=await catalogo().catch(()=>[]),L=ids.map(x=>C.find(y=>y.id===x)).filter(Boolean);if(!L.length)return Response.redirect(url.origin+'/',302);ti=`${L.length} ${L.length===1?'propiedad seleccionada':'propiedades seleccionadas'} para usted`;de=L.map(x=>x.title).join(', ')+'.';fo=L.find(x=>x.foto)?.foto||'';}
   else if(k==='comparar'){const ids=[...new Set((id||'').split('~').filter(Boolean))].slice(0,3),C=await catalogo().catch(()=>[]),L=ids.map(x=>C.find(y=>y.id===x)).filter(Boolean);if(L.length<2)return Response.redirect(url.origin+'/',302);ti=`Comparar ${L.length} propiedades`;de=L.map(x=>x.title).join(' vs. ')+'.';fo=L.find(x=>x.foto)?.foto||'';}
-  else{const p=await una(id||'').catch(()=>null);if(!p)st=404;else{const m=+p.price?', US$'+Math.round(p.price).toLocaleString('en-US'):'';ti=`${p.title}, ${p.zone}${m}`;de=[`${p.type} en venta en ${p.zone}`,+p.beds&&`${p.beds} hab.`,+p.baths&&`${String(+p.baths).replace(/\.5$/,'½')} baños`,+p.m2&&`${Number(p.m2).toLocaleString('en-US')} m²`,p.videos?.length&&'con video'].filter(Boolean).join(', ')+'.';fo=p.foto;pre=`<script>window.DET=${JSON.stringify(p).replace(/</g,'\\u003c')}</script>`}}
-  let h=await(await env.ASSETS.fetch(new Request(url.origin+'/'))).text();const u=url.origin+url.pathname,og=(n,v)=>{h=h.replace(new RegExp(`(<meta property="og:${n}" content=")[^"]*`),(_,a)=>a+he(v))};
+  else{const p=await una(id||'').catch(()=>null);if(!p)st=404;else{const m=+p.price?', US$'+Math.round(p.price).toLocaleString('en-US'):'';ti=`${p.title}, ${p.zone}${m}`;de=[`${p.type} en venta en ${p.zone}`,+p.beds&&`${p.beds} hab.`,+p.baths&&`${String(+p.baths).replace(/\.5$/,'½')} baños`,+p.m2&&`${Number(p.m2).toLocaleString('en-US')} m²`,p.videos?.length&&'con video'].filter(Boolean).join(', ')+'.';fo=p.foto;{const pu=Object.keys(PROV).find(x=>PROV[x]===p.prov),F=(p.fotos||[]).slice(0,8).map(f=>new URL(f,o).href),cosa={'@type':TIPOLD[p.type]||(/^(solar|terreno|finca)/i.test(p.type||'')?'Place':'Accommodation'),name:p.title,...(+p.beds?{numberOfRooms:+p.beds,numberOfBedrooms:+p.beds}:{}),...(+p.baths?{numberOfBathroomsTotal:Math.ceil(+p.baths)}:{}),...(+p.m2?{floorSize:{'@type':'QuantitativeValue',value:+p.m2,unitCode:'MTK'}}:{}),...(p.amen?.length?{amenityFeature:p.amen.map(a=>({'@type':'LocationFeatureSpecification',name:a,value:true}))}:{}),address:{'@type':'PostalAddress',addressLocality:p.sector||p.city||p.zone,addressRegion:p.prov,addressCountry:'DO'}};
+    js=ld({'@graph':[{'@type':'RealEstateListing',name:p.title,url:u_(o,url),description:p.desc||de,image:F,...(p.at?{datePosted:String(p.at).slice(0,10)}:{}),about:cosa,...(+p.price?{offers:{'@type':'Offer',price:Math.round(+p.price),priceCurrency:'USD',availability:p.status==='Reservada'?'https://schema.org/LimitedAvailability':'https://schema.org/InStock',seller:{'@id':o+'/#empresa'}}}:{})},migas(o,[...(pu?[[p.prov,o+'/propiedades/'+pu]]:[]),...(pu&&p.sector?[[p.sector,o+'/propiedades/'+pu+'/'+slugS(p.sector)]]:[]),[p.title]]),EMP]})}pre=`<script>window.DET=${JSON.stringify(p).replace(/</g,'\\u003c')}</script>`}}
+  let h=await(await env.ASSETS.fetch(new Request(url.origin+'/'))).text();const u=u_(url.origin,url),og=(n,v)=>{h=h.replace(new RegExp(`(<meta property="og:${n}" content=")[^"]*`),(_,a)=>a+he(v))};
   if(ti){h=h.replace(/<title>[^<]*/,()=>`<title>${he(ti)} | Soy Dueño`).replace(/(<meta name="description" content=")[^"]*/,(_,a)=>a+he(de));og('title',ti);og('description',de);og('url',u);if(fo)og('image',new URL(fo,url.origin).href)}
-  h=h.replace('</head>',()=>`<link rel="canonical" href="${he(u)}">${k==='seleccion'||k==='comparar'?'<meta name="robots" content="noindex">':''}</head>`).replace('<script src="/datos.js">',()=>pre+'<script src="/datos.js">');
+  h=h.replace('</head>',()=>`<link rel="canonical" href="${he(u)}">${js}${k==='seleccion'||k==='comparar'?'<meta name="robots" content="noindex">':''}</head>`).replace('<script src="/datos.js">',()=>pre+'<script src="/datos.js">');
   return new Response(h,{status:st,headers:{...SEG,'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=0, must-revalidate'}});
 }
 async function mapa(url){
-  let L=[];try{L=await catalogo('id,prov')}catch{}const ps=new Set(L.map(x=>x.prov)),U=['/',...Object.entries(PROV).filter(x=>ps.has(x[1])).map(x=>'/propiedades/'+x[0]),...L.map(x=>'/propiedad/'+x.id)];
-  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${U.map(u=>`<url><loc>${url.origin}${u}</loc></url>`).join('')}</urlset>`,{headers:{...SEG,'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=600'}});
+  let L=[];try{L=await catalogo('id,prov,sector,at,foto,exc,cats,title')}catch{}const o=url.origin,pk=p=>Object.keys(PROV).find(x=>PROV[x]===p),hoy=new Date().toISOString().slice(0,10),fe=a=>a?String(a).slice(0,10):hoy;
+  const U=[{u:'/',f:hoy}],ps=[...new Set(L.map(x=>x.prov))].filter(pk);
+  for(const p of ps){U.push({u:'/propiedades/'+pk(p),f:hoy});for(const s of [...new Set(L.filter(x=>x.prov===p&&x.sector).map(x=>slugS(x.sector)))])U.push({u:'/propiedades/'+pk(p)+'/'+s,f:hoy})}
+  for(const[z,[k]]of Object.entries(ZON))if(L.some(x=>k==='exc'?x.exc:(x.cats||[]).includes(k)))U.push({u:'/zonas/'+z,f:hoy});
+  for(const x of L)U.push({u:'/propiedad/'+x.id,f:fe(x.at),i:x.foto?new URL(x.foto,o).href:''});
+  const xe=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${U.map(x=>`<url><loc>${xe(o+x.u)}</loc><lastmod>${x.f}</lastmod>${x.i?`<image:image><image:loc>${xe(x.i)}</image:loc></image:image>`:''}</url>`).join('')}</urlset>`,{headers:{...SEG,'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=600'}});
 }
+
 async function solicitud(req){
   if(req.method!=='POST')return json({error:'Método no permitido.'},405);
   const or=req.headers.get('Origin');if(or&&or!==new URL(req.url).origin)return json({error:'Origen no permitido.'},403);
@@ -154,7 +174,7 @@ export default{async fetch(req,env){
   if(p==='/datos.js')return datos(req,env);
   if(p==='/api/propiedad')return propiedad(url);
   if(p==='/sitemap.xml')return mapa(url);
-  if(/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p)||/^\/(seleccion|comparar)\/[a-z0-9~-]+\/?$/.test(p))return pagina(req,env,url);
+  if(p==='/'||/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p)||/^\/propiedades\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(p)||/^\/zonas\/[a-z0-9-]+\/?$/.test(p)||/^\/(seleccion|comparar)\/[a-z0-9~-]+\/?$/.test(p))return pagina(req,env,url);
   if(p==='/api/solicitud')return solicitud(req);
   if(p==='/api/interes')return interes(req);
   if(p==='/api/evento')return evento(req);
