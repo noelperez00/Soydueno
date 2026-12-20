@@ -1,9 +1,6 @@
-import {chromium} from 'playwright';const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});const g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
-await g.goto('https://soydueno.com/?v='+Date.now());await g.waitForTimeout(3000);const q=g.locator('.pq');await q.scrollIntoViewIfNeeded();await g.waitForTimeout(900);await q.screenshot({path:'cap/guia.png'});
-for(const id of ['solengo']){await g.goto('https://soydueno.com/propiedad/'+id+'?v='+Date.now());await g.waitForTimeout(3000);
- const pp=g.locator('.ppg');console.log('R',id,'plan',await pp.count(),(await pp.count())?(await pp.innerText()).replace(/\n/g,' | ').slice(0,280):'');
- const m=g.locator('.m2s');console.log('R',id,'m2',await m.count(),(await m.count())?(await m.innerText()).replace(/\n/g,' | '):'');
- console.log('R',id,'cnf',await g.locator('.cnf').count()?await g.locator('.cnf').innerText():'-');
- if(await pp.count()){await pp.scrollIntoViewIfNeeded();await pp.screenshot({path:'cap/plan-'+id+'.png'})}
- if(await m.count()){await m.scrollIntoViewIfNeeded();await m.screenshot({path:'cap/m2-'+id+'.png'})}}
+import {chromium} from 'playwright';const b=await chromium.launch();const g=await b.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
+const a=await (await g.request.get('https://soydueno.com/panel/app.js?v='+Date.now())).text();console.log('R panel INA',a.includes('INA.vigila()'),a.includes("INA.marca(1);await dentro"));
+const p=await (await g.request.get('https://soydueno.com/propietario/?v='+Date.now())).text();console.log('R propietario 30 dias',p.includes("-t',n=Date.now()"));
+const d=await (await g.request.get('https://soydueno.com/desarrollador/?v='+Date.now())).text();console.log('R desarrollador local',d.includes("signOut({scope:'local'})"));
+await g.goto('https://soydueno.com/panel/');await g.waitForTimeout(3000);console.log('R panel entrada',await g.locator('#ent').count());
 await b.close();
