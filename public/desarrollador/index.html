@@ -135,7 +135,7 @@ async function guarda(e){e.preventDefault();const f=new FormData($('#fd')),er=$(
   b.disabled=true;const{data,error}=await sb.rpc('desarrollo_guardar',{p_id:ED.id,p});b.disabled=false;
   if(error)return er.textContent=error.code==='P0001'?error.message:'No se pudo guardar. Intente de nuevo.';
   sucio=false;aviso(data.cambios?'Cambios publicados.':'No había cambios.');const id=ED.id;const r=await sb.rpc('mis_desarrollos');if(!r.error)D=r.data;editar(id)}
-$('#sal').onclick=async()=>{try{await sb?.auth.signOut()}catch{}location.href='/'};
+$('#sal').onclick=async()=>{try{await sb?.auth.signOut({scope:'local'})}catch{}location.href='/'};
 addEventListener('beforeunload',e=>{if(sucio){e.preventDefault();e.returnValue=''}});
 arranca();
 </script></body></html>

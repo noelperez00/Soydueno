@@ -7,7 +7,7 @@ let abrir;const listo=new Promise(r=>abrir=r);
 const SD=window.SD={sb,yo:null,equipo:[],est:{},dueno:()=>SD.yo?.rol==='dueno',
  quien:id=>SD.equipo.find(x=>x.id===id)?.nombre||'',
  async traeEquipo(){const{data,error}=await sb.from('equipo').select('*').order('creado');if(error)throw error;SD.equipo=data},
- async salir(){try{const r=await navigator.serviceWorker?.getRegistration(),s=await r?.pushManager?.getSubscription();if(s){await sb.from('dispositivos').delete().eq('punto',s.endpoint);await s.unsubscribe()}}catch{}await sb.auth.signOut({scope:'local'});location.reload()},
+ async salir(){try{const r=await navigator.serviceWorker?.getRegistration(),s=await r?.pushManager?.getSubscription();if(s){await sb.from('dispositivos').delete().eq('punto',s.endpoint);await s.unsubscribe()}}catch{}INA.borra();await sb.auth.signOut({scope:'local'});location.reload()},
  async avisos(){ // Devuelve 'ok', 'iphone', 'no' o 'negado'.
   if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return /iPhone|iPad/.test(navigator.userAgent)?'iphone':'no';
   if(await Notification.requestPermission()!=='granted')return'negado';
@@ -24,14 +24,25 @@ const pinta=(t,h,b)=>{$('#ent form').innerHTML=`<h1>${t}</h1>${h}<p class="err" 
 const falla=t=>{$('#ent .err').textContent=t;$('#ent .b').disabled=false};
 const entra=()=>pinta('Entrar al panel',campo('correo','Correo','type="email" autocomplete="username" autocapitalize="none"')+campo('clave','Clave','type="password" autocomplete="current-password"')+'<small>Si olvidó su clave, pida un enlace nuevo a la administración.</small>','Entrar');
 const llama=b=>fetch(U+'/functions/v1/acceso',{method:'POST',headers:{'Content-Type':'application/json',apikey:K},body:JSON.stringify(b)}).then(async r=>({ok:r.ok,d:await r.json().catch(()=>({}))}));
+// Cierre por inactividad: 30 minutos sin tocar el panel cierran la sesión en este equipo. Un minuto antes avisa.
+const INA={LIM:30*60e3,AV:60e3,K:'sd-panel-act',u:0,t:0,b:null,
+ lee(){try{return+localStorage.getItem(this.K)||this.u}catch{return this.u}},
+ marca(f){const n=Date.now();if(!f&&n-this.u<1e4)return;this.u=n;try{localStorage.setItem(this.K,String(n))}catch{}if(this.b){this.b.remove();this.b=null}},
+ borra(){try{localStorage.removeItem(this.K)}catch{}},
+ vencida(){const l=this.lee();return l>0&&Date.now()-l>this.LIM},
+ async cierra(){clearInterval(this.t);this.borra();try{await sb.auth.signOut({scope:'local'})}catch{}try{sessionStorage.setItem('sd-ina','1')}catch{}location.reload()},
+ aviso(s){if(!this.b){const b=document.createElement('div');b.setAttribute('role','alert');b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:12px;max-width:520px;margin:0 auto;padding:12px 14px;border-radius:12px;background:#0c2f48;color:#fff;font:inherit;font-size:14px;box-shadow:0 10px 30px rgba(12,47,72,.3)';b.innerHTML='<span style="flex:1">Su sesión se cerrará en <b class="num"></b> s por inactividad.</span><button type="button" style="min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#0c2f48;font:inherit;font-weight:700">Seguir conectado</button>';b.querySelector('button').onclick=()=>this.marca(1);document.body.append(b);this.b=b}this.b.querySelector('b').textContent=s},
+ revisa(){if(!SD.yo)return;const r=this.LIM-(Date.now()-this.lee());if(r<=0)return this.cierra();if(r<=this.AV)this.aviso(Math.ceil(r/1e3));else if(this.b){this.b.remove();this.b=null}},
+ vigila(){if(this.t)return;const m=()=>this.marca();for(const e of['pointerdown','keydown','wheel','touchstart','scroll'])addEventListener(e,m,{passive:true,capture:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.revisa()});addEventListener('pageshow',()=>this.revisa());addEventListener('storage',e=>{if(e.key===this.K&&this.b){this.b.remove();this.b=null}});this.t=setInterval(()=>this.revisa(),1e3)}};
 let inv=null;
 async function dentro(){
  const{data:{session}}=await sb.auth.getSession();if(!session)return entra();
+ if(INA.vencida()){await sb.auth.signOut({scope:'local'});INA.borra();entra();return falla('Su sesión se cerró por inactividad. Entre de nuevo.')}
  const{data,error}=await sb.from('equipo').select('*').eq('id',session.user.id).maybeSingle();
  if(error){entra();return falla('No hay conexión. Intente de nuevo.')}
  if(!data){try{sb.auth.stopAutoRefresh()}catch{}try{const v=localStorage.getItem('sd-panel');if(v){localStorage.setItem('sd-cliente',v);localStorage.removeItem('sd-panel')}}catch{}location.href='/?cuenta=1';return}
  if(!data.activo){await sb.auth.signOut({scope:'local'});entra();return falla('Su acceso no está activo.')}
- SD.yo=data;try{await SD.traeEquipo()}catch{SD.equipo=[data]}
+ SD.yo=data;INA.marca(1);INA.vigila();try{await SD.traeEquipo()}catch{SD.equipo=[data]}
  document.body.classList.toggle('vend',!SD.dueno());try{localStorage.setItem('sd-equipo','1')}catch{}$('#ent').hidden=true;abrir();if(SD.dueno())sb.channel('v-equipo').on('postgres_changes',{event:'*',schema:'public',table:'equipo'},()=>SD.traeEquipo().catch(()=>{})).subscribe()}
 $('#ent form').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const f=e.target,d=Object.fromEntries(new FormData(f));f.querySelector('.b').disabled=true;$('#ent .err').textContent='';
  try{
@@ -40,13 +51,14 @@ $('#ent form').addEventListener('submit',async e=>{e.preventDefault();e.stopProp
    history.replaceState(null,'',location.pathname);inv=null;d.correo=r.d.correo}
   const{error}=await sb.auth.signInWithPassword({email:d.correo.trim(),password:d.clave});
   if(error)return falla(error.status===400?'Correo o clave incorrectos.':'No hay conexión. Intente de nuevo.');
-  await dentro()}catch{falla('No hay conexión. Intente de nuevo.')}});
+  INA.marca(1);await dentro()}catch{falla('No hay conexión. Intente de nuevo.')}});
 (async()=>{const t=(location.hash.match(/^#acceso=([\w-]+)$/)||[])[1];
  if(t){const r=await llama({enlace:t,accion:'ver'}).catch(()=>({d:{}}));if(r.ok){await sb.auth.signOut({scope:'local'});inv={t,...r.d};const h=document.createElement('i');h.textContent=inv.nombre;
    return pinta(inv.clase==='nuevo'?'Cree su acceso':'Cambie su clave',`<p>Hola, ${h.innerHTML}.</p>`+(inv.clase==='nuevo'?campo('correo','Su correo','type="email" autocomplete="username" autocapitalize="none"'):'')+campo('clave','Clave, mínimo 10 caracteres','type="password" autocomplete="new-password" minlength="10"')+campo('otra','Repita la clave','type="password" autocomplete="new-password" minlength="10"'),inv.clase==='nuevo'?'Crear acceso':'Guardar clave')}
   history.replaceState(null,'',location.pathname);entra();return falla(r.d?.error||'No hay conexión. Intente de nuevo.')}
  await dentro()})();
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&SD.yo)location.reload()});
+try{if(sessionStorage.getItem('sd-ina')){sessionStorage.removeItem('sd-ina');setTimeout(()=>{if(!SD.yo&&document.querySelector('#ent .err'))falla('Su sesión se cerró por inactividad. Entre de nuevo.')},400)}}catch{}
 
 // Datos: misma forma que usa la plataforma, guardados en la base con permisos por persona.
 const todo=async q=>{let o=[],i=0;for(;;){const{data,error}=await q().range(i,i+999);if(error)throw error;o=o.concat(data);if(data.length<1000)return o;i+=1000}};
