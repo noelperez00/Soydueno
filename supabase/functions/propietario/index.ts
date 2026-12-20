@@ -175,44 +175,49 @@ Deno.serve(async (req) => {
       const { data: a } = await sb.from('llaves').select('valor').eq('nombre', 'aviso').single();
       if (!a?.valor || req.headers.get('x-aviso') !== a.valor) throw new Aviso('Sin permiso.', 403);
       const { data: cs } = await sb.from('catalogo').select('lat,lng');
-      const { data: hs } = await sb.from('cercanias').select('lat,lng,completo,intentos,leido');
+      const { data: hs } = await sb.from('cercanias').select('lat,lng,completo,intentos,leido,pedidos,pedido_en');
       const ya = new Map((hs ?? []).map((h) => [(+h.lat).toFixed(3) + ',' + (+h.lng).toFixed(3), h]));
       const ahora = Date.now();
       const pts = [...new Set((cs ?? []).filter((c) => c.lat != null && c.lng != null).map((c) => (+c.lat).toFixed(3) + ',' + (+c.lng).toFixed(3)))].filter((k) => {
-        const h = ya.get(k); if (!h) return true; const t = h.leido ? Date.parse(h.leido) : 0;
+        const h = ya.get(k); if (!h) return true; if (h.pedidos) return true; const t = h.leido ? Date.parse(h.leido) : 0;
         return h.completo ? ahora - t > 30 * 864e5 : h.intentos < 8 && ahora - t > 50 * 60e3;
-      }).slice(0, 4);
+      }).slice(0, 8);
       const H = { 'User-Agent': 'SoyDueno/1.0 (https://soydueno.com)' };
       const kmD = (a: number, b: number, c: number, e: number) => { const R = Math.PI / 180, x = Math.sin((c - a) * R / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin((e - b) * R / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
       const capN = (t: string) => String(t || '').trim().replace(/\s+/g, ' ').replace(/ (De|Del|Y) /g, (_m, w) => ' ' + w.toLowerCase() + ' ').replace(/^./, (c) => c.toLocaleUpperCase('es'));
       const CAT: [string, string, [string, number][], (n: string) => boolean][] = [
-        ['uni', 'Universidad', [['amenity:university', 10]], (n) => !/^edificio\b/i.test(n)],
+        ['uni', 'Universidad', [['amenity:university', 10]], (n) => !/^edificio\b/i.test(n) && /universi|pontificia|instituto|utesa|pucmm|uasd|uapa|o&m|\bisa\b/i.test(n)],
         ['col', 'Escuela o colegio', [['amenity:school', 3]], () => true],
         ['sup', 'Supermercado', [['shop:supermarket', 5]], (n) => !/colmad|modelo|fun\b/i.test(n) && /super|sirena|jumbo|bravo|nacional|pola|\bol[eé]\b|market|hiper|pricesmart|carrefour|iberia|plaza lama|mercado/i.test(n)],
-        ['hos', 'Hospital o clínica', [['amenity:hospital', 8], ['amenity:clinic', 5]], (n) => !/laborator|farmac|dental|odonto|[oó]ptic|veterin|prestadora|liaison/i.test(n)],
+        ['hos', 'Hospital o clínica', [['amenity:hospital', 8], ['amenity:clinic', 5]], (n) => !/laborator|farmac|dental|odonto|[oó]ptic|veterin|prestadora|liaison|servicio regional|estomatol|coop|ministerio|seguro/i.test(n) && /hospital|cl[ií]nica|centro m[eé]dico|policl[ií]nica|homs|metropolitano|materno|cardio|corazones|unidad/i.test(n)],
         ['cc', 'Centro comercial', [['shop:mall', 8]], (n) => /mall|plaza|centro comercial|galer[ií]a|multicentro|bella terra|colinas/i.test(n)],
       ];
       // Aeropuertos internacionales del país.
       const AER: [string, number, number][] = [['Aeropuerto Internacional del Cibao', 19.406, -70.605], ['Aeropuerto Internacional Gregorio Luperón', 19.758, -70.570], ['Aeropuerto Internacional de Las Américas', 18.430, -69.669], ['Aeropuerto Internacional de Punta Cana', 18.567, -68.363], ['Aeropuerto Internacional de La Romana', 18.451, -68.912], ['Aeropuerto Internacional de Samaná El Catey', 19.267, -69.742], ['Aeropuerto Internacional La Isabela', 18.573, -69.986]];
-      const hecho: string[] = [];
+      const hecho: string[] = []; let nuevos = 0;
       for (const k of pts) {
         const [la, ln] = k.split(',').map(Number); let fallo = false; const X: string[] = [];
         type O = { n: string; y: number; x: number; d: number };
         const G: { k: string; t: string; u: O[] }[] = [];
-        // Las consultas de lugares salen por la base de datos (pg_net); se leen cuando llegan.
-        const pedidos = CAT.flatMap(([ck, , Q]) => Q.map(([tag, r]) => ({ ck, url: `https://photon.komoot.io/reverse?lat=${la}&lon=${ln}&radius=${r}&limit=8&osm_tag=${tag}` })));
-        const { data: ids, error: ep } = await sb.rpc('cerca_pedir', { p_urls: pedidos.map((p) => p.url) });
-        const resp = new Map<number, { status: number; cuerpo: string }>();
-        if (ep || !ids) { fallo = true; X.push('pedir:' + (ep?.message ?? 'sin respuesta')); }
-        else for (let n = 0; n < 12 && resp.size < ids.length; n++) {
-          await new Promise((z) => setTimeout(z, 2000));
-          const { data: rs } = await sb.rpc('cerca_leer', { p_ids: ids });
-          for (const r of rs ?? []) resp.set(+r.id, { status: r.status, cuerpo: r.cuerpo });
+        // Las consultas de lugares salen por la base de datos (pg_net) y se leen en la vuelta siguiente:
+        // esta función también la llama pg_net, así que esperar aquí trancaría la cola.
+        const h0 = ya.get(k) as { pedidos?: { ck: string; url: string; id: number }[]; pedido_en?: string; intentos?: number } | undefined;
+        if (!h0?.pedidos) {
+          if (nuevos++ >= 1) continue; // Un punto nuevo por vuelta: el servicio de lugares rechaza ráfagas.
+          const urls = CAT.flatMap(([ck, , Q]) => Q.map(([tag, r]) => ({ ck, url: `https://photon.komoot.io/reverse?lat=${la}&lon=${ln}&radius=${r}&limit=8&osm_tag=${tag}` })));
+          const { data: ids, error: ep } = await sb.rpc('cerca_pedir', { p_urls: urls.map((p) => p.url) });
+          if (ep || !ids) { hecho.push(k + ' (no se pudo pedir)'); continue; }
+          await sb.from('cercanias').upsert({ lat: la, lng: ln, pedidos: urls.map((p, n) => ({ ...p, id: ids[n] })), pedido_en: new Date().toISOString() }, { onConflict: 'lat,lng' });
+          hecho.push(k + ' (pedido)'); continue;
         }
+        const pedidos = h0.pedidos, ids = pedidos.map((p) => p.id);
+        const { data: rs } = await sb.rpc('cerca_leer', { p_ids: ids });
+        const resp = new Map<number, { status: number; cuerpo: string }>((rs ?? []).map((r: { id: number; status: number; cuerpo: string }) => [+r.id, { status: r.status, cuerpo: r.cuerpo }]));
+        if (resp.size < ids.length && Date.now() - Date.parse(h0.pedido_en ?? '') < 40 * 60e3) { hecho.push(k + ' (esperando)'); continue; }
         for (const [ck, t, , ok] of CAT) {
           const L: O[] = [];
           pedidos.forEach((p, n) => {
-            if (p.ck !== ck) return; const r = resp.get(+(ids ?? [])[n]);
+            if (p.ck !== ck) return; const r = resp.get(+ids[n]);
             if (!r || r.status !== 200) { fallo = true; X.push(ck + ':' + (r?.status ?? 'sin respuesta')); return; }
             try { for (const f of JSON.parse(r.cuerpo).features ?? []) { const nm = capN(f.properties?.name), [x2, y2] = f.geometry?.coordinates ?? []; if (nm && y2 != null && ok(nm)) L.push({ n: nm, y: y2, x: x2, d: kmD(la, ln, y2, x2) }); } } catch { fallo = true; X.push(ck + ':json'); }
           });
@@ -231,7 +236,7 @@ Deno.serve(async (req) => {
         const L = G.map((g) => { const c = g.u.map((o) => { const s = D?.t[i] ?? null, m = D?.m[i] ?? null; i++; return { ...o, s, m }; }); const b = D ? c.filter((o) => o.s != null).sort((p, q) => p.s! - q.s!)[0] : c[0]; if (!b) return null; return { k: g.k, t: g.t, n: b.n, min: b.s != null ? Math.max(1, Math.round(b.s / 60)) : null, km: Math.round((b.m != null ? b.m / 1000 : b.d) * 10) / 10 }; }).filter(Boolean);
         const h = ya.get(k), viejo = h ? (await sb.from('cercanias').select('doc').eq('lat', la).eq('lng', ln).single()).data?.doc ?? [] : [];
         const doc = !fallo || L.length >= (viejo as unknown[]).length ? L : viejo;
-        await sb.from('cercanias').upsert({ lat: la, lng: ln, doc, completo: !fallo, nota: X.join(' ').slice(0, 400) || null, intentos: fallo ? (h?.intentos ?? 0) + 1 : 0, leido: new Date().toISOString() }, { onConflict: 'lat,lng' });
+        await sb.from('cercanias').upsert({ lat: la, lng: ln, doc, completo: !fallo, pedidos: null, pedido_en: null, nota: X.join(' ').slice(0, 400) || null, intentos: fallo ? (h?.intentos ?? 0) + 1 : 0, leido: new Date().toISOString() }, { onConflict: 'lat,lng' });
         hecho.push(k + (fallo ? ' (incompleto)' : ''));
       }
       return out({ ok: true, puntos: hecho });
