@@ -1,3 +1,3 @@
 import {chromium} from 'playwright';const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});const g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
 await g.goto('https://soydueno.com/propiedad/solar-paseo-gurabo?v='+Date.now());await g.waitForTimeout(3500);console.log('R foto',await g.locator('#ti img').first().getAttribute('src'));await g.screenshot({path:'cap/solar3.png'});
-for(const u of ['/img/paseo-gurabo/2.jpg','/img/paseo-gurabo/2-m.jpg']){const r=await g.request.get('https://soydueno.com'+u);console.log('R',u,r.status())}await b.close();
+for(const u of ['/img/paseo-gurabo/3.jpg','/img/paseo-gurabo/3-m.jpg']){const r=await g.request.get('https://soydueno.com'+u);console.log('R',u,r.status())}await b.close();
