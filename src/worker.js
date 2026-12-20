@@ -65,11 +65,11 @@ async function cerca(url){
   const la=Math.round(+url.searchParams.get('lat')*1000)/1000,ln=Math.round(+url.searchParams.get('lng')*1000)/1000;
   if(!(la>17.3&&la<20.1&&ln>-72.1&&ln<-68.2))return json({error:'Punto no válido.'},400);
   const key=new Request(`https://soydueno.com/api/cerca?lat=${la}&lng=${ln}&v=2`),c=caches.default,hit=await c.match(key);if(hit)return hit;
-  const q='[out:json][timeout:25];('+CERCA.map(x=>x[2].replace('{p}',la+','+ln)).join('')+');out center tags 400;';let E=null;
+  const q='[out:json][timeout:25];('+CERCA.map(x=>x[2].replace('{p}',la+','+ln)).join('')+');out center tags 400;';let E=null;const X=[];
   for(const s of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){
-    try{const r=await fetch(s,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'SoyDueno/1.0 (soydueno.com)'},signal:AbortSignal.timeout(20000)});if(r.ok){E=(await r.json()).elements||[];break}}catch{}
+    try{const r=await fetch(s,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'SoyDueno/1.0 (soydueno.com)'},signal:AbortSignal.timeout(20000)});if(r.ok){E=(await r.json()).elements||[];break}X.push(r.status)}catch(e){X.push(String(e?.name||'error'))}
   }
-  if(!E)return json({error:'No se pudo leer el mapa ahora.'},502);
+  if(!E)return json({error:'No se pudo leer el mapa ahora.',x:X},502);
   const G=[];for(const [k,t] of CERCA){const L=E.map(e=>({e,y:e.lat??e.center?.lat,x:e.lon??e.center?.lon})).filter(o=>o.y!=null&&o.e.tags?.name&&(k==='uni'?o.e.tags.amenity==='university':k==='col'?o.e.tags.amenity==='school':k==='sup'?o.e.tags.shop==='supermarket':k==='hos'?/^(hospital|clinic)$/.test(o.e.tags.amenity||''):k==='cc'?o.e.tags.shop==='mall':!!o.e.tags.aeroway)).map(o=>({...o,d:kmD(la,ln,o.y,o.x)})).sort((a,b)=>a.d-b.d);const u=[],vi=new Set();for(const o of L){const n=capN(o.e.tags.name);if(vi.has(n))continue;vi.add(n);u.push({n,y:o.y,x:o.x,d:o.d});if(u.length>=3)break}if(u.length)G.push({k,t,u})}
   const P=G.flatMap(g=>g.u);let D=null;
   if(P.length){try{const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${ln},${la};${P.map(o=>o.x.toFixed(5)+','+o.y.toFixed(5)).join(';')}?sources=0&annotations=duration,distance`,{headers:{'User-Agent':'SoyDueno/1.0 (soydueno.com)'},signal:AbortSignal.timeout(12000)});if(r.ok){const j=await r.json();if(j.code==='Ok')D={t:j.durations[0].slice(1),m:j.distances[0].slice(1)}}}catch{}}
