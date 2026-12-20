@@ -1,1 +1,1 @@
-for(const [n,a,b] of [['El Valle',19.428,-70.741],['La Esmeralda',19.454,-70.670],['Playa Dorada',19.772,-70.656]]){const r=await fetch(`https://soydueno.com/api/cerca?lat=${a}&lng=${b}`);console.log('R',n,r.status,(await r.text()).slice(0,1200))}
+for(const [n,a,b] of [['El Valle',19.428,-70.741],['La Esmeralda',19.454,-70.670]]){const r=await fetch(`https://soydueno.com/api/cerca?lat=${a}&lng=${b}`);const j=await r.json();console.log('R',n,JSON.stringify(j.x),j.L.length)}
