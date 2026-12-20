@@ -80,7 +80,7 @@ body.asab #asb{display:none}
       if (e.target === w || e.target.closest('[data-as=x]')) return cierra();
       const s = e.target.closest('[data-sg]'); if (s) return envia(s.dataset.sg);
     });
-    $('#asi').addEventListener('submit', (e) => { e.preventDefault(); const t = $('#ast').value.trim(); if (t) envia(t); });
+    $('#asi').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); const t = $('#ast').value.trim(); if (t) envia(t); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierto) cierra(); });
   }
   function abre() {
@@ -113,7 +113,7 @@ body.asab #asb{display:none}
     const f = document.createElement('form'); f.className = 'asf'; f.noValidate = true;
     f.innerHTML = `<b>Un asesor le escribe por WhatsApp</b><input name="n" autocomplete="name" autocapitalize="words" placeholder="Su nombre" aria-label="Su nombre"><input name="t" type="tel" inputmode="tel" autocomplete="tel" placeholder="Su WhatsApp" aria-label="Su WhatsApp"><p class="er" hidden></p><button>Enviar</button>`;
     f.addEventListener('submit', async (e) => {
-      e.preventDefault(); const n = $('[name=n]', f).value.trim().replace(/\s+/g, ' '), t = $('[name=t]', f).value.replace(/\D/g, ''), er = $('.er', f);
+      e.preventDefault(); e.stopPropagation(); const n = $('[name=n]', f).value.trim().replace(/\s+/g, ' '), t = $('[name=t]', f).value.replace(/\D/g, ''), er = $('.er', f);
       if (n.length < 2) { er.hidden = false; er.textContent = 'Escriba su nombre.'; return; }
       if (t.length < 10) { er.hidden = false; er.textContent = 'Escriba su WhatsApp con el código de área.'; return; }
       er.hidden = true; const b = $('button', f); b.disabled = true; b.textContent = 'Enviando…';
