@@ -10,7 +10,7 @@ const ok=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const json=(o,s=200,c='no-store')=>new Response(JSON.stringify(o),{status:s,headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':c}});
 const sb=(ruta,o={})=>fetch(BASE+ruta,{...o,headers:{apikey:CLAVE,'Content-Type':'application/json',...o.headers},signal:AbortSignal.timeout(6000)});
 // Para la lista solo viaja lo necesario; el detalle de cada propiedad se pide al abrirla. Así aguanta miles.
-const CAMPOS='id,title,type,zone,prov,city,sector,price,beds,baths,park,m2,status,estado,star,foto,nf,videos,lat,lng,ben';
+const CAMPOS='id,title,type,zone,prov,city,sector,price,beds,baths,park,m2,status,estado,star,foto,nf,videos,lat,lng,ben,at,baj,pop';
 async function catalogo(campos=CAMPOS){
   const L=[];for(let i=0;i<10000;i+=1000){const r=await sb(`/catalogo?select=${campos}&order=star.desc,at.desc,id.asc&limit=1000&offset=${i}`);if(!r.ok)throw 0;const a=await r.json();L.push(...a);if(a.length<1000)break}
   return L;
@@ -34,10 +34,11 @@ async function pagina(req,env,url){
   const [,k,id]=url.pathname.split('/');let ti='',de='',fo='',pre='',st=200;
   if(k==='propiedades'){if(!PROV[id])return Response.redirect(url.origin+'/',302);ti=`Propiedades en venta en ${PROV[id]}`;de=`Apartamentos, casas, villas y solares en venta en ${PROV[id]}, República Dominicana. Vea las fotos y coordine su visita.`}
   else if(k==='seleccion'){const ids=[...new Set((id||'').split('~').filter(Boolean))].slice(0,10),C=await catalogo().catch(()=>[]),L=ids.map(x=>C.find(y=>y.id===x)).filter(Boolean);if(!L.length)return Response.redirect(url.origin+'/',302);ti=`${L.length} ${L.length===1?'propiedad seleccionada':'propiedades seleccionadas'} para usted`;de=L.map(x=>x.title).join(', ')+'.';fo=L.find(x=>x.foto)?.foto||'';}
+  else if(k==='comparar'){const ids=[...new Set((id||'').split('~').filter(Boolean))].slice(0,3),C=await catalogo().catch(()=>[]),L=ids.map(x=>C.find(y=>y.id===x)).filter(Boolean);if(L.length<2)return Response.redirect(url.origin+'/',302);ti=`Comparar ${L.length} propiedades`;de=L.map(x=>x.title).join(' vs. ')+'.';fo=L.find(x=>x.foto)?.foto||'';}
   else{const p=await una(id||'').catch(()=>null);if(!p)st=404;else{const m=+p.price?', US$'+Math.round(p.price).toLocaleString('en-US'):'';ti=`${p.title}, ${p.zone}${m}`;de=[`${p.type} en venta en ${p.zone}`,+p.beds&&`${p.beds} hab.`,+p.baths&&`${String(+p.baths).replace(/\.5$/,'½')} baños`,+p.m2&&`${+p.m2} m²`,p.videos?.length&&'con video'].filter(Boolean).join(', ')+'.';fo=p.foto;pre=`<script>window.DET=${JSON.stringify(p).replace(/</g,'\\u003c')}</script>`}}
   let h=await(await env.ASSETS.fetch(new Request(url.origin+'/'))).text();const u=url.origin+url.pathname,og=(n,v)=>{h=h.replace(new RegExp(`(<meta property="og:${n}" content=")[^"]*`),(_,a)=>a+he(v))};
   if(ti){h=h.replace(/<title>[^<]*/,()=>`<title>${he(ti)} | Soy Dueño`).replace(/(<meta name="description" content=")[^"]*/,(_,a)=>a+he(de));og('title',ti);og('description',de);og('url',u);if(fo)og('image',new URL(fo,url.origin).href)}
-  h=h.replace('</head>',()=>`<link rel="canonical" href="${he(u)}">${k==='seleccion'?'<meta name="robots" content="noindex">':''}</head>`).replace('<script src="/datos.js">',()=>pre+'<script src="/datos.js">');
+  h=h.replace('</head>',()=>`<link rel="canonical" href="${he(u)}">${k==='seleccion'||k==='comparar'?'<meta name="robots" content="noindex">':''}</head>`).replace('<script src="/datos.js">',()=>pre+'<script src="/datos.js">');
   return new Response(h,{status:st,headers:{...SEG,'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=0, must-revalidate'}});
 }
 async function mapa(url){
@@ -51,9 +52,29 @@ async function solicitud(req){
   let d;try{d=JSON.parse(t)}catch{return json({error:'Solicitud no válida.'},400)}
   try{
     const r=await sb('/rpc/enviar_solicitud',{method:'POST',body:JSON.stringify({p_clase:d.clase,p_nombre:d.nombre,p_telefono:d.telefono,p_detalle:d.detalle||{},p_autoriza:d.autoriza===true})});
-    if(r.ok){const a=d.alerta;if(a&&typeof a==='object'&&+a.cuota>0){await sb('/rpc/guardar_cuota',{method:'POST',body:JSON.stringify({p_nombre:d.nombre,p_telefono:d.telefono,p_cuota:+a.cuota,p_inicial:+a.inicial||20,p_inicial_monto:+a.inicial_monto||0,p_plazo:+a.plazo||20,p_moneda:a.moneda==='RD'?'RD':'USD',p_propiedad:String(a.propiedad||''),p_autoriza:d.autoriza===true})}).catch(()=>null)}return json({ok:true})}
+    if(r.ok){const a=d.alerta;if(a&&typeof a==='object'&&!a.propiedad&&a.busqueda&&typeof a.busqueda==='object'){await sb('/rpc/guardar_busqueda',{method:'POST',body:JSON.stringify({p_nombre:d.nombre,p_telefono:d.telefono,p_busqueda:a.busqueda,p_cuota:+a.cuota>0?+a.cuota:null,p_inicial:+a.inicial||20,p_inicial_monto:+a.inicial_monto||0,p_plazo:+a.plazo||20,p_moneda:a.moneda==='RD'?'RD':'USD',p_autoriza:d.autoriza===true})}).catch(()=>null)}else if(a&&typeof a==='object'&&+a.cuota>0){await sb('/rpc/guardar_cuota',{method:'POST',body:JSON.stringify({p_nombre:d.nombre,p_telefono:d.telefono,p_cuota:+a.cuota,p_inicial:+a.inicial||20,p_inicial_monto:+a.inicial_monto||0,p_plazo:+a.plazo||20,p_moneda:a.moneda==='RD'?'RD':'USD',p_propiedad:String(a.propiedad||''),p_autoriza:d.autoriza===true})}).catch(()=>null)}return json({ok:true})}
     const e=await r.json().catch(()=>({}));return json({error:e.code==='P0001'?e.message:'No se pudo guardar la solicitud.'},e.code==='P0001'?400:502);
   }catch{return json({error:'No se pudo guardar la solicitud.'},502)}
+}
+// Qué hay cerca: lugares de OpenStreetMap alrededor del punto del sector (nunca la dirección exacta) y minutos en carro (OSRM).
+// Se guarda 30 días por punto. Si no hay ruta, solo se dan los kilómetros en línea recta; nunca se inventan minutos.
+const CERCA=[['uni','Universidad','nwr(around:7000,{p})[amenity=university][name];'],['col','Colegio','nwr(around:3000,{p})[amenity=school][name];'],['sup','Supermercado','nwr(around:4000,{p})[shop=supermarket][name];'],['hos','Hospital o clínica','nwr(around:6000,{p})[amenity~"^(hospital|clinic)$"][name];'],['cc','Centro comercial','nwr(around:7000,{p})[shop=mall][name];'],['aer','Aeropuerto','nwr(around:70000,{p})[aeroway=aerodrome][iata];']];
+const kmD=(a,b,c,d)=>{const R=Math.PI/180,x=Math.sin((c-a)*R/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const capN=t=>String(t||'').trim().replace(/\s+/g,' ').replace(/^./,c=>c.toLocaleUpperCase('es'));
+async function cerca(url){
+  const la=Math.round(+url.searchParams.get('lat')*1000)/1000,ln=Math.round(+url.searchParams.get('lng')*1000)/1000;
+  if(!(la>17.3&&la<20.1&&ln>-72.1&&ln<-68.2))return json({error:'Punto no válido.'},400);
+  const key=new Request(`https://soydueno.com/api/cerca?lat=${la}&lng=${ln}&v=2`),c=caches.default,hit=await c.match(key);if(hit)return hit;
+  const q='[out:json][timeout:25];('+CERCA.map(x=>x[2].replace('{p}',la+','+ln)).join('')+');out center tags 400;';let E=null;
+  for(const s of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){
+    try{const r=await fetch(s,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'SoyDueno/1.0 (soydueno.com)'},signal:AbortSignal.timeout(20000)});if(r.ok){E=(await r.json()).elements||[];break}}catch{}
+  }
+  if(!E)return json({error:'No se pudo leer el mapa ahora.'},502);
+  const G=[];for(const [k,t] of CERCA){const L=E.map(e=>({e,y:e.lat??e.center?.lat,x:e.lon??e.center?.lon})).filter(o=>o.y!=null&&o.e.tags?.name&&(k==='uni'?o.e.tags.amenity==='university':k==='col'?o.e.tags.amenity==='school':k==='sup'?o.e.tags.shop==='supermarket':k==='hos'?/^(hospital|clinic)$/.test(o.e.tags.amenity||''):k==='cc'?o.e.tags.shop==='mall':!!o.e.tags.aeroway)).map(o=>({...o,d:kmD(la,ln,o.y,o.x)})).sort((a,b)=>a.d-b.d);const u=[],vi=new Set();for(const o of L){const n=capN(o.e.tags.name);if(vi.has(n))continue;vi.add(n);u.push({n,y:o.y,x:o.x,d:o.d});if(u.length>=3)break}if(u.length)G.push({k,t,u})}
+  const P=G.flatMap(g=>g.u);let D=null;
+  if(P.length){try{const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${ln},${la};${P.map(o=>o.x.toFixed(5)+','+o.y.toFixed(5)).join(';')}?sources=0&annotations=duration,distance`,{headers:{'User-Agent':'SoyDueno/1.0 (soydueno.com)'},signal:AbortSignal.timeout(12000)});if(r.ok){const j=await r.json();if(j.code==='Ok')D={t:j.durations[0].slice(1),m:j.distances[0].slice(1)}}}catch{}}
+  let i=0;const L=G.map(g=>{const c=g.u.map(o=>({...o,s:D?.t[i]??null,m:D?.m[i++]??null}));const b=D?c.filter(o=>o.s!=null).sort((a,b)=>a.s-b.s)[0]:c[0];if(!b)return null;return{k:g.k,t:g.t,n:b.n,min:b.s!=null?Math.max(1,Math.round(b.s/60)):null,km:Math.round((b.m!=null?b.m/1000:b.d)*10)/10,ruta:b.s!=null}}).filter(Boolean);
+  const res=json({L,lat:la,lng:ln},200,`public, max-age=${D?2592000:3600}`);if(L.length)await c.put(key,res.clone());return res;
 }
 // Señal anónima de interés. No guarda nombre, teléfono ni dirección IP.
 async function interes(req){
@@ -153,7 +174,7 @@ export default{async fetch(req,env){
   if(p==='/datos.js')return datos(req,env);
   if(p==='/api/propiedad')return propiedad(url);
   if(p==='/sitemap.xml')return mapa(url);
-  if(/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p)||/^\/seleccion\/[a-z0-9~-]+\/?$/.test(p))return pagina(req,env,url);
+  if(/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p)||/^\/(seleccion|comparar)\/[a-z0-9~-]+\/?$/.test(p))return pagina(req,env,url);
   if(p==='/api/solicitud')return solicitud(req);
   if(p==='/api/interes')return interes(req);
   if(p==='/api/evento')return evento(req);
@@ -162,6 +183,7 @@ export default{async fetch(req,env){
   if(p==='/api/asistente')return asistente(req,env);
   if(p==='/api/tasa')return tasa(req);
   if(p==='/api/mapa')return enlaceMapa(url);
+  if(p==='/api/cerca')return cerca(url);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');
   if(p==='/panel'||p.startsWith('/panel/')||p==='/propietario'||p.startsWith('/propietario/')||p==='/desarrollador'||p.startsWith('/desarrollador/')){if(p.startsWith('/propietario')||p.startsWith('/desarrollador'))h.set('Referrer-Policy','no-referrer');h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','no-cache');h.set('Content-Security-Policy',CSP)}
   return new Response(r.body,{status:r.status,headers:h});
