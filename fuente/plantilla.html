@@ -474,6 +474,11 @@ body:has(#mb:not([hidden])) #asb{display:none}
 
 /* Apartamentos disponibles: lista compacta con la estética de la plataforma */
 .uns .ubh small{font-size:12px;color:var(--mut)}.uns .un{margin-top:10px}.un button{display:grid;grid-template-columns:52px 1fr auto;gap:10px;justify-content:stretch;min-height:48px;padding:0 14px}.un button b{font-size:14px;color:var(--navy)}.un button small{font-size:13px;color:var(--mut);text-align:left}.un button span{font-size:14px}.un.unc button:nth-child(n+6){display:none}.uns .tbv{margin-top:8px}
+
+/* Sistema visual único: mismos selectores, botones y textos en toda la plataforma */
+.fi select,.sim select,.cf select,main select{height:40px;min-height:40px!important;border:1px solid #c6d0da;border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;padding:0 28px 0 10px;font:inherit;font-size:14px!important;color:var(--ink);-webkit-appearance:none;appearance:none}
+.mnw{justify-self:stretch;height:44px;min-height:44px;font-size:15px;color:#fff;background:#128c4a;border-color:#128c4a}.mnw svg{color:#fff}
+.cuo small{font-size:12px}.cuo>div:first-child small{display:flex;align-items:center;gap:4px;white-space:nowrap}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="inicio">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>

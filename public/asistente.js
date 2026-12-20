@@ -13,6 +13,7 @@
 #asb:active{transform:scale(.92)}#asb svg{width:24px;height:24px}
 body:has(#mb:not([hidden])) #asb{bottom:calc(86px + env(safe-area-inset-bottom))}
 body.asab #asb{display:none}
+#asb{width:48px;height:48px;transition:transform .2s,opacity .2s}#asb.esc{opacity:0;transform:translateY(12px) scale(.9);pointer-events:none}
 @keyframes asIn{from{opacity:0;transform:scale(.6)}}
 #asw{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:#0c2f4833;animation:asF .2s ease-out}
 #asw[hidden]{display:none}
@@ -142,3 +143,6 @@ body.asab #asb{display:none}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', monta); else monta();
 })();
+
+// El botón se aparta mientras la persona desliza, para no tapar precios ni textos; vuelve al detenerse.
+{let t=0;addEventListener('scroll',()=>{const b=document.getElementById('asb');if(!b)return;b.classList.add('esc');clearTimeout(t);t=setTimeout(()=>b.classList.remove('esc'),900)},{passive:true})}
