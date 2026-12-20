@@ -201,5 +201,7 @@ export default{async fetch(req,env,ctx){
   if(p==='/api/mapa')return enlaceMapa(url);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');
   if(p==='/panel'||p.startsWith('/panel/')||p==='/propietario'||p.startsWith('/propietario/')||p==='/desarrollador'||p.startsWith('/desarrollador/')){if(p.startsWith('/propietario')||p.startsWith('/desarrollador'))h.set('Referrer-Policy','no-referrer');h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','no-cache');h.set('Content-Security-Policy',CSP)}
+  // Videos: atender pedidos por partes (Range) para que el teléfono pueda adelantar, atrasar y abrir en pantalla completa.
+  if(r.status===200&&/^video\//.test(h.get('Content-Type')||'')){h.set('Accept-Ranges','bytes');const m=/^bytes=(\d*)-(\d*)$/.exec((req.headers.get('Range')||'').trim());if(m&&(m[1]||m[2])){const buf=await r.arrayBuffer(),n=buf.byteLength;let a=m[1]?+m[1]:Math.max(0,n-+m[2]),b=m[1]&&m[2]?Math.min(+m[2],n-1):n-1;if(!m[1])b=n-1;if(a>=n||a>b){h.set('Content-Range',`bytes */${n}`);h.delete('Content-Length');return new Response(null,{status:416,headers:h})}h.set('Content-Range',`bytes ${a}-${b}/${n}`);h.set('Content-Length',String(b-a+1));return new Response(req.method==='HEAD'?null:buf.slice(a,b+1),{status:206,headers:h})}}
   return new Response(r.body,{status:r.status,headers:h});
 }};
