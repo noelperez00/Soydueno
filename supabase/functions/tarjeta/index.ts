@@ -60,7 +60,8 @@ export async function tarjeta(d, F) {
   c.composite(await texto(F.med, 22, d.lugar, rgba(SKY)), X, y + 4); y += 52;
   // Precio.
   if (d.antes) { c.composite(await texto(F.med, 20, d.antes, rgba(SKY)), X, y); y += 28; }
-  c.composite(await texto(F.bold, 58, d.precio, rgba([255, 255, 255])), X, y); y += 72;
+  let ps = 58; while (ps > 36 && await ancho(F.bold, ps, d.precio) > 400) ps -= 2;
+  c.composite(await texto(F.bold, ps, d.precio, rgba([255, 255, 255])), X, y + (58 - ps)); y += 72;
   if (d.linea2) { c.composite(await texto(F.semi, 22, d.linea2, rgba(SKY)), X, y); y += 40; }
   // Datos.
   if (d.datos?.length) {
@@ -72,8 +73,6 @@ export async function tarjeta(d, F) {
   }
   // Pie.
   c.composite(await texto(F.semi, 20, 'soydueno.com', rgba([255, 255, 255])), X, H - 50);
-  const w2 = await texto(F.med, 18, d.pie || 'Fotos, cuota y visita por videollamada', rgba(SKY));
-  c.composite(w2, W - 56 - w2.width, H - 48);
   return await c.encodeJPEG(86);
 }
 
