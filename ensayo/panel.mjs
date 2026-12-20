@@ -1,20 +1,2 @@
-import {webkit,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
-const b=await webkit.launch();const c=await b.newContext({...devices['iPhone 13']});const g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const er=[];g.on('pageerror',e=>er.push(e.message));
-await g.goto('https://soydueno.com/propiedad/penthouse-siloe-ii');await g.waitForTimeout(3500);
-await g.evaluate(()=>{const t=document.querySelector('#ti');t.scrollLeft=t.clientWidth});await g.waitForTimeout(800);
-await g.screenshot({path:'cap/v1.png'});
-await g.locator('#ti .sv').first().click();await g.waitForTimeout(3000);
-console.log('R visor',await g.locator('#vwn').textContent(),'controles',await g.locator('.vv .vct').count());
-const st=()=>g.evaluate(()=>{const v=document.querySelector('#vwt .vv video');return {p:v.paused,t:+v.currentTime.toFixed(1),d:+(v.duration||0).toFixed(1)}});
-console.log('R reproduce',JSON.stringify(await st()));
-await g.screenshot({path:'cap/v2.png'});
-await g.locator('.vv .vpp').first().click();await g.waitForTimeout(400);const a=await st();
-await g.locator('.vv .vfw').first().click();await g.waitForTimeout(500);const f=await st();console.log('R pausa y +10',a.p,a.t,'->',f.t);
-await g.locator('.vv .vrw').first().click();await g.waitForTimeout(500);console.log('R -10',(await st()).t);
-const rg=g.locator('.vv .vrg').first();const bx=await rg.boundingBox();const sl0=await g.evaluate(()=>document.querySelector('#vwt').scrollLeft);
-await g.mouse.move(bx.x+5,bx.y+bx.height/2);await g.mouse.down();await g.mouse.move(bx.x+bx.width*0.7,bx.y+bx.height/2,{steps:8});await g.mouse.up();await g.waitForTimeout(600);
-console.log('R barra',JSON.stringify(await st()),'carrusel quieto',sl0===await g.evaluate(()=>document.querySelector('#vwt').scrollLeft),await g.locator('#vwn').textContent());
-const r=await g.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();const v=q('#vwt .vv video'),k=q('.vv .vct'),w=innerWidth;return {vl:Math.round(v.left),vr:Math.round(w-v.right),cl:Math.round(k.left),cr:Math.round(w-k.right),cb:Math.round(innerHeight-k.bottom)}});console.log('R alineado',JSON.stringify(r));
-console.log('R boton pantalla completa',await g.locator('.vv .vfs').first().isVisible());
-await g.screenshot({path:'cap/v3.png'});
-console.log('R errores',er.join('|')||0);await b.close();
+const u='https://soydueno.com/img/siloe-ii/v1.mp4';
+for(const h of [{}, {Range:'bytes=0-1'}, {Range:'bytes=1000000-1000099'}]){const r=await fetch(u,{headers:h});const b=await r.arrayBuffer();console.log('R',JSON.stringify(h),r.status,r.headers.get('accept-ranges'),r.headers.get('content-range'),r.headers.get('content-length'),b.byteLength,r.headers.get('content-type'))}
