@@ -1,14 +1,7 @@
-const P=[[19.768,-70.643],[19.454,-70.670],[19.411,-70.652],[19.423,-70.676],[19.482,-70.654],[19.428,-70.741],[19.456,-70.652]];
-const H={'User-Agent':'SoyDueno/1.0 (https://soydueno.com)'};const z=t=>new Promise(r=>setTimeout(r,t));
-const kmD=(a,b,c,d)=>{const R=Math.PI/180,x=Math.sin((c-a)*R/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2;return 12742*Math.asin(Math.sqrt(x))};
-const capN=t=>String(t||'').trim().replace(/\s+/g,' ').replace(/ (De|Del|Y) /g,(m,w)=>' '+w.toLowerCase()+' ').replace(/^./,c=>c.toLocaleUpperCase('es'));
-const CAT=[['uni','Universidad',[['amenity:university',10]],n=>!/^edificio\b/i.test(n) && /universi|pontificia|instituto|utesa|pucmm|uasd|uapa|o&m|\bisa\b/i.test(n)],['col','Escuela o colegio',[['amenity:school',3]],()=>true],['sup','Supermercado',[['shop:supermarket',5]],n=>!/colmad|modelo|fun\b/i.test(n)&&/super|sirena|jumbo|bravo|nacional|pola|\bol[eé]\b|market|hiper|pricesmart|carrefour|iberia|plaza lama|mercado/i.test(n)],['hos','Hospital o clínica',[['amenity:hospital',8],['amenity:clinic',5]],n=>!/laborator|farmac|dental|odonto|[oó]ptic|veterin|prestadora|liaison|servicio regional|estomatol|coop|ministerio|seguro/i.test(n) && /hospital|cl[ií]nica|centro m[eé]dico|policl[ií]nica|homs|metropolitano|materno|cardio|corazones|unidad/i.test(n)],['cc','Centro comercial',[['shop:mall',8]],n=>/mall|plaza|centro comercial|galer[ií]a|multicentro|bella terra|colinas/i.test(n)]];
-const AER=[['Aeropuerto Internacional del Cibao',19.406,-70.605],['Aeropuerto Internacional Gregorio Luperón',19.758,-70.570],['Aeropuerto Internacional de Las Américas',18.430,-69.669],['Aeropuerto Internacional de Punta Cana',18.567,-68.363],['Aeropuerto Internacional de La Romana',18.451,-68.912],['Aeropuerto Internacional de Samaná El Catey',19.267,-69.742],['Aeropuerto Internacional La Isabela',18.573,-69.986]];
-for(const [la,ln] of P){let fallo=[];const G=[];
- for(const [k,t,Q,ok] of CAT){const L=[];for(const [tag,r] of Q){let x=null;for(let n=0;n<4;n++){try{x=await fetch(`https://photon.komoot.io/reverse?lat=${la}&lon=${ln}&radius=${r}&limit=8&osm_tag=${tag}`,{headers:H,signal:AbortSignal.timeout(20000)});if(x.ok)break}catch{x=null}await z(2500*(n+1))}
-  if(!x?.ok){fallo.push(tag);continue}for(const f of (await x.json()).features||[]){const nm=capN(f.properties?.name),[x2,y2]=f.geometry?.coordinates||[];if(nm&&y2!=null&&ok(nm))L.push({n:nm,y:y2,x:x2,d:kmD(la,ln,y2,x2)})}await z(1200);if(L.length>=3)break}
-  const u=[],vi=new Set();for(const o of L.sort((a,b)=>a.d-b.d)){if(vi.has(o.n))continue;vi.add(o.n);u.push(o);if(u.length>=3)break}if(u.length)G.push({k,t,u})}
- const a=AER.map(([n,y,x])=>({n,y,x,d:kmD(la,ln,y,x)})).sort((p,q)=>p.d-q.d)[0];G.push({k:'aer',t:'Aeropuerto',u:[a]});
- const PP=G.flatMap(g=>g.u);let D=null;try{const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${ln},${la};${PP.map(o=>o.x.toFixed(5)+','+o.y.toFixed(5)).join(';')}?sources=0&annotations=duration,distance`,{headers:H});const j=await r.json();if(j.code==='Ok')D={t:j.durations[0].slice(1),m:j.distances[0].slice(1)}}catch{}
- let i=0;const L=G.map(g=>{const c=g.u.map(o=>{const s=D?.t[i]??null,m=D?.m[i]??null;i++;return{...o,s,m}});const b=D?c.filter(o=>o.s!=null).sort((p,q)=>p.s-q.s)[0]:c[0];if(!b)return null;return{k:g.k,t:g.t,n:b.n,min:b.s!=null?Math.max(1,Math.round(b.s/60)):null,km:Math.round((b.m!=null?b.m/1000:b.d)*10)/10}}).filter(Boolean);
- console.log('R P',la,ln,!fallo.length&&!!D);for(const x of L)console.log('R L',la,ln,JSON.stringify(x));await z(2000)}
+import {webkit,chromium,devices} from 'playwright';
+for(const [nm,bt,o] of [['safari',webkit,devices['iPhone 13']],['chrome',chromium,devices['Pixel 7']]]){
+const b=await bt.launch(),c=await b.newContext(o),q=await c.newPage(),E=[];q.on('pageerror',e=>E.push(String(e)));
+await q.goto('https://soydueno.com/propiedad/el-valle-apartamento');await q.waitForTimeout(3500);
+console.log(`R ${nm} cerca: ${await q.locator('.cer').count()?(await q.locator('.cer').innerText()).replace(/\n/g,' | '):'NO'}`);
+if(await q.locator('.cer').count()){await q.locator('.cer').scrollIntoViewIfNeeded();await q.waitForTimeout(500);await q.locator('.cer').screenshot({path:`cap/cer_${nm}.png`})}
+console.log(`R ${nm} errores=${JSON.stringify(E)}`);await b.close()}
