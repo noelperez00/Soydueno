@@ -1,11 +1,3 @@
-import {chromium} from 'playwright';
-const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,acceptDownloads:true});const g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
-await g.goto('https://soydueno.com/propiedades/santiago');await g.waitForTimeout(2500);
-console.log('R filtros',JSON.stringify(await g.$$eval('.fi select',a=>a.map(s=>s.options[0].text))));
-const r=await g.request.get('https://soydueno.com/vendor/jspdf.min.js');console.log('R jspdf',r.status());
-const h=await (await g.request.get('https://soydueno.com/panel/')).text();console.log('R panel opiniones',h.includes('Opiniones de clientes'));
-await g.goto('https://soydueno.com/propiedad/terreno-la-ensenada');await g.waitForTimeout(2500);
-await g.evaluate(()=>document.querySelector('[data-a=comp]')?.click());await g.waitForTimeout(600);
-const d=g.waitForEvent('download',{timeout:15000}).catch(()=>null);await g.evaluate(()=>{navigator.share=undefined;navigator.canShare=undefined;document.querySelector('[data-a=pdf]')?.click()});const f=await d;
-console.log('R pdf',f?f.suggestedFilename():'sin descarga');if(f)await f.saveAs('/tmp/cap/cap/ficha.pdf');
-await b.close();
+import {chromium} from 'playwright';const b=await chromium.launch();const g=await b.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
+const t=await (await g.request.get('https://soydueno.com/?v='+Date.now())).text();console.log('R codigo nuevo',t.includes("if(!R.length)return'';"));
+await g.goto('https://soydueno.com/');await g.waitForTimeout(2500);console.log('R seccion opiniones',await g.locator('.rsn').count());await b.close();
