@@ -63,7 +63,7 @@ async function interes(req){
   if(/bot|crawl|spider|preview|headless/i.test(req.headers.get('User-Agent')||''))return json({ok:true});
   const t=await req.text();if(t.length>400)return json({error:'Señal no válida.'},413);
   let d;try{d=JSON.parse(t)}catch{return json({error:'Señal no válida.'},400)}
-  try{const r=await sb('/rpc/registrar_interes',{method:'POST',body:JSON.stringify({p_sesion:d.sesion,p_clase:d.clase,p_propiedad:String(d.propiedad||''),p_origen:String(d.origen||'')})});return json({ok:r.ok},r.ok?200:400)}catch{return json({ok:false},502)}
+  try{const r=await sb('/rpc/registrar_interes',{method:'POST',body:JSON.stringify({p_sesion:d.sesion,p_clase:d.clase,p_propiedad:String(d.propiedad||''),p_origen:String(d.origen||''),p_ciudad:String(req.cf?.city||''),p_region:String(req.cf?.region||''),p_pais:String(req.cf?.country||'')})});return json({ok:r.ok},r.ok?200:400)}catch{return json({ok:false},502)}
 }
 // Eventos de analítica (anónimos). No guarda nombre, teléfono ni dirección IP.
 async function evento(req){
