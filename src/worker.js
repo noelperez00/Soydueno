@@ -1,6 +1,7 @@
 // Soy Dueño. Catálogo y solicitudes en Supabase; tasa de referencia de Panora Exchange.
 // La clave es la publicable: solo permite leer lo publicado y enviar una solicitud.
 import PROV from './provincias.js';
+import {GUIAS,REVISADO} from './guias.js';
 const BASE='https://iupuqxexefuypcypdpil.supabase.co/rest/v1',CLAVE='sb_publishable_-a_BeGEWEC1lrDFfBEMSLA_6ZH1T5nn';
 const TASA='https://app.panorard.com/api/public/reference-rates';
 const SEG={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY'};
@@ -37,6 +38,11 @@ const ld=o=>`<script type="application/ld+json">${JSON.stringify({'@context':'ht
 const migas=(o,L)=>({'@type':'BreadcrumbList',itemListElement:[['Inicio',o+'/'],...L].map(([n,u],i)=>({'@type':'ListItem',position:i+1,name:n,...(u?{item:u}:{})}))});
 const lista_=(o,L)=>({'@type':'ItemList',numberOfItems:L.length,itemListElement:L.slice(0,30).map((p,i)=>({'@type':'ListItem',position:i+1,url:o+'/propiedad/'+p.id,name:p.title}))});
 const u_=(o,url)=>o+(url.pathname.replace(/\/$/,'')||'/');
+// Guías: se arman en el servidor para que Google lea el texto completo sin esperar el JavaScript.
+const FEC=d=>new Date(d+'T12:00:00Z').toLocaleDateString('es-DO',{month:'long',year:'numeric',timeZone:'UTC'});
+const guiaH=(g,o)=>{const e=t=>he(t).replace(/ %/g,'\u00a0%'),sec=g.secciones.map(x=>`<section><h2>${e(x.h)}</h2>${x.tabla?`<div class="gtb"><table><thead><tr>${x.tabla.cab.map(c=>`<th>${e(c)}</th>`).join('')}</tr></thead><tbody>${x.tabla.filas.map(f=>`<tr>${f.map((c,i)=>`<td${i===2?' class="num"':''}>${e(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}${(x.p||[]).map(p=>`<p>${e(p)}</p>`).join('')}${x.l?`<ul>${x.l.map(i=>`<li>${e(i)}</li>`).join('')}</ul>`:''}</section>`).join(''),R=g.rel.map(k=>GUIAS.find(x=>x.slug===k)).filter(Boolean);
+ return`<article class="gui"><nav class="bcr" aria-label="Ruta"><a href="/guias">Guías para comprar</a></nav><h1>${e(g.titulo)}</h1><p class="gle">${e(g.desc)}</p><small class="gfe">Revisada en ${FEC(REVISADO)}</small><aside class="gkp"><b>Lo esencial</b><ul>${g.claves.map(c=>`<li>${e(c)}</li>`).join('')}</ul></aside>${sec}<div class="gct"><a class="b p" href="/">Ver propiedades en venta</a></div><section class="gfu"><h2>Fuentes</h2><ol>${g.fuentes.map(([t,u])=>`<li><a href="${e(u)}" target="_blank" rel="noopener">${e(t)}</a></li>`).join('')}</ol><p>Esta guía es informativa y no sustituye la asesoría de un abogado. Las cifras cambian cada año.</p></section>${R.length?`<section class="grl"><h2>Siga leyendo</h2>${R.map(x=>`<a href="/guias/${x.slug}"><b>${e(x.corto)}</b><small>${e(x.desc)}</small></a>`).join('')}</section>`:''}</article>`};
+const guiasH=()=>`<article class="gui"><h1>Guías para comprar en República Dominicana</h1><p class="gle">Impuestos, préstamos, fideicomiso y los pasos para comprar desde el exterior, con fuentes oficiales.</p><div class="grl gli">${GUIAS.map(x=>`<a href="/guias/${x.slug}"><b>${he(x.corto)}</b><small>${he(x.desc)}</small></a>`).join('')}</div></article>`;
 const he=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function pagina(req,env,url){
   const [,k,id,sec]=url.pathname.split('/');let ti='',de='',fo='',pre='',st=200,js='';const o=url.origin,EMP={'@type':'RealEstateAgent','@id':o+'/#empresa',name:'Soy Dueño',url:o+'/',logo:o+'/icono.png',image:o+'/portada.png',slogan:'Propiedades para vivir e invertir',areaServed:{'@type':'Country',name:'República Dominicana'},address:{'@type':'PostalAddress',addressLocality:'Santiago de los Caballeros',addressRegion:'Santiago',addressCountry:'DO'}};
@@ -45,6 +51,7 @@ async function pagina(req,env,url){
     if(sec){const S=L.filter(x=>slugS(x.sector)===sec);if(!S.length)return Response.redirect(o+'/propiedades/'+id,302);const sn=S[0].sector,T=[...new Set(S.map(x=>x.type))];L=S;ti=`Propiedades en venta en ${sn}, ${pv}`;de=`${L.length} ${L.length===1?'propiedad':'propiedades'} en venta en ${sn}, ${pv}: ${T.join(', ').toLowerCase()}. Precios, fotos, cuota mensual y visita por videollamada.`;js=ld({'@graph':[migas(o,[[pv,o+'/propiedades/'+id],[sn]]),lista_(o,L)]})}
     else{ti=`Propiedades en venta en ${pv}`;de=`Apartamentos, casas, villas y solares en venta en ${pv}, República Dominicana. Vea las fotos, calcule su cuota y coordine su visita.`;js=ld({'@graph':[migas(o,[[pv]]),lista_(o,L)]})}
     fo=L.find(x=>x.foto)?.foto||''}
+  else if(k==='guias'){const g=id?GUIAS.find(x=>x.slug===id):null;if(id&&!g)return Response.redirect(o+'/guias',302);if(g){ti=g.titulo;de=g.desc;pre=guiaH(g,o);js=ld({'@graph':[{'@type':'Article',headline:g.titulo,description:g.desc,inLanguage:'es-DO',dateModified:REVISADO,datePublished:REVISADO,author:{'@id':o+'/#empresa'},publisher:{'@id':o+'/#empresa'},mainEntityOfPage:o+'/guias/'+g.slug,citation:g.fuentes.map(f=>f[1])},migas(o,[['Guías para comprar',o+'/guias'],[g.corto]]),EMP]})}else{ti='Guías para comprar en República Dominicana';de='Impuestos, préstamo hipotecario desde el exterior, fideicomiso y vivienda de bajo costo: guías con fuentes oficiales para comprar su propiedad.';pre=guiasH();js=ld({'@graph':[migas(o,[['Guías para comprar']]),{'@type':'ItemList',itemListElement:GUIAS.map((x,i)=>({'@type':'ListItem',position:i+1,url:o+'/guias/'+x.slug,name:x.titulo}))}]})}}
   else if(k==='zonas'){const z=ZON[id];if(!z)return Response.redirect(o+'/',302);const C=await catalogo().catch(()=>[]),L=C.filter(x=>z[0]==='exc'?x.exc:(x.cats||[]).includes(z[0]));ti=z[1];de=z[2]+' Precios, fotos y cuota mensual.';fo=L.find(x=>x.foto)?.foto||'';js=ld({'@graph':[migas(o,[[z[1]]]),lista_(o,L)]})}
   else if(k==='seleccion'){const ids=[...new Set((id||'').split('~').filter(Boolean))].slice(0,10),C=await catalogo().catch(()=>[]),L=ids.map(x=>C.find(y=>y.id===x)).filter(Boolean);if(!L.length)return Response.redirect(url.origin+'/',302);ti=`${L.length} ${L.length===1?'propiedad seleccionada':'propiedades seleccionadas'} para usted`;de=L.map(x=>x.title).join(', ')+'.';fo=L.find(x=>x.foto)?.foto||'';}
   else if(k==='comparar'){const ids=[...new Set((id||'').split('~').filter(Boolean))].slice(0,3),C=await catalogo().catch(()=>[]),L=ids.map(x=>C.find(y=>y.id===x)).filter(Boolean);if(L.length<2)return Response.redirect(url.origin+'/',302);ti=`Comparar ${L.length} propiedades`;de=L.map(x=>x.title).join(' vs. ')+'.';fo=L.find(x=>x.foto)?.foto||'';}
@@ -52,7 +59,7 @@ async function pagina(req,env,url){
     js=ld({'@graph':[{'@type':'RealEstateListing',name:p.title,url:u_(o,url),description:p.desc||de,image:F,...(p.at?{datePosted:String(p.at).slice(0,10)}:{}),about:cosa,...(+p.price?{offers:{'@type':'Offer',price:Math.round(+p.price),priceCurrency:'USD',availability:p.status==='Reservada'?'https://schema.org/LimitedAvailability':'https://schema.org/InStock',seller:{'@id':o+'/#empresa'}}}:{})},migas(o,[...(pu?[[p.prov,o+'/propiedades/'+pu]]:[]),...(pu&&p.sector?[[p.sector,o+'/propiedades/'+pu+'/'+slugS(p.sector)]]:[]),[p.title]]),EMP]})}pre=`<script>window.DET=${JSON.stringify(p).replace(/</g,'\\u003c')}</script>`}}
   let h=await(await env.ASSETS.fetch(new Request(url.origin+'/'))).text();const u=u_(url.origin,url),og=(n,v)=>{h=h.replace(new RegExp(`(<meta property="og:${n}" content=")[^"]*`),(_,a)=>a+he(v))};
   if(ti){h=h.replace(/<title>[^<]*/,()=>`<title>${he(ti)} | Soy Dueño`).replace(/(<meta name="description" content=")[^"]*/,(_,a)=>a+he(de));og('title',ti);og('description',de);og('url',u);if(fo)og('image',new URL(fo,url.origin).href)}
-  h=h.replace('</head>',()=>`<link rel="canonical" href="${he(u)}">${js}${k==='seleccion'||k==='comparar'?'<meta name="robots" content="noindex">':''}</head>`).replace('<script src="/datos.js">',()=>pre+'<script src="/datos.js">');
+  h=h.replace('</head>',()=>`<link rel="canonical" href="${he(u)}">${js}${k==='seleccion'||k==='comparar'?'<meta name="robots" content="noindex">':''}</head>`).replace('<script src="/datos.js">',()=>(k==='guias'?'':pre)+'<script src="/datos.js">');if(k==='guias')h=h.replace('<div class="w" id="v"></div>',()=>`<div class="w" id="v">${pre}</div>`);
   return new Response(h,{status:st,headers:{...SEG,'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=0, must-revalidate'}});
 }
 async function mapa(url){
@@ -60,6 +67,7 @@ async function mapa(url){
   const U=[{u:'/',f:hoy}],ps=[...new Set(L.map(x=>x.prov))].filter(pk);
   for(const p of ps){U.push({u:'/propiedades/'+pk(p),f:hoy});for(const s of [...new Set(L.filter(x=>x.prov===p&&x.sector).map(x=>slugS(x.sector)))])U.push({u:'/propiedades/'+pk(p)+'/'+s,f:hoy})}
   for(const[z,[k]]of Object.entries(ZON))if(L.some(x=>k==='exc'?x.exc:(x.cats||[]).includes(k)))U.push({u:'/zonas/'+z,f:hoy});
+  U.push({u:'/guias',f:REVISADO});for(const g of GUIAS)U.push({u:'/guias/'+g.slug,f:REVISADO});
   for(const x of L)U.push({u:'/propiedad/'+x.id,f:fe(x.at),i:x.foto?new URL(x.foto,o).href:''});
   const xe=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);
   return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${U.map(x=>`<url><loc>${xe(o+x.u)}</loc><lastmod>${x.f}</lastmod>${x.i?`<image:image><image:loc>${xe(x.i)}</image:loc></image:image>`:''}</url>`).join('')}</urlset>`,{headers:{...SEG,'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=600'}});
@@ -174,7 +182,7 @@ export default{async fetch(req,env){
   if(p==='/datos.js')return datos(req,env);
   if(p==='/api/propiedad')return propiedad(url);
   if(p==='/sitemap.xml')return mapa(url);
-  if(p==='/'||/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p)||/^\/propiedades\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(p)||/^\/zonas\/[a-z0-9-]+\/?$/.test(p)||/^\/(seleccion|comparar)\/[a-z0-9~-]+\/?$/.test(p))return pagina(req,env,url);
+  if(p==='/'||/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p)||/^\/propiedades\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(p)||/^\/zonas\/[a-z0-9-]+\/?$/.test(p)||/^\/guias(\/[a-z0-9-]+)?\/?$/.test(p)||/^\/(seleccion|comparar)\/[a-z0-9~-]+\/?$/.test(p))return pagina(req,env,url);
   if(p==='/api/solicitud')return solicitud(req);
   if(p==='/api/interes')return interes(req);
   if(p==='/api/evento')return evento(req);
