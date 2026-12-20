@@ -56,25 +56,29 @@ async function solicitud(req){
     const e=await r.json().catch(()=>({}));return json({error:e.code==='P0001'?e.message:'No se pudo guardar la solicitud.'},e.code==='P0001'?400:502);
   }catch{return json({error:'No se pudo guardar la solicitud.'},502)}
 }
-// Qué hay cerca: lugares de OpenStreetMap alrededor del punto del sector (nunca la dirección exacta) y minutos en carro (OSRM).
-// Se guarda 30 días por punto. Si no hay ruta, solo se dan los kilómetros en línea recta; nunca se inventan minutos.
-const CERCA=[['uni','Universidad','nwr(around:7000,{p})[amenity=university][name];'],['col','Colegio','nwr(around:3000,{p})[amenity=school][name];'],['sup','Supermercado','nwr(around:4000,{p})[shop=supermarket][name];'],['hos','Hospital o clínica','nwr(around:6000,{p})[amenity~"^(hospital|clinic)$"][name];'],['cc','Centro comercial','nwr(around:7000,{p})[shop=mall][name];'],['aer','Aeropuerto','nwr(around:70000,{p})[aeroway=aerodrome][iata];']];
+// Qué hay cerca: los lugares más próximos al punto del sector (nunca la dirección exacta), leídos de OpenStreetMap con Photon,
+// y los minutos en carro con OSRM. Se guarda 30 días por punto. Sin ruta, solo se dan los kilómetros en línea recta; nunca se inventan minutos.
+const CERCA=[['uni','Universidad',[['amenity:university',10]],n=>!/^edificio\b/i.test(n)],
+ ['col','Escuela o colegio',[['amenity:school',3]],()=>true],
+ ['sup','Supermercado',[['shop:supermarket',5]],n=>!/colmad|modelo|fun\b/i.test(n)&&/super|sirena|jumbo|bravo|nacional|pola|\bol[eé]\b|market|hiper|pricesmart|carrefour|iberia|plaza lama|mercado/i.test(n)],
+ ['hos','Hospital o clínica',[['amenity:hospital',8],['amenity:clinic',5]],n=>!/laborator|farmac|dental|odonto|[oó]ptic|veterin|prestadora/i.test(n)],
+ ['cc','Centro comercial',[['shop:mall',8]],n=>/mall|plaza|centro comercial|galer[ií]a|multicentro|bella terra|colinas/i.test(n)]];
+// Aeropuertos internacionales del país (código IATA y coordenadas de la terminal).
+const AER=[['Aeropuerto Internacional del Cibao',19.406,-70.605],['Aeropuerto Internacional Gregorio Luperón',19.758,-70.570],['Aeropuerto Internacional de Las Américas',18.430,-69.669],['Aeropuerto Internacional de Punta Cana',18.567,-68.363],['Aeropuerto Internacional de La Romana',18.451,-68.912],['Aeropuerto Internacional de Samaná El Catey',19.267,-69.742],['Aeropuerto Internacional La Isabela',18.573,-69.986]];
 const kmD=(a,b,c,d)=>{const R=Math.PI/180,x=Math.sin((c-a)*R/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2;return 12742*Math.asin(Math.sqrt(x))};
-const capN=t=>String(t||'').trim().replace(/\s+/g,' ').replace(/^./,c=>c.toLocaleUpperCase('es'));
+const capN=t=>String(t||'').trim().replace(/\s+/g,' ').replace(/ (De|Del|Y) /g,(m,w)=>' '+w.toLowerCase()+' ').replace(/^./,c=>c.toLocaleUpperCase('es'));
 async function cerca(url){
   const la=Math.round(+url.searchParams.get('lat')*1000)/1000,ln=Math.round(+url.searchParams.get('lng')*1000)/1000;
   if(!(la>17.3&&la<20.1&&ln>-72.1&&ln<-68.2))return json({error:'Punto no válido.'},400);
-  const key=new Request(`https://soydueno.com/api/cerca?lat=${la}&lng=${ln}&v=2`),c=caches.default,hit=await c.match(key);if(hit)return hit;
-  const q='[out:json][timeout:25];('+CERCA.map(x=>x[2].replace('{p}',la+','+ln)).join('')+');out center tags 400;';let E=null;const X=[];
-  for(const s of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){
-    try{const r=await fetch(s,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'SoyDueno/1.0 (soydueno.com)'},signal:AbortSignal.timeout(20000)});if(r.ok){E=(await r.json()).elements||[];break}X.push(r.status)}catch(e){X.push(String(e?.name||'error'))}
-  }
-  if(!E)return json({error:'No se pudo leer el mapa ahora.',x:X},502);
-  const G=[];for(const [k,t] of CERCA){const L=E.map(e=>({e,y:e.lat??e.center?.lat,x:e.lon??e.center?.lon})).filter(o=>o.y!=null&&o.e.tags?.name&&(k==='uni'?o.e.tags.amenity==='university':k==='col'?o.e.tags.amenity==='school':k==='sup'?o.e.tags.shop==='supermarket':k==='hos'?/^(hospital|clinic)$/.test(o.e.tags.amenity||''):k==='cc'?o.e.tags.shop==='mall':!!o.e.tags.aeroway)).map(o=>({...o,d:kmD(la,ln,o.y,o.x)})).sort((a,b)=>a.d-b.d);const u=[],vi=new Set();for(const o of L){const n=capN(o.e.tags.name);if(vi.has(n))continue;vi.add(n);u.push({n,y:o.y,x:o.x,d:o.d});if(u.length>=3)break}if(u.length)G.push({k,t,u})}
+  const key=new Request(`https://soydueno.com/api/cerca?lat=${la}&lng=${ln}&v=3`),c=caches.default,hit=await c.match(key);if(hit)return hit;
+  const H={'User-Agent':'SoyDueno/1.0 (https://soydueno.com)'};
+  const G=(await Promise.all(CERCA.map(async([k,t,Q,ok])=>{const L=[];for(const [tag,r] of Q){try{const x=await fetch(`https://photon.komoot.io/reverse?lat=${la}&lon=${ln}&radius=${r}&limit=8&osm_tag=${tag}`,{headers:H,signal:AbortSignal.timeout(8000)});if(x.ok)for(const f of (await x.json()).features||[]){const n=capN(f.properties?.name),[x2,y2]=f.geometry?.coordinates||[];if(n&&y2!=null&&ok(n))L.push({n,y:y2,x:x2,d:kmD(la,ln,y2,x2)})}}catch{}if(L.length>=3)break}
+    const u=[],vi=new Set();for(const o of L.sort((a,b)=>a.d-b.d)){if(vi.has(o.n))continue;vi.add(o.n);u.push(o);if(u.length>=3)break}return u.length?{k,t,u}:null}))).filter(Boolean);
+  const a=AER.map(([n,y,x])=>({n,y,x,d:kmD(la,ln,y,x)})).sort((p,q)=>p.d-q.d)[0];G.push({k:'aer',t:'Aeropuerto',u:[a]});
   const P=G.flatMap(g=>g.u);let D=null;
-  if(P.length){try{const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${ln},${la};${P.map(o=>o.x.toFixed(5)+','+o.y.toFixed(5)).join(';')}?sources=0&annotations=duration,distance`,{headers:{'User-Agent':'SoyDueno/1.0 (soydueno.com)'},signal:AbortSignal.timeout(12000)});if(r.ok){const j=await r.json();if(j.code==='Ok')D={t:j.durations[0].slice(1),m:j.distances[0].slice(1)}}}catch{}}
-  let i=0;const L=G.map(g=>{const c=g.u.map(o=>({...o,s:D?.t[i]??null,m:D?.m[i++]??null}));const b=D?c.filter(o=>o.s!=null).sort((a,b)=>a.s-b.s)[0]:c[0];if(!b)return null;return{k:g.k,t:g.t,n:b.n,min:b.s!=null?Math.max(1,Math.round(b.s/60)):null,km:Math.round((b.m!=null?b.m/1000:b.d)*10)/10,ruta:b.s!=null}}).filter(Boolean);
-  const res=json({L,lat:la,lng:ln},200,`public, max-age=${D?2592000:3600}`);if(L.length)await c.put(key,res.clone());return res;
+  try{const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${ln},${la};${P.map(o=>o.x.toFixed(5)+','+o.y.toFixed(5)).join(';')}?sources=0&annotations=duration,distance`,{headers:H,signal:AbortSignal.timeout(12000)});if(r.ok){const j=await r.json();if(j.code==='Ok')D={t:j.durations[0].slice(1),m:j.distances[0].slice(1)}}}catch{}
+  let i=0;const L=G.map(g=>{const c=g.u.map(o=>{const s=D?.t[i]??null,m=D?.m[i]??null;i++;return{...o,s,m}});const b=D?c.filter(o=>o.s!=null).sort((p,q)=>p.s-q.s)[0]:c[0];if(!b)return null;return{k:g.k,t:g.t,n:b.n,min:b.s!=null?Math.max(1,Math.round(b.s/60)):null,km:Math.round((b.m!=null?b.m/1000:b.d)*10)/10}}).filter(Boolean);
+  const res=json({L,lat:la,lng:ln},200,`public, max-age=${D&&G.length>3?2592000:3600}`);await c.put(key,res.clone());return res;
 }
 // Señal anónima de interés. No guarda nombre, teléfono ni dirección IP.
 async function interes(req){
