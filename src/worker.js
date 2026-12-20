@@ -68,7 +68,7 @@ async function og(req,url,ctx){const id=(url.pathname.match(/^\/og\/([a-z0-9-]{3
   const f=await fetch(BASE.replace('/rest/v1','')+'/functions/v1/tarjeta?id='+id,{headers:{apikey:CLAVE,Authorization:'Bearer '+CLAVE},signal:AbortSignal.timeout(15000)}).catch(()=>null);
   if(!f||!f.ok){const p=await catalogo('id,foto').then(L=>L.find(x=>x.id===id)).catch(()=>null);return Response.redirect(new URL(p?.foto||'/portada.png',url.origin).href,302)}
   r=new Response(f.body,{headers:{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=604800, immutable'}});ctx?.waitUntil?.(c.put(k,r.clone()));return r}
-const verOg=p=>{let h=0;for(const c of [p.price,p.foto,p.title,p.m2,p.beds,p.baths,p.status,p.neg,p.sector,(p.unidades||[]).length].join('|'))h=(h*31+c.charCodeAt(0))>>>0;return h.toString(36)};
+const verOg=p=>{let h=7;for(const c of [p.price,p.foto,p.title,p.m2,p.beds,p.baths,p.status,p.neg,p.sector,(p.unidades||[]).length].join('|'))h=(h*31+c.charCodeAt(0))>>>0;return h.toString(36)};
 async function mapa(url){
   let L=[];try{L=await catalogo('id,prov,sector,at,foto,exc,cats,title,type,zone,videos')}catch{}const o=url.origin,pk=p=>Object.keys(PROV).find(x=>PROV[x]===p),hoy=new Date().toISOString().slice(0,10),fe=a=>a?String(a).slice(0,10):hoy;
   const U=[{u:'/',f:hoy}],ps=[...new Set(L.map(x=>x.prov))].filter(pk);
