@@ -5,7 +5,7 @@ console.log('R filtros',JSON.stringify(await g.$$eval('.fi select',a=>a.map(s=>s
 const r=await g.request.get('https://soydueno.com/vendor/jspdf.min.js');console.log('R jspdf',r.status());
 const h=await (await g.request.get('https://soydueno.com/panel/')).text();console.log('R panel opiniones',h.includes('Opiniones de clientes'));
 await g.goto('https://soydueno.com/propiedad/terreno-la-ensenada');await g.waitForTimeout(2500);
-await g.evaluate(()=>document.querySelector('[data-a=share],[data-a=compartir]')?.click());await g.waitForTimeout(600);
+await g.evaluate(()=>document.querySelector('[data-a=comp]')?.click());await g.waitForTimeout(600);
 const d=g.waitForEvent('download',{timeout:15000}).catch(()=>null);await g.evaluate(()=>{navigator.share=undefined;navigator.canShare=undefined;document.querySelector('[data-a=pdf]')?.click()});const f=await d;
 console.log('R pdf',f?f.suggestedFilename():'sin descarga');if(f)await f.saveAs('/tmp/cap/cap/ficha.pdf');
 await b.close();
