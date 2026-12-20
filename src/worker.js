@@ -70,15 +70,15 @@ const capN=t=>String(t||'').trim().replace(/\s+/g,' ').replace(/ (De|Del|Y) /g,(
 async function cerca(url){
   const la=Math.round(+url.searchParams.get('lat')*1000)/1000,ln=Math.round(+url.searchParams.get('lng')*1000)/1000;
   if(!(la>17.3&&la<20.1&&ln>-72.1&&ln<-68.2))return json({error:'Punto no válido.'},400);
-  const key=new Request(`https://soydueno.com/api/cerca?lat=${la}&lng=${ln}&v=4`),c=caches.default,hit=await c.match(key);if(hit)return hit;
+  const key=new Request(`https://soydueno.com/api/cerca?lat=${la}&lng=${ln}&v=5`),c=caches.default,hit=await c.match(key);if(hit)return hit;
   const H={'User-Agent':'SoyDueno/1.0 (https://soydueno.com)'},X=[];
-  const G=[];for(const [k,t,Q,ok] of CERCA){const g=await (async()=>{const L=[];for(const [tag,r] of Q){try{const x=await fetch(`https://photon.komoot.io/reverse?lat=${la}&lon=${ln}&radius=${r}&limit=8&osm_tag=${tag}`,{headers:H,signal:AbortSignal.timeout(8000)});if(!x.ok)X.push(tag+':'+x.status);else for(const f of (await x.json()).features||[]){const n=capN(f.properties?.name),[x2,y2]=f.geometry?.coordinates||[];if(n&&y2!=null&&ok(n))L.push({n,y:y2,x:x2,d:kmD(la,ln,y2,x2)})}}catch(e){X.push(tag+':'+(e?.name||'error'))}if(L.length>=3)break}
+  const G=[];for(const [k,t,Q,ok] of CERCA){const g=await (async()=>{const L=[];for(const [tag,r] of Q){try{let x;for(let n=0;n<4;n++){if(n)await new Promise(z=>setTimeout(z,350*n));x=await fetch(`https://photon.komoot.io/reverse?lat=${la}&lon=${ln}&radius=${r}&limit=8&osm_tag=${tag}`,{headers:H,signal:AbortSignal.timeout(8000)});if(x.ok||x.status<500)break}if(!x.ok)X.push(tag+':'+x.status);else for(const f of (await x.json()).features||[]){const n=capN(f.properties?.name),[x2,y2]=f.geometry?.coordinates||[];if(n&&y2!=null&&ok(n))L.push({n,y:y2,x:x2,d:kmD(la,ln,y2,x2)})}}catch(e){X.push(tag+':'+(e?.name||'error'))}if(L.length>=3)break}
     const u=[],vi=new Set();for(const o of L.sort((a,b)=>a.d-b.d)){if(vi.has(o.n))continue;vi.add(o.n);u.push(o);if(u.length>=3)break}return u.length?{k,t,u}:null})();if(g)G.push(g)}
   const a=AER.map(([n,y,x])=>({n,y,x,d:kmD(la,ln,y,x)})).sort((p,q)=>p.d-q.d)[0];G.push({k:'aer',t:'Aeropuerto',u:[a]});
   const P=G.flatMap(g=>g.u);let D=null;
   try{const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${ln},${la};${P.map(o=>o.x.toFixed(5)+','+o.y.toFixed(5)).join(';')}?sources=0&annotations=duration,distance`,{headers:H,signal:AbortSignal.timeout(12000)});if(r.ok){const j=await r.json();if(j.code==='Ok')D={t:j.durations[0].slice(1),m:j.distances[0].slice(1)}}}catch{}
   let i=0;const L=G.map(g=>{const c=g.u.map(o=>{const s=D?.t[i]??null,m=D?.m[i]??null;i++;return{...o,s,m}});const b=D?c.filter(o=>o.s!=null).sort((p,q)=>p.s-q.s)[0]:c[0];if(!b)return null;return{k:g.k,t:g.t,n:b.n,min:b.s!=null?Math.max(1,Math.round(b.s/60)):null,km:Math.round((b.m!=null?b.m/1000:b.d)*10)/10}}).filter(Boolean);
-  const res=json({L,lat:la,lng:ln,...(X.length?{x:X}:{})},200,`public, max-age=${D&&G.length>3?2592000:3600}`);await c.put(key,res.clone());return res;
+  const comp=D&&!X.length,res=json({L,lat:la,lng:ln,...(X.length?{x:X}:{})},200,`public, max-age=${comp?2592000:600}`);if(comp)await c.put(key,res.clone());return res;
 }
 // Señal anónima de interés. No guarda nombre, teléfono ni dirección IP.
 async function interes(req){
