@@ -1,8 +1,10 @@
 import {webkit,devices} from 'playwright';
 const b=await webkit.launch(),c=await b.newContext(devices['iPhone 13']),q=await c.newPage(),E=[];q.on('pageerror',e=>E.push(String(e)));
-await q.goto('https://soydueno.com/propiedad/terreno-la-ensenada');await q.waitForTimeout(4500);
-console.log('R contador',await q.locator('#nu').innerText(),'| videos',await q.locator('#ti video').count());
-const v=q.locator('#ti video').first();await v.scrollIntoViewIfNeeded();
-const ok=await q.evaluate(async()=>{const v=document.querySelector('#ti video');v.muted=true;try{await v.play();await new Promise(r=>setTimeout(r,1500));return 'reproduce '+v.currentTime.toFixed(1)+'s de '+v.duration.toFixed(1)}catch(e){return 'error '+e}});console.log('R video',ok);
-for(const u of ['v1.mp4','v2.mp4','v1-p.jpg','2.jpg']){const r=await fetch('https://soydueno.com/img/la-ensenada/'+u,{method:'HEAD'});console.log('R',u,r.status,r.headers.get('content-type'),r.headers.get('content-length'))}
-await q.locator('.ga').screenshot({path:'cap/ev.png'});console.log('R errores',JSON.stringify(E));await b.close();
+await q.goto('https://soydueno.com/');await q.waitForTimeout(3500);await q.evaluate(()=>document.querySelectorAll('.ap').forEach(x=>x.classList.add('vi')));
+const k=q.locator('.pc:has(.go[data-id="terreno-la-ensenada"])').first();await k.scrollIntoViewIfNeeded();await q.waitForTimeout(1300);console.log('R tarjeta',(await k.innerText()).replace(/\n/g,' | '));await k.screenshot({path:'cap/s1.png'});
+const m=q.locator('.pc:has(.go[data-id="vera-condos"])').first();console.log('R apto',(await m.locator('.cuo').innerText()).replace(/\n/g,' | '));
+await q.goto('https://soydueno.com/propiedad/terreno-la-ensenada');await q.waitForTimeout(4000);
+console.log('R fcu',await q.locator('#fcu').count(),'| cal oculto',await q.locator('#cal').isHidden(),'| boton',await q.locator('[data-a=finA]').count());
+await q.locator('[data-a=finA]').scrollIntoViewIfNeeded();await q.waitForTimeout(500);await q.screenshot({path:'cap/s2.png'});
+await q.locator('[data-a=finA]').click();await q.waitForTimeout(1500);console.log('R cal visible',await q.locator('#cal').isVisible(),'| cuota',await q.locator('#cC').innerText());
+console.log('R errores',JSON.stringify(E));await b.close();
