@@ -98,6 +98,56 @@ async function geo(url){const q=(url.searchParams.get('q')||'').slice(0,120);if(
  try{const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q,format:'json',limit:'1',countrycodes:'do'}),{headers:H,signal:AbortSignal.timeout(12000),cf:{cacheTtl:2592000}});const j=r.ok?await r.json():[];if(j[0])return json({lat:r3(j[0].lat),lng:r3(j[0].lon),fuente:'nominatim'},200,'public, max-age=86400')}catch{}
  try{const r=await fetch('https://photon.komoot.io/api/?'+new URLSearchParams({q,limit:'5'}),{headers:H,signal:AbortSignal.timeout(12000),cf:{cacheTtl:2592000}});const j=r.ok?await r.json():{};const f=(j.features||[]).find(x=>x.properties?.countrycode==='DO');if(f)return json({lat:r3(f.geometry.coordinates[1]),lng:r3(f.geometry.coordinates[0]),fuente:'photon'},200,'public, max-age=86400')}catch{}
  return json({error:'No encontrado.'},404)}
+// Asistente automático de Soy Dueño: contesta solo con los datos reales del sitio (propiedades, cuotas estimadas y tasas).
+// Nunca inventa precios ni promete préstamos; cuando el cliente quiere visitar o comprar, la página le pide nombre y WhatsApp.
+const AIM='@cf/meta/llama-3.3-70b-instruct-fp8-fast',cuo=(K,t,n)=>{const r=t/1200;return r?K*r/(1-Math.pow(1+r,-n)):K/n},us=v=>'US$'+Math.round(v).toLocaleString('en-US');
+async function asisDatos(){
+  const [C,B,Co,Fx]=await Promise.all([catalogo().catch(()=>[]),sb('/tasas_bancos?select=entidad,moneda,tasa,deuda&moneda=in.(USD,DOP)&order=tasa.asc').then(r=>r.ok?r.json():[]).catch(()=>[]),sb('/tasas_cooperativas?select=nombre,tasa_min,tasa_max,plazo_meses,aprox&order=tasa_min.asc').then(r=>r.ok?r.json():[]).catch(()=>[]),fetch(TASA,{signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():{}).catch(()=>({}))]);
+  const w=m=>{const L=B.filter(x=>x.moneda===m),S=L.reduce((s,x)=>s+ +x.deuda,0);return S?Math.round(L.reduce((s,x)=>s+x.tasa*x.deuda,0)/S*100)/100:null},tU=w('USD')||8.78,tD=w('DOP')||11.71,top=m=>B.filter(x=>x.moneda===m).slice(0,3).map(x=>`${x.entidad} ${(+x.tasa).toFixed(2)} %`).join('; ');
+  const P=C.filter(p=>p.status!=='Vendida').map(p=>{const v=+p.price,c=v?cuo(v*.8,tU,240):0,ben=(p.ben||[])[0];return`- id ${p.id} | ${p.title} | ${p.type} en ${p.sector||p.zone}, ${p.city||p.prov} | ${v?'precio '+us(v):'precio a consultar'}${+p.beds?' | '+p.beds+' hab.':''}${+p.baths?' | '+(+p.baths)+' baños':''}${+p.m2?' | '+(+p.m2)+' m²':''}${+p.park?' | '+p.park+' parqueo(s)':''}${p.estado==='Lista'?' | lista para entrega':p.estado?' | '+p.estado:''}${c?' | cuota estimada '+us(c)+' al mes (20 % de inicial '+us(v*.2)+', 20 años, '+tU+' %)':''}${ben?' | beneficio: '+ben.t:''}`});
+  return{P:P.join('\n'),tU,tD,top:`Dólares: ${top('USD')}. Pesos: ${top('DOP')}.`,coop:Co.map(x=>`${x.nombre} ${+x.tasa_max>+x.tasa_min?x.tasa_min+'–'+x.tasa_max:x.tasa_min} %${x.aprox?' (aproximada)':''}${x.plazo_meses?', plazo máximo '+x.plazo_meses/12+' años':''}`).join('; '),fx:+Fx.sell||0,ids:new Set(C.map(p=>p.id))};
+}
+async function asistente(req,env){
+  if(req.method!=='POST')return json({error:'Método no permitido.'},405);
+  const or=req.headers.get('Origin');if(or&&or!==new URL(req.url).origin)return json({error:'Origen no permitido.'},403);
+  if(!env.AI)return json({error:'El asistente no está disponible ahora.'},503);
+  const t=await req.text();if(t.length>9000)return json({error:'Mensaje demasiado largo.'},413);
+  let d;try{d=JSON.parse(t)}catch{return json({error:'Solicitud no válida.'},400)}
+  const M=(Array.isArray(d.m)?d.m:[]).slice(-12).map(x=>({role:x.r==='a'?'assistant':'user',content:String(x.t||'').slice(0,700)})).filter(x=>x.content.trim());
+  if(!M.length||M[M.length-1].role!=='user')return json({error:'Escriba su pregunta.'},400);
+  // Límite sencillo por dirección: 40 mensajes por hora.
+  const ip=req.headers.get('CF-Connecting-IP')||'x',ck=new Request('https://soydueno.com/__asis/'+encodeURIComponent(ip)+'/'+new Date().toISOString().slice(0,13)),ca=caches.default,hit=await ca.match(ck),n=hit?+(await hit.text()):0;
+  if(n>=40)return json({t:'Ha hecho muchas preguntas seguidas. Para seguir, escríbanos por WhatsApp y un asesor le atiende.',contacto:true,props:[]});
+  await ca.put(ck,new Response(String(n+1),{headers:{'Cache-Control':'max-age=3600'}}));
+  const D=await asisDatos(),pid=/^[a-z0-9-]{3,90}$/.test(d.p||'')?d.p:'';
+  const S=`Usted es el asistente automático de Soy Dueño, un agente inmobiliario en la República Dominicana que vende propiedades y acompaña al comprador con el ejecutivo de préstamo y el abogado.
+Reglas:
+1. Responda siempre en español formal, tratando de «usted», en máximo 4 oraciones cortas o una lista corta. Sin emojis.
+2. Use SOLO los datos de abajo. No invente precios, tasas, disponibilidad, amenidades ni ubicaciones. Si algo no está en los datos, diga que un asesor lo confirma.
+3. La ubicación se da solo por sector y ciudad, nunca una dirección exacta.
+4. Las cuotas son estimadas. Nunca prometa ni asegure la aprobación de un préstamo. No diga «preaprobación».
+5. Si el cliente da otra inicial, otro plazo u otra tasa, calcule con cuota = préstamo × r ÷ (1 − (1 + r)^−meses), r = tasa ÷ 1200, y diga que es estimada.
+6. Si el cliente quiere visitar, comprar, separar, hablar con una persona, o pide algo que usted no puede responder, invítelo a dejar su nombre y su WhatsApp y escriba al final la marca [[CONTACTO]].
+7. Cada vez que recomiende o mencione propiedades del catálogo, escriba al final una marca [[P:id]] por cada una (máximo 3), con el id exacto del catálogo.
+8. Si preguntan si es una persona, diga que es un asistente automático y que un asesor puede atenderle por WhatsApp.
+9. Solo hable de bienes raíces, de las propiedades y del financiamiento de vivienda. Para otros temas, diga con amabilidad que solo puede ayudar con eso.
+10. Diga «agente inmobiliario», nunca «casa de cambio».
+
+Catálogo (${new Date().toISOString().slice(0,10)}):
+${D.P||'Sin propiedades publicadas.'}
+
+Tasas hipotecarias (Superintendencia de Bancos, promedio ponderado): préstamos en dólares ${D.tU} %, en pesos ${D.tD} %. Las más bajas: ${D.top}
+Cooperativas (tasas que publican o aproximadas): ${D.coop||'sin datos'}.
+${D.fx?`Tasa del dólar de referencia (Panora Exchange): RD$${D.fx.toFixed(2)}.`:''}
+${pid?`El cliente está viendo la propiedad con id ${pid}.`:''}`;
+  try{
+    const r=await env.AI.run(AIM,{messages:[{role:'system',content:S},...M],max_tokens:450,temperature:.2});
+    let x=String(r?.response||'').trim();if(!x)throw 0;
+    const props=[...new Set([...x.matchAll(/\[\[P:([a-z0-9-]+)\]\]/g)].map(m=>m[1]).filter(i=>D.ids.has(i)))].slice(0,3),contacto=/\[\[CONTACTO\]\]/.test(x);
+    x=x.replace(/\[\[(P:[a-z0-9-]+|CONTACTO)\]\]/g,'').replace(/\n{3,}/g,'\n\n').trim();
+    return json({t:x,contacto,props});
+  }catch{return json({error:'El asistente no pudo responder ahora. Intente de nuevo o escríbanos por WhatsApp.'},502)}
+}
 export default{async fetch(req,env){
   const url=new URL(req.url),p=url.pathname;
   if(p==='/datos.js')return datos(req,env);
@@ -109,6 +159,7 @@ export default{async fetch(req,env){
   if(p==='/api/evento')return evento(req);
   if(p==='/api/coop')return coop(url);
   if(p==='/api/geo')return geo(url);
+  if(p==='/api/asistente')return asistente(req,env);
   if(p==='/api/tasa')return tasa(req);
   if(p==='/api/mapa')return enlaceMapa(url);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');
