@@ -73,7 +73,7 @@ const db={collection:k=>({onSnapshot(cb,err){let ok=false,t,vistos=null;
   async set(b){
    if(k==='clients'){const{asesor,propio,...doc}=b;if(!SD.dueno())setTimeout(()=>VI.com?.(),600);await uno(sb.from('clientes').upsert({id,asesor:SD.dueno()?asesor||null:SD.yo.id,telefono:ph(b.phone),doc,...(SD.dueno()?{propio:!!propio}:{}),actualizado:new Date().toISOString()}))}
    if(k==='visits')await uno(sb.from('visitas').upsert({id,cliente_id:b.client,doc:b,actualizado:new Date().toISOString()}));
-   if(k==='properties'){const{_u,...doc}=b;await uno(sb.rpc('guardar_propiedad',{p_id:id,p:{...doc,fotos:doc.pics||[],unidades:_u||[],plan:doc.ini&&doc.mon?{reserva:doc.reserva||0,firma:doc.firma||0,obra:doc.ini-(doc.firma||0),meses:doc.mon}:null},interno:doc}))}
+   if(k==='properties'){const{_u,...doc}=b;await uno(sb.rpc('guardar_propiedad',{p_id:id,p:{...doc,fotos:doc.pics||[],unidades:_u||[],plan:+doc.ini>0?{reserva:+doc.reserva||0,firma:+doc.firma||0,obra:doc.ini-(+doc.firma||0),meses:+doc.mon||0}:null},interno:doc}))}
    if(k==='settings'){const{agent,...doc}=b;await uno(sb.rpc('guardar_ajustes',{p:{...doc,wa:ph(doc.wa)===''?'':doc.wa,tasaT:doc.tasaT}}));if(agent&&agent!==SD.yo.nombre){await uno(sb.from('equipo').update({nombre:agent}).eq('id',SD.yo.id));SD.yo.nombre=agent;await SD.traeEquipo()}}
    if(k==='capt')await uno(sb.from('captacion').upsert({id,telefono:ph(b.phone),enlace:b.link||'',doc:b,actualizado:new Date().toISOString()}));
    if(k==='solic')await uno(sb.from('solicitudes').update({atendida:true}).eq('id',id))},
