@@ -1,3 +1,1 @@
-let u='https://maps.app.goo.gl/o7w3vzKb8vdsEF4L7?g_st=iw';
-for(let i=0;i<5;i++){const r=await fetch(u,{redirect:'manual',headers:{'user-agent':'Mozilla/5.0'}});const l=r.headers.get('location');console.log('R',r.status,(l||'').slice(0,280));if(!l)break;u=new URL(l,u).href}
-const r=await fetch('https://soydueno.com/api/mapa?u='+encodeURIComponent('https://maps.app.goo.gl/o7w3vzKb8vdsEF4L7'));console.log('R api',r.status,(await r.text()).slice(0,280));
+for(const z of [18,16,14]){const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=19.4834239&lon=-70.6740282&zoom=${z}&accept-language=es`,{headers:{'user-agent':'soydueno.com contacto'}});const j=await r.json();console.log('R',z,j.display_name,JSON.stringify(j.address));await new Promise(r=>setTimeout(r,1200))}
