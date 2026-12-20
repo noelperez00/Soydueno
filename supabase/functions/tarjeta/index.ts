@@ -1,5 +1,5 @@
 // Tarjeta premium para compartir una propiedad (1200 × 630), en JPEG.
-import { Image } from 'npm:imagescript@1.3.0';
+import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
 
 const W = 1200, H = 630;
 const NAVY = [12, 47, 72], BLUE = [20, 95, 156], SKY = [156, 195, 227];
