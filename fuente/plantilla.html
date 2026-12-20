@@ -365,6 +365,58 @@ button.sli{display:inline-flex;align-items:center;gap:6px;border:1px solid var(-
 .pqL small{display:block;margin-top:1px;font-size:13px;line-height:1.4;color:var(--mut)}
 .rac .rab{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
 @media(min-width:760px){.pqL{grid-template-columns:repeat(3,1fr)}.pqL li{padding:16px}.pqL li+li{border-top:0;border-left:1px solid var(--line)}}
+/* Compartir: hoja con tarjeta de marca, acciones alineadas, enlace y barra de selección. */
+#dg.dsh .dh h3{display:flex;align-items:center;gap:8px}#dg.dsh .dh h3 .i{width:18px;height:18px}
+#dg.dsh .sc{padding:14px}
+.csh{display:grid;gap:14px}
+.csc{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 24px #0c2f481a;animation:csE .45s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes csE{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.csf{position:relative;margin:0;aspect-ratio:16/10;background:var(--navy);overflow:hidden}
+.csf img{width:100%;height:100%;object-fit:cover;display:block;animation:csZ 7s ease-out both}
+@keyframes csZ{from{transform:scale(1.08)}}
+.csf:after{content:'';position:absolute;inset:0;background:linear-gradient(#071f3370,#071f3300 38%)}
+.csm{position:absolute;left:12px;top:10px;z-index:1;display:inline-flex;align-items:center;gap:6px;color:#fff;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+.csg{width:16px;height:16px;fill:currentColor}
+.csn{position:absolute;right:10px;bottom:10px;z-index:1;padding:3px 9px;border-radius:999px;background:#fffffff0;color:var(--navy);font-size:12px;font-weight:600}
+.csi{display:grid;gap:4px;padding:12px 14px 14px}
+.cst{font-size:16px;line-height:1.3;color:var(--navy)}
+.csl{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mut)}.csl .i{width:14px;height:14px}
+.csp{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:4px}
+.csp b{font-size:20px;color:var(--navy)}.csp span{font-size:13px;font-weight:600;color:var(--act)}
+.csd{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.csd span{padding:3px 9px;border-radius:999px;background:var(--soft);font-size:12px;font-weight:600;color:var(--navy)}
+.csk{position:relative;height:128px;background:var(--navy);display:flex;align-items:center;justify-content:center}
+.csk>span:not(.csm){position:absolute;top:30px;left:50%;width:120px;height:84px;margin-left:-60px;border-radius:8px;overflow:hidden;border:2px solid #fff;background:#1d4766;box-shadow:0 6px 16px #0006;transform:translateX(calc((var(--k) - (var(--n) - 1)/2)*78px)) rotate(calc((var(--k) - (var(--n) - 1)/2)*5deg));animation:csS .5s calc(var(--k)*70ms) cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes csS{from{opacity:0;transform:translateY(16px) scale(.9)}}
+.csk img{width:100%;height:100%;object-fit:cover;display:block}
+.csq{list-style:none;margin:6px 0 0;padding:0;display:grid}
+.csq li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+.csq li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}.csq li b{color:var(--navy);flex:none}
+.cso{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cso.c3{grid-template-columns:repeat(3,1fr)}
+.cso_{display:grid;justify-items:center;gap:6px;padding:0;border:0;background:none;font:inherit;color:var(--navy);text-decoration:none;cursor:pointer;animation:csE .4s both}
+.cso_:nth-child(2){animation-delay:.04s}.cso_:nth-child(3){animation-delay:.08s}.cso_:nth-child(4){animation-delay:.12s}
+.cso_>span{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--soft);border:1px solid var(--line);transition:transform .15s,background .2s,border-color .2s,color .2s}
+.cso_>span .i{width:20px;height:20px}
+.cso_.w>span{background:#128c4a;border-color:#128c4a;color:#fff}
+.cso_ em{font-style:normal;font-size:12px;font-weight:600;line-height:1}
+.cso_:active>span{transform:scale(.92)}
+.cso_.ok>span{background:#e8f3ec;border-color:#157347;color:#157347}.cso_.ok>span .i{animation:cpK .35s cubic-bezier(.2,1.4,.4,1)}
+.cso_.ld>span{position:relative;color:transparent}.cso_.ld>span:after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;border:2px solid #c6d0da;border-top-color:var(--act);animation:csR .7s linear infinite}
+@keyframes csR{to{transform:rotate(1turn)}}
+.csu{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 6px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font:inherit;cursor:pointer;text-align:left}
+.csu span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--mut)}
+.csu b{flex:none;padding:6px 12px;border-radius:7px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--navy);transition:background .2s,color .2s}
+.csu.ok b{background:#157347;border-color:#157347;color:#fff}
+#avi{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:200;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--navy);color:#fff;font-size:14px;font-weight:600;box-shadow:0 8px 24px #0c2f4840;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.2)}
+#avi.on{opacity:1;transform:translate(-50%,0)}#avi .i{width:18px;height:18px;color:#7fd6a0}
+#sbar{gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}.sbn{flex:1;display:grid;line-height:1.2}.sbn b{font-size:17px;color:var(--navy)}.sbn small{font-size:12px;color:var(--mut)}
+#sbar.out{animation:sbO .22s ease-in both}@keyframes sbO{to{transform:translateY(100%);opacity:0}}
+.sbt{display:flex;flex:none}.sbt span{width:34px;height:34px;border-radius:8px;overflow:hidden;border:2px solid #fff;background:var(--soft);box-shadow:0 1px 3px #0c2f4833;margin-left:-14px;animation:csS .3s cubic-bezier(.2,.9,.3,1.2) both}.sbt span:first-child{margin-left:0}
+.sbt img{width:100%;height:100%;object-fit:cover;display:block}.sbt .sb0{display:grid;place-items:center;color:var(--act);box-shadow:none;border-color:var(--line)}.sbt .sb0 .i{width:18px;height:18px}
+.sbx{flex:none;width:36px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);cursor:pointer}.sbx .i{width:18px;height:18px}
+#sbar .sbc{height:40px;min-height:0;padding:0 14px;font-size:14px}#sbar .sbc .i{width:18px;height:18px}#sbar .sbc:disabled{opacity:1;background:#9aa5b1;border-color:#9aa5b1}
+@media(max-width:600px){#dg.dsh{margin:auto 0 0;width:100vw;max-width:100vw;max-height:92dvh;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom)}#dg.dsh[open]{animation:csU .38s cubic-bezier(.2,.9,.25,1)}#dg.dsh .dh{border-radius:16px 16px 0 0}}
+@keyframes csU{from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){.csc,.cso_,.csf img,.csk>span,.sbt span,#dg.dsh[open]{animation:none}}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="inicio">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
@@ -595,7 +647,7 @@ const irP=id=>{if(!P)yL=scrollY;history.pushState({},'','/propiedad/'+id);ruta()
 const vacia=()=>{$('#v').innerHTML=`<div class="va"><h1>Estamos preparando las próximas propiedades</h1><p class="mut">Escríbanos y le avisamos cuando haya una para usted.</p><div class="bo">${phone?`<a class="b p" target="_blank" rel="noopener" href="${wa('Hola. Deseo que me avisen de las próximas propiedades de Soy Dueño.')}">${WA}Escribir por WhatsApp</a>`:''}</div></div>`;$('#mb').hidden=true};
 const F=(k,t,x='')=>`<label class="f_" for="${k}">${t}<input id="${k}" name="${k.slice(2)}" ${x}></label>`,S=(k,t,a,v='')=>`<label class="f_" for="${k}">${t}<select id="${k}" name="${k.slice(2)}">${a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select></label>`;
 const ck='<label class="ck al"><input type="checkbox" name="ok"><span>Autorizo que me contacten por WhatsApp, teléfono o correo sobre esta solicitud.</span></label><p class="er al" role="alert" hidden></p>',TEL='type="tel" inputmode="tel" autocomplete="tel" placeholder="Con código de área"',MAI='type="email" inputmode="email" autocomplete="email" autocapitalize="none"';
-const open=(t,h)=>{$('#dt').textContent=t;$('#dc').innerHTML=h;$('#dc').scrollTop=0;if(!$('#dg').open)$('#dg').showModal()};
+const open=(t,h,k)=>{const g=$('#dg');$('#dt').innerHTML=(k?ic(k):'')+esc(t);g.classList.toggle('dsh',k==='share');$('#dc').innerHTML=h;$('#dc').scrollTop=0;if(!g.open)g.showModal()};
 const SS=(k,f)=>{try{let v=sessionStorage.getItem('sd-'+k);if(!v){v=f();sessionStorage.setItem('sd-'+k,v)}return v}catch{return f()}},eq=()=>{try{return JSON.parse(localStorage.getItem('sd-equipo'))}catch{return 0}};
 const SES=SS('ses',()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join(''));
 const ORI=SS('de',()=>{const q=new URLSearchParams(location.search),t=(q.get('de')||q.get('utm_source')||(q.has('igsh')?'instagram':'')||document.referrer).toLowerCase();return[['instagram','Instagram'],['facebook','Facebook'],['tiktok','TikTok'],['youtube','YouTube'],['whatsapp','WhatsApp'],['google','Google']].find(x=>t.includes(x[0]))?.[1]||'Directo'});
@@ -675,11 +727,35 @@ const txP=p=>{const c=cuP(p),b=benV(p)[0],d=[+p.beds&&`${p.beds} hab.`,+p.m2&&`$
 const txS=L=>[`*${ogS(L)[0]}*`,`Véalas todas juntas: ${urlS(L.map(p=>p.id))}`,...L.map((p,k)=>{const c=cuP(p),l=[+val(p)?precio(p):'',c?`Cuota estimada ${enM(c)} al mes`:''].filter(Boolean).join(' · ');return`\n${k+1}. *${p.title}*, ${lugC(p)}${l?'\n'+l:''}\n${urlP(p.id)}`})].join('\n');
 const fmtW=t=>esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/https?:\/\/\S+/g,'<u>$&</u>');
 const shbt=p=>`<button type="button" class="shb" data-a="comp" data-id="${esc(p.id)}" aria-label="Compartir ${esc(p.title)}">${ic('share')}</button>`;
-function comparte(L){L=L.filter(Boolean);if(!L.length)return;const one=L.length===1,p=L[0],t=one?txP(p):txS(L),[ti,de]=one?ogP(p):ogS(L),f=p.foto||p.fotos?.[0]||'',hr=new Date().toLocaleTimeString('es-DO',{hour:'numeric',minute:'2-digit'}),sh=!!navigator.share;
- CMP={t,u:one?urlP(p.id):urlS(L.map(x=>x.id)),ti,id:one?p.id:'',n:L.length};
- open(one?'Compartir propiedad':'Compartir selección',`<div class="cmp"><div class="cpc" aria-hidden="true"><div class="cpb"><span class="cpl">${f?`<img src="${esc(f)}" alt="">`:''}<div><b>${esc(ti)}</b><small>${esc(de)}</small><span>soydueno.com</span></div></span><p class="cpm${t.length>240?' lg':''}">${fmtW(t)}</p><div class="cpt"><span class="num">${esc(hr)}</span>${ic('check-check')}</div></div></div><div class="cpo"><a class="cpw" href="https://api.whatsapp.com/send?text=${encodeURIComponent(t)}" target="_blank" rel="noopener" aria-label="Enviar por WhatsApp" title="WhatsApp">${WA}</a><button type="button" data-a="cpC" aria-label="Copiar enlace" title="Copiar enlace">${ic('link')}</button>${sh?`<button type="button" data-a="cpN" aria-label="Más opciones" title="Más opciones">${ic('share')}</button>`:''}</div></div>`)}
-document.addEventListener('click',e=>{if(e.target.closest('a.cpw[href*="api.whatsapp.com"]')&&CMP)ev('propiedad_compartida',{medio:'whatsapp',cantidad:CMP.n},CMP.id)});
-const barra=()=>{let e=$('#sbar');if(!SEL){e?.remove();return}if(!e){e=document.createElement('div');e.id='sbar';document.body.append(e)}const n=SEL.length;e.innerHTML=`<b class="num">${n?`${n} ${pl(n,'seleccionada','seleccionadas')}`:'Toque las propiedades'}</b><button type="button" class="b" data-a="selX">Cancelar</button><button type="button" class="cpw" data-a="selC" aria-disabled="${!n}" aria-label="Compartir por WhatsApp" title="WhatsApp">${WA}</button>`};
+// Compartir con experiencia de marca: tarjeta de vista previa, cuatro acciones alineadas, enlace para copiar e imagen lista para estados.
+const IMG='<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>',MK='M4 100V37.6L23.2 25.7V100ZM29.63 100V21.71L48.83 9.8V100ZM55.17 100V9.8L74.37 21.71V100ZM80.8 100V25.7L100 37.6V100Z',MARK=`<svg class="csg" viewBox="0 0 104 104" aria-hidden="true"><path d="${MK}"/></svg>`;
+const aviso=t=>{let e=$('#avi');if(!e){e=document.createElement('div');e.id='avi';e.setAttribute('role','status');document.body.append(e)}e.innerHTML=`${ic('check')}<span>${esc(t)}</span>`;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const fotoP=x=>x.foto||x.fotos?.[0]||'',datC=p=>[+p.beds&&`${p.beds} hab.`,+p.baths&&`${medio(p.baths)} ${pl(p.baths,'baño','baños')}`,+p.m2&&`${+p.m2} m²`].filter(Boolean);
+function comparte(L){L=L.filter(Boolean);if(!L.length)return;const one=L.length===1,p=L[0],t=one?txP(p):txS(L),[ti]=one?ogP(p):ogS(L),u=one?urlP(p.id):urlS(L.map(x=>x.id)),sh=!!navigator.share,c=one?cuP(p):0,d=one?datC(p):[];
+ CMP={t,u,ti,id:one?p.id:'',n:L.length,L,bl:null};CMP.pr=lienzo(CMP).then(b=>{CMP.bl=b;return b}).catch(()=>null);
+ const card=one?`<figure class="csf">${fotoP(p)?`<img src="${esc(fotoP(p))}" alt="">`:''}<span class="csm">${MARK}Soy Dueño</span>${p.unidades?.length>1?`<span class="csn num">${p.unidades.filter(x=>x.s==='D').length} disponibles</span>`:''}</figure><div class="csi"><b class="cst">${esc(p.title)}</b><span class="csl">${ic('map-pin')}${esc(lugC(p))}</span><div class="csp"><b class="num">${esc(precio(p))}</b>${c?`<span class="num">${enM(c)} al mes</span>`:''}</div>${d.length?`<div class="csd num">${d.map(x=>`<span>${x}</span>`).join('')}</div>`:''}</div>`
+ :`<div class="csk" style="--n:${Math.min(L.length,3)}">${L.slice(0,3).map((x,k)=>`<span style="--k:${k}">${fotoP(x)?`<img src="${esc(mini(fotoP(x)))}" alt="">`:''}</span>`).join('')}<span class="csm">${MARK}Soy Dueño</span></div><div class="csi"><b class="cst">${esc(ti)}</b><ol class="csq">${L.slice(0,4).map(x=>`<li><span>${esc(x.title)}</span><b class="num">${esc(precio(x))}</b></li>`).join('')}${L.length>4?`<li><span>Y ${L.length-4} más en el enlace</span></li>`:''}</ol></div>`;
+ open(one?'Compartir propiedad':'Compartir selección',`<div class="csh"><div class="csc">${card}</div><div class="cso${sh?'':' c3'}"><a class="cso_ w" data-cw="1" href="https://api.whatsapp.com/send?text=${encodeURIComponent(t)}" target="_blank" rel="noopener"><span>${WA}</span><em>WhatsApp</em></a><button type="button" class="cso_" data-a="cpC"><span>${ic('link')}</span><em>Copiar</em></button><button type="button" class="cso_" data-a="cpI"><span>${IMG}</span><em>Imagen</em></button>${sh?`<button type="button" class="cso_" data-a="cpN"><span>${ic('share')}</span><em>Más</em></button>`:''}</div><button type="button" class="csu" data-a="cpC" aria-label="Copiar enlace"><span class="num">${esc(u.replace(/^https?:\/\//,''))}</span><b>Copiar</b></button></div>`,'share')}
+// Imagen para estados y redes (1080 × 1350): foto, marca, precio, cuota y enlace.
+const cargaI=s=>new Promise(r=>{if(!s)return r(null);const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=s});
+async function lienzo(C){const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),N='#0c2f48',one=C.n===1,p=C.L[0];
+ try{await Promise.all(['500','600','700','800'].map(w=>document.fonts.load(`${w} 40px Inter`)))}catch{}
+ const fnt=(w,s)=>x.font=`${w} ${s}px Inter, Arial, sans-serif`,cut=(t,m)=>{t=String(t);if(x.measureText(t).width<=m)return t;while(t.length>1&&x.measureText(t+'…').width>m)t=t.slice(0,-1);return t.trimEnd()+'…'},cover=(im,X,Y,w,h)=>{const r=Math.max(w/im.width,h/im.height),iw=im.width*r,ih=im.height*r;x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();x.drawImage(im,X+(w-iw)/2,Y+(h-ih)/2,iw,ih);x.restore()};
+ x.fillStyle=N;x.fillRect(0,0,W,H);const PH=one?820:760;
+ const fs=one?[fotoP(p)]:C.L.slice(0,3).map(fotoP),ims=await Promise.all(fs.map(cargaI));
+ if(one||ims.filter(Boolean).length<2){if(ims[0])cover(ims[0],0,0,W,PH)}else{const v=ims.filter(Boolean),w=v.length===2?[W/2,W/2]:[W*.58,W*.42];cover(v[0],0,0,w[0]-3,PH);if(v.length===2)cover(v[1],w[0]+3,0,w[1]-3,PH);else{cover(v[1],w[0]+3,0,w[1]-3,PH/2-3);cover(v[2],w[0]+3,PH/2+3,w[1]-3,PH/2-3)}}
+ let g=x.createLinearGradient(0,PH-260,0,PH);g.addColorStop(0,'rgba(12,47,72,0)');g.addColorStop(1,N);x.fillStyle=g;x.fillRect(0,PH-260,W,262);
+ g=x.createLinearGradient(0,0,0,200);g.addColorStop(0,'rgba(7,31,51,.55)');g.addColorStop(1,'rgba(7,31,51,0)');x.fillStyle=g;x.fillRect(0,0,W,200);
+ x.fillStyle='#fff';x.save();x.translate(64,58);x.scale(.56,.56);x.fill(new Path2D(MK));x.restore();fnt(700,34);x.letterSpacing='9px';x.fillText('SOY DUEÑO',134,104);x.letterSpacing='0px';
+ let y=PH+40;const L0=64,M=W-128;x.textBaseline='alphabetic';
+ if(one){fnt(800,62);x.fillStyle='#fff';x.fillText(cut(p.title,M),L0,y+40);y+=92;fnt(500,32);x.fillStyle='#c9d8e6';x.fillText(cut(lugC(p),M),L0,y);y+=96;
+  fnt(800,84);x.fillStyle='#fff';const pr=precio(p);x.fillText(pr,L0,y);const c=cuP(p);if(c){fnt(600,34);x.fillStyle='#9cc3e3';x.fillText(cut(`${enM(c)} al mes · ${iniT()} inicial · ${SIM.pl} años`,M),L0,y+62)}y+=c?122:52;
+  const d=datC(p);if(d.length){fnt(600,30);let X=L0;for(const t of d){const w=x.measureText(t).width+44;if(X+w>L0+M)break;x.fillStyle='rgba(255,255,255,.1)';x.beginPath();x.roundRect(X,y-6,w,58,29);x.fill();x.fillStyle='#fff';x.fillText(t,X+22,y+33);X+=w+14}}}
+ else{fnt(800,56);x.fillStyle='#fff';const wd=String(C.ti).split(' '),ln=[''];for(const w of wd){const t=(ln[ln.length-1]+' '+w).trim();if(x.measureText(t).width>M&&ln[ln.length-1])ln.push(w);else ln[ln.length-1]=t}ln.slice(0,2).forEach((t,k)=>x.fillText(cut(t,M),L0,y+36+k*66));y+=44+Math.min(ln.length,2)*66;for(const q of C.L.slice(0,4)){fnt(600,34);const pr=precio(q),pw=(fnt(700,34),x.measureText(pr).width);fnt(600,34);x.fillStyle='#fff';x.fillText(cut(q.title,M-pw-40),L0,y);fnt(700,34);x.fillStyle='#9cc3e3';x.fillText(pr,L0+M-pw,y);x.fillStyle='rgba(255,255,255,.12)';x.fillRect(L0,y+26,M,2);y+=78}}
+ x.fillStyle='#145f9c';x.fillRect(0,H-112,W,112);fnt(700,32);x.fillStyle='#fff';x.fillText('soydueno.com',L0,H-44);if(phone.length>=10){const t='WhatsApp '+phone.slice(-10).replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3');fnt(600,32);x.fillText(t,L0+M-x.measureText(t).width,H-44)}
+ return await new Promise((r,j)=>cv.toBlob(b=>b?r(b):j(),'image/jpeg',.9))}
+document.addEventListener('click',e=>{if(e.target.closest('a[data-cw]')&&CMP)ev('propiedad_compartida',{medio:'whatsapp',cantidad:CMP.n},CMP.id)});
+const barra=()=>{let e=$('#sbar');if(!SEL){if(e){e.classList.add('out');setTimeout(()=>e.remove(),220)}return}if(!e){e=document.createElement('div');e.id='sbar';e.setAttribute('role','region');e.setAttribute('aria-label','Selección para compartir');document.body.append(e)}const n=SEL.length;e.innerHTML=`<div class="sbt" aria-hidden="true">${n?SEL.slice(-3).map(id=>{const f=fotoP(by(id)||{});return`<span>${f?`<img src="${esc(mini(f))}" alt="">`:''}</span>`}).join(''):`<span class="sb0">${ic('list-checks')}</span>`}</div><div class="sbn">${n?`<b class="num">${n}</b><small>${pl(n,'seleccionada','seleccionadas')}</small>`:'<small>Toque las propiedades</small>'}</div><button type="button" class="sbx" data-a="selX" aria-label="Cancelar la selección">${ic('x')}</button><button type="button" class="b p sbc" data-a="selC"${n?'':' disabled'}>${ic('share')}Compartir</button>`};
 const selFin=()=>{SEL=null;document.body.classList.remove('sel');document.querySelectorAll('.pc.on').forEach(x=>x.classList.remove('on'));barra()};
 const selT=id=>{const on=!SEL.includes(id);if(on&&SEL.length>=10)return;SEL=on?[...SEL,id]:SEL.filter(x=>x!==id);document.querySelectorAll(`.go[data-id="${CSS.escape(id)}"]`).forEach(b=>b.closest('.pc')?.classList.toggle('on',on));barra()};
 const vistaS=L=>{P=null;clearInterval(tv);va0();$('#mb').hidden=true;document.body.classList.remove('inicio');const[t]=ogS(L),m=`Buenas. Me compartieron esta selección y me interesan estas propiedades:\n${L.map(p=>'- '+p.title).join('\n')}\n${location.origin+location.pathname}`;
@@ -687,8 +763,9 @@ const vistaS=L=>{P=null;clearInterval(tv);va0();$('#mb').hidden=true;document.bo
 {const ver0=A.ver;Object.assign(A,{
  ver:b=>SEL?selT(b.dataset.id):ver0(b),
  comp:b=>comparte([by(b.dataset.id)||(P?.id===b.dataset.id?P:null)]),
- cpC:b=>{const ok=()=>{b.classList.add('ok');b.innerHTML=ic('check');b.setAttribute('aria-label','Enlace copiado');ev('propiedad_compartida',{medio:'copiar',cantidad:CMP.n},CMP.id);setTimeout(()=>{if(b.isConnected){b.classList.remove('ok');b.innerHTML=ic('link');b.setAttribute('aria-label','Copiar enlace')}},2200)},viejo=()=>{const x=document.createElement('textarea');x.value=CMP.u;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;opacity:0';document.body.append(x);x.select();try{if(document.execCommand('copy'))ok()}catch{}x.remove()};if(navigator.clipboard?.writeText)navigator.clipboard.writeText(CMP.u).then(ok,viejo);else viejo()},
+ cpC:()=>{const ok=()=>{document.querySelectorAll('#dc [data-a="cpC"]').forEach(b=>{b.classList.add('ok');const t=b.querySelector('em,b');if(t)t.textContent='Copiado';const s=b.querySelector('span:not(.num)');if(s)s.innerHTML=ic('check')});aviso('Enlace copiado');ev('propiedad_compartida',{medio:'copiar',cantidad:CMP.n},CMP.id);setTimeout(()=>document.querySelectorAll('#dc [data-a="cpC"].ok').forEach(b=>{b.classList.remove('ok');const t=b.querySelector('em,b');if(t)t.textContent='Copiar';const s=b.querySelector('span:not(.num)');if(s)s.innerHTML=ic('link')}),2400)},viejo=()=>{const x=document.createElement('textarea');x.value=CMP.u;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;opacity:0';document.body.append(x);x.select();try{if(document.execCommand('copy'))ok()}catch{}x.remove()};if(navigator.clipboard?.writeText)navigator.clipboard.writeText(CMP.u).then(ok,viejo);else viejo()},
  cpN:()=>{navigator.share({title:CMP.ti,text:CMP.t}).then(()=>ev('propiedad_compartida',{medio:'otra',cantidad:CMP.n},CMP.id)).catch(()=>{})},
+ cpI:b=>{if(b.classList.contains('ld'))return;const nom=`Soy Dueño ${CMP.id||'seleccion'}.jpg`,da=bl=>{if(!bl){aviso('No se pudo preparar la imagen');return}const fi=new File([bl],nom,{type:'image/jpeg'});ev('propiedad_compartida',{medio:'imagen',cantidad:CMP.n},CMP.id);if(navigator.canShare?.({files:[fi]}))navigator.share({files:[fi],text:CMP.t}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=nom;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);aviso('Imagen descargada')}};if(CMP.bl)return da(CMP.bl);b.classList.add('ld');CMP.pr.then(bl=>{b.classList.remove('ld');da(bl)})},
  selI:()=>{SEL=[];document.body.classList.add('sel');barra()},
  selX:()=>selFin(),
  selC:()=>{if(SEL.length)comparte(SEL.map(by))}})}
