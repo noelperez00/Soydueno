@@ -1,4 +1,4 @@
-import {webkit,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
+import {chromium as webkit,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
 const b=await webkit.launch();const c=await b.newContext({...devices['iPhone 13']});const g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const er=[];g.on('pageerror',e=>er.push(e.message));
 await g.goto('https://soydueno.com/');await g.waitForTimeout(3000);
 await g.locator('[data-a="mapaT"]').first().click().catch(async()=>{await g.locator('[data-a="menu"]').click();await g.waitForTimeout(500);await g.locator('[data-a="mapaT"]:visible').first().click()});
