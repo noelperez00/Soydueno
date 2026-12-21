@@ -355,7 +355,8 @@ def _cuenta_de_pagina():
     L = [x for x in a.get('data', []) if (x.get('instagram_business_account') or {}).get('id')]
     print('Instagram: token de', r.get('name'), '· páginas con Instagram:', [x.get('name') for x in L] or 'ninguna',
           '· páginas vistas:', [x.get('name') for x in a.get('data', [])])
-    L.sort(key=lambda x: 0 if 'soy' in (x.get('name') or '').lower() else 1)
+    # Solo la página de Soy Dueño: nunca publicar en el Instagram de otro negocio.
+    L = [x for x in L if 'soy due' in (x.get('name') or '').lower()]
     return L[0]['instagram_business_account']['id'] if L else None
 
 if TOK and not UID and not TOK.startswith('IG'):
