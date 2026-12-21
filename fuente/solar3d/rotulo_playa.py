@@ -31,7 +31,7 @@ m = int(56 * k)
 d.text((m, H - int(96 * k)), 'Punta Rucia, Puerto Plata', font=f('Inter-SemiBold.otf', int(44 * k)), fill='white', anchor='ls')
 d.text((m, H - int(52 * k)), 'Ilustración de referencia · No es una foto del solar', font=f('Inter-Regular.otf', int(26 * k)), fill=(214, 226, 236), anchor='ls')
 d.text((W - m, H - int(96 * k)), 'US$175 el m²', font=f('Inter-SemiBold.otf', int(40 * k)), fill='white', anchor='rs')
-d.text((W - m, H - int(52 * k)), 'US$994,220.50', font=f('Inter-Regular.otf', int(26 * k)), fill=(214, 226, 236), anchor='rs')
+d.text((W - m, H - int(52 * k)), 'Se vende completo', font=f('Inter-Regular.otf', int(26 * k)), fill=(214, 226, 236), anchor='rs')
 
 # Etiqueta del solar con su línea al centro del terreno
 t1, t2 = '5,681.26 m²', 'Solar con título'
