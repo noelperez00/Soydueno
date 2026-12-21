@@ -1,0 +1,29 @@
+name: Publicar reel
+
+# Publica en @soyduenord un reel ya armado y aprobado (archivo en redes/reels/). Se lanza a mano.
+on:
+  workflow_dispatch:
+    inputs:
+      archivo: { description: 'Archivo (redes/reels/...)', required: true }
+      texto: { description: 'Texto de la publicación (\n para saltos de línea)', required: true }
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Publicar
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          ARCHIVO: ${{ inputs.archivo }}
+          TEXTO: ${{ inputs.texto }}
+        run: python redes/publicar_video.py "$ARCHIVO" "$TEXTO"
