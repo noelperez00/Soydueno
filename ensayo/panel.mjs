@@ -1,7 +1,7 @@
 import {chromium as webkit,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
 const b=await webkit.launch();const c=await b.newContext({...devices['iPhone 13']});const g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const er=[];g.on('pageerror',e=>er.push(e.message));
 await g.goto('https://soydueno.com/');await g.waitForTimeout(3000);
-await g.locator('[data-a="mapaT"]').first().click().catch(async()=>{await g.locator('[data-a="menu"]').click();await g.waitForTimeout(500);await g.locator('[data-a="mapaT"]:visible').first().click()});
+await g.evaluate(()=>document.querySelector('[data-a="mapaT"]').click());
 await g.waitForTimeout(4000);
 const est=()=>g.evaluate(()=>{const k=[...document.querySelectorAll('.mk')];const s=k[0]&&getComputedStyle(k[0]);return {n:k.length,tr:s?.transitionProperty,an:s?.animationName,q:k.filter(x=>x.classList.contains('mkq')).length}});
 console.log('R al abrir',JSON.stringify(await est()));
