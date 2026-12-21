@@ -27,7 +27,7 @@ const REQ=[];await ctx.route(U+'/**',async r=>{const q=r.request();REQ.push(q.me
  if(p.startsWith('/storage/'))return J([]);
  if(p.startsWith('/functions/'))return J({});
  return J({})});
-const g=await ctx.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const errs=[];g.on('pageerror',e=>errs.push(e.message));g.on('console',m=>{if(m.type()==='error'&&!/WebSocket|realtime|Failed to load resource/i.test(m.text()))errs.push('consola: '+m.text().slice(0,160))});
+const g=await ctx.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const errs=[];g.on('pageerror',e=>errs.push(e.message+' @ '+String(e.stack||'').split('\n').slice(1,3).join(' ').replace(/\s+/g,' ').slice(0,200)));g.on('console',m=>{if(m.type()==='error'&&!/WebSocket|realtime|Failed to load resource/i.test(m.text()))errs.push('consola: '+m.text().slice(0,160))});
 await g.addInitScript(()=>{window.__abre=[];window.open=(u)=>{window.__abre.push(String(u));return null}});
 await g.goto(B+'/panel/');await g.waitForSelector('#e-clave');await g.fill('#e-correo','prueba@example.com');await g.fill('#e-clave','clave-de-prueba-123');await g.click('#ent form>.b');
 await g.waitForSelector('#ent',{state:'hidden',timeout:20000}).catch(async()=>{console.log('R MAL no entró',await g.innerText('#ent').catch(()=>'' ));await g.screenshot({path:'cap/entrada.png'});console.log('R pedidos',REQ.slice(-15).join(' | '));console.log('R errs',errs.join(' | '))});await g.waitForTimeout(1500);
@@ -44,10 +44,10 @@ for(const v of VIEWS){await irA(v.x);await g.screenshot({path:`cap/v-${v.x}.png`
  console.log('R vista',v.t,'botones',L.length);
  for(const it of L.slice(0,45)){const k=it.a+'|'+it.x;if(probados.has(k)&&!['prop','client','ase'].includes(it.a))continue;probados.add(k);
   await irA(v.x);const sel=`section:not([hidden]) [data-a="${it.a}"]${it.id?`[data-id="${it.id}"]`:''}${it.x?`[data-x="${it.x}"]`:''}`;
-  const el=g.locator(sel+', #tb [data-a="'+it.a+'"]').first();if(!await el.count())continue;const f0=await firma();
+  const el=g.locator(sel+', #tb [data-a="'+it.a+'"]').first();if(!await el.count())continue;const f0=await firma(),ne=errs.length;
   try{await el.click({timeout:2500})}catch(e){muertos.push(`${v.t} → «${it.t}» (${it.a}): no se puede tocar`);continue}
   await g.waitForTimeout(700);const f1=await firma();
-  if(f0===f1)muertos.push(`${v.t} → «${it.t}» (${it.a})`);
+  if(f0===f1)muertos.push(`${v.t} → «${it.t}» (${it.a})`+(errs.length>ne?' ERROR: '+errs.at(-1).slice(0,230):''));
   else{const o=JSON.parse(f1);if(o.dl){const dt=o.dl.split('|')[0];if(!dialogos[dt]){dialogos[dt]=1;await g.screenshot({path:`cap/d-${Object.keys(dialogos).length}.png`});
     const L2=(await vis('#dlg [data-a]')).filter(x=>!['close','x'].includes(x.a)&&!NO.has(x.a));
     for(const i2 of L2.slice(0,25)){const k2='D|'+i2.a+'|'+i2.x;if(probados.has(k2))continue;probados.add(k2);
