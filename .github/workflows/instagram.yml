@@ -10,10 +10,11 @@ on:
     - cron: '10 20 * * *'   # 4:10 PM   post_tarde
     - cron: '5 23 * * *'    # 7:05 PM   reel_propiedad
     - cron: '0 1 * * *'     # 9:00 PM   historia_noche
+    - cron: '35 12,14,16,18,20,22,0,2 * * *'   # cada 2 horas de 8:35 AM a 10:35 PM: bienvenida a propiedades nuevas
   workflow_dispatch:
     inputs:
       pieza:
-        description: 'historia_propiedad, carrusel_propiedad, historia_dato, post_tarde, reel_propiedad o historia_noche'
+        description: 'historia_propiedad, carrusel_propiedad, historia_dato, post_tarde, reel_propiedad, historia_noche o nueva'
         required: true
         default: 'carrusel_propiedad'
       solo_armar:
@@ -50,6 +51,7 @@ jobs:
             '10 20 * * *') P=post_tarde ;;
             '5 23 * * *')  P=reel_propiedad ;;
             '0 1 * * *')   P=historia_noche ;;
+            '35 12,14,16,18,20,22,0,2 * * *') P=nueva ;;
           esac
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then P="${{ github.event.inputs.pieza }}"; fi
           echo "pieza=$P" >> $GITHUB_OUTPUT

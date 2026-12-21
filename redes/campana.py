@@ -44,7 +44,7 @@ def pedir(url, data=None, headers=None, metodo=None, salir=True):
 
 # ───────── Datos ─────────
 def catalogo():
-    campos = 'id,title,type,price,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso'
+    campos = 'id,title,type,price,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at'
     L = pedir(f'{SB}/rest/v1/catalogo?select={campos}&order=id', headers={'apikey': CLAVE, 'Authorization': 'Bearer ' + CLAVE})
     L = [p for p in L if p.get('fotos') and p.get('status') != 'Vendida']
     for p in L:
@@ -193,31 +193,82 @@ def pieza_carrusel_propiedad(L, G):
     p = prop_de('carrusel_propiedad', L)
     return 'carrusel', carrusel_de(p), caption(p)
 
-def santiago():
-    return json.load(open(os.path.join(AQUI, 'santiago.json'), encoding='utf-8'))
+def crece():
+    return json.load(open(os.path.join(AQUI, 'crece.json'), encoding='utf-8'))
 
 def pieza_historia_dato(L, G):
-    D = santiago(); d = D[k_dia() % len(D)]
-    return 'historia', [dict(v='dato', ey='Santiago en datos', texto=d['texto'], pie=f'Fuente: {d["fuente"]}')], None
+    D = crece(); d = D[k_dia() % len(D)]
+    return 'historia', [dict(v='cifra', ey=f'Santiago crece · {d["tema"]}', cifra=d['cifra'], texto=d['texto'], pie=f'Fuente: {d["fuente"]}')], None
 
-INTRO = {'Historia': 'Cinco siglos de historia en la Ciudad Corazón.', 'El Monumento': 'El símbolo de la ciudad tiene su propia historia.',
-         'Cultura': 'Tradiciones y espacios que hacen única a Santiago.', 'La ciudad hoy': 'Una ciudad que sigue creciendo.',
-         'Orgullo santiaguero': 'Lo que hace sentir orgulloso a todo santiaguero.'}
+def carrusel_crece():
+    D = crece(); n = len(D); a = (k_dia() // 2 * 4) % n
+    X = [D[(a + i) % n] for i in range(4)]
+    S = [dict(v='guia', ey='Santiago crece', titulo='Lo que está pasando en Santiago', texto='Obras, inversión y crecimiento en la ciudad.', sw='Deslice', oscuro=True)]
+    S += [dict(v='cifra', ey=f'Santiago crece · {d["tema"]}', cifra=d['cifra'], texto=d['texto'], pie='Fuente: ' + d['fuente']) for d in X]
+    S.append(dict(v='cta', titulo='Invierta en la ciudad que crece.', texto='Apartamentos, casas y solares en venta en las zonas de mayor desarrollo de Santiago.'))
+    cap = ('Santiago no se detiene.\n\n' + '\n'.join(f'• {d["cifra"]}: {d["texto"]}' for d in X) +
+           '\n\nFuentes: ' + ', '.join(dict.fromkeys(d['fuente'] for d in X)) + '.'
+           '\n\nConozca las propiedades en venta en Santiago en soydueno.com (enlace en la biografía).'
+           f'\nEscríbanos por WhatsApp al {WA} para coordinar su visita.' + TAGS)
+    return 'carrusel', S, cap
+
+def valor(p):
+    U = disp(p)
+    if U: return min(float(u['p']) for u in U)
+    if p.get('pso'): return None
+    return float(p['price']) if p.get('price') else None
+
+def carrusel_zonas(L):
+    Z = {}
+    for p in L:
+        if not p.get('sector'): continue
+        Z.setdefault((p['sector'], p.get('city') or ''), []).append(p)
+    zonas = sorted(Z.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    if len(zonas) < 2: return None
+    n = len(zonas); a = (k_dia() // 2 * 5) % n
+    sel = [zonas[(a + i) % n] for i in range(min(5, n))]
+    S = [dict(v='guia', ey='Zonas en desarrollo', titulo='Dónde comprar hoy', texto='Zonas de alta demanda y en crecimiento, con lo que hay disponible y desde cuánto.', sw='Deslice', oscuro=True)]
+    lineas = []
+    for (sec, ciu), P in sel:
+        vals = [(valor(p), p) for p in P if valor(p)]
+        foto = (min(vals, key=lambda x: x[0])[1] if vals else P[0])['fotos'][0]
+        cats = set(c for p in P for c in (p.get('cats') or []))
+        ey = 'Zona exclusiva' if any(p.get('exc') for p in P) else 'Zona en crecimiento' if 'crecimiento' in cats else 'Cerca de la playa' if 'playa' in cats else 'Zona'
+        nu = sum(max(1, len(disp(p))) for p in P)
+        if vals: desde = usd(min(v for v, _ in vals))
+        else:
+            m2 = [round(float(p['price']) / float(p['m2'])) for p in P if p.get('pso') and p.get('price') and float(p.get('m2') or 0) > 0]
+            if not m2: continue
+            desde = f'{usd(min(m2))} el m²'
+        S.append(dict(v='zona', foto=foto, ey=ey, titulo=sec, lugar=ciu, n=str(nu), nt='Disponible' if nu == 1 else 'Disponibles', desde=desde))
+        lineas.append(f'• {sec}, {ciu}: {nu} disponible{"" if nu == 1 else "s"}, desde {desde}. {ey}.')
+    S.append(dict(v='cta', titulo='¿Cuál es su zona?', texto='Le mostramos las opciones disponibles en la zona que prefiera.'))
+    cap = ('Zonas en desarrollo: dónde comprar hoy y desde cuánto.\n\n' + '\n'.join(lineas) +
+           '\n\nVea todas las propiedades en soydueno.com (enlace en la biografía).'
+           f'\nEscríbanos por WhatsApp al {WA} para coordinar su visita.' + TAGS)
+    return 'carrusel', S, cap
 
 def pieza_post_tarde(L, G):
-    if hoy().weekday() in (0, 2, 4):
-        D = santiago(); temas = list(dict.fromkeys(d['tema'] for d in D))
-        t = temas[(k_dia() // 2) % len(temas)]; X = [d for d in D if d['tema'] == t][:4]
-        S = [dict(v='guia', ey='Santiago en datos', titulo=t, texto=INTRO.get(t, ''), sw='Deslice', oscuro=True)]
-        S += [dict(v='clave', n=i + 1, tema=f'Santiago · {t}', texto=d['texto'], pie='Fuente: ' + d['fuente']) for i, d in enumerate(X)]
-        S.append(dict(v='cta', titulo='Viva en Santiago.', texto='Apartamentos, casas y solares en venta en las mejores zonas de la ciudad.'))
-        fuentes = ', '.join(dict.fromkeys(d['fuente'] for d in X))
-        cap = (f'Santiago en datos: {t.lower()}.\n\n' + '\n'.join(f'• {d["texto"]}' for d in X) +
-               f'\n\nFuentes: {fuentes}.\n\nConozca las propiedades en venta en Santiago en soydueno.com (enlace en la biografía).'
-               f'\nEscríbanos por WhatsApp al {WA} para coordinar su visita.' + TAGS)
-        return 'carrusel', S, cap
+    d = hoy().weekday()
+    if d in (0, 2, 4): return carrusel_crece()
+    if d in (1, 3):
+        r = carrusel_zonas(L)
+        if r: return r
     p = prop_de('post_tarde', L)
     return 'carrusel', carrusel_de(p), caption(p)
+
+NUEVAS_DESDE = '2026-12-21T08:00'  # UTC: solo las que se publiquen desde ahora
+
+def pieza_nueva(L, G):
+    """Bienvenida a cada propiedad nueva: carrusel con el sello «Nueva propiedad» y una historia. Una por vez."""
+    for p in sorted(L, key=lambda x: x.get('at') or ''):
+        if (p.get('at') or '')[:16] < NUEVAS_DESDE: continue
+        marca = f'marcas/nueva-{p["id"][:60]}.txt'
+        if os.environ.get('FORZAR') != '1' and ya_publicada(marca): continue
+        S = carrusel_de(p); S[0] = dict(S[0], nueva=True)
+        cap = 'Nueva propiedad en Soy Dueño.\n\n' + caption(p)
+        return 'carrusel', S, cap, dict(marca=marca, historia=[dict(portada(p), nueva=True)], sello=f'nueva-{p["id"][:60]}')
+    return None
 
 def pieza_reel_propiedad(L, G):
     p = prop_de('reel_propiedad', L)
@@ -298,26 +349,7 @@ def esperar(cid):
 def publicar(cid):
     return pedir(f'{GRAPH}/{UID}/media_publish', data=urllib.parse.urlencode({'creation_id': cid, 'access_token': TOK}).encode(), metodo='POST').get('id')
 
-def main():
-    pieza = sys.argv[1]
-    if pieza not in PIEZAS: sys.exit(f'Pieza desconocida: {pieza}. Opciones: {", ".join(PIEZAS)}')
-    f = hoy().isoformat(); marca = f'marcas/{f}-{pieza.replace("_", "-")}.txt'
-    armar = os.environ.get('SOLO_ARMAR') == '1'
-    if not armar and os.environ.get('FORZAR') != '1' and ya_publicada(marca):
-        print(f'{pieza} ya se publicó hoy.'); return
-    if not armar and (not UID or not TOK):
-        print('Instagram aún no está conectado (faltan los secretos IG_USER_ID e IG_ACCESS_TOKEN). No se publicó nada.'); return
-    L = catalogo()
-    if not L: sys.exit('No hay propiedades publicadas con fotos.')
-    tipo, S, cap = PIEZAS[pieza](L, None)
-    print(json.dumps({'pieza': pieza, 'tipo': tipo, 'diapositivas': len(S)}, ensure_ascii=False))
-    if cap: print(cap)
-    rutas = fotos(S, historia=tipo in ('historia', 'reel'))
-    archivo = video(rutas) if tipo == 'reel' else None
-    if cap: open(os.path.join(SAL, 'texto.txt'), 'w').write(cap)
-    if armar:
-        print('Armado sin publicar.'); return
-    sello = f'{f}-{pieza.replace("_", "-")}'
+def publicar_pieza(tipo, rutas, archivo, cap, sello):
     if tipo == 'reel':
         url = subir(open(archivo, 'rb').read(), f'ig/{sello}.mp4')
         cid = contenedor(media_type='REELS', video_url=url, caption=cap, share_to_feed='true', thumb_offset='1500'); esperar(cid)
@@ -332,7 +364,42 @@ def main():
         for h in hijos: esperar(h)
         cid = contenedor(media_type='CAROUSEL', children=','.join(hijos), caption=cap); esperar(cid)
     print('Publicado:', publicar(cid))
+
+def main():
+    pieza = sys.argv[1]
+    if pieza not in PIEZAS: sys.exit(f'Pieza desconocida: {pieza}. Opciones: {", ".join(PIEZAS)}')
+    f = hoy().isoformat(); marca = f'marcas/{f}-{pieza.replace("_", "-")}.txt'
+    armar = os.environ.get('SOLO_ARMAR') == '1'
+    if not armar and (not UID or not TOK):
+        print('Instagram aún no está conectado (faltan los secretos IG_USER_ID e IG_ACCESS_TOKEN). No se publicó nada.'); return
+    if pieza != 'nueva' and not armar and os.environ.get('FORZAR') != '1' and ya_publicada(marca):
+        print(f'{pieza} ya se publicó hoy.'); return
+    L = catalogo()
+    if not L: sys.exit('No hay propiedades publicadas con fotos.')
+    res = PIEZAS[pieza](L, None)
+    if res is None:
+        print('No hay nada nuevo que publicar.'); return
+    tipo, S, cap = res[:3]; extra = res[3] if len(res) > 3 else {}
+    marca = extra.get('marca', marca); sello = extra.get('sello', f'{f}-{pieza.replace("_", "-")}')
+    print(json.dumps({'pieza': pieza, 'tipo': tipo, 'diapositivas': len(S)}, ensure_ascii=False))
+    if cap: print(cap)
+    rutas = fotos(S, historia=tipo in ('historia', 'reel'))
+    archivo = video(rutas) if tipo == 'reel' else None
+    if cap: open(os.path.join(SAL, 'texto.txt'), 'w').write(cap)
+    if armar:
+        if extra.get('historia'): fotos_hist(extra['historia'])
+        print('Armado sin publicar.'); return
+    publicar_pieza(tipo, rutas, archivo, cap, sello)
+    if extra.get('historia'):
+        publicar_pieza('historia', fotos_hist(extra['historia']), None, None, sello + '-h')
     subir(b'ok', marca)
+
+def fotos_hist(S):
+    """Arma una historia aparte sin pisar las imágenes de la pieza principal."""
+    global SAL
+    base = SAL; SAL = os.path.join(base, 'historia')
+    try: return fotos(S, historia=True)
+    finally: SAL = base
 
 if __name__ == '__main__':
     main()

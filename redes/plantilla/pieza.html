@@ -59,6 +59,13 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .gp .sw{margin-top:auto;margin-bottom:100px;font-size:26px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--a)}
 .gp .ft{margin-top:auto;margin-bottom:110px;font-size:26px;color:var(--g2)}
 .dk{background:var(--n);color:#fff}.dk .ey,.dk .sw{color:#c8d8e6}.dk .gp p{color:#dbe7f1}.dk .gp .ln{background:#fff}.dk .gp h2{font-size:110px}
+.ci{padding:110px 88px 0;height:100%;display:flex;flex-direction:column}
+.ci .big{font-size:170px;line-height:.95;font-weight:700;letter-spacing:-.045em;margin-top:70px}
+.ci .tx{font-size:48px;line-height:1.25;font-weight:500;margin-top:44px;color:#e6eef5}
+.ci .ft{margin-top:auto;margin-bottom:110px;font-size:24px;color:#9fb6c9}
+.h .ci{padding-top:300px}.h .ci .ft{margin-bottom:320px}.h .ci .big{font-size:190px}
+.tg .nv{background:var(--n);color:#fff;height:64px;font-size:28px;padding:0 26px}
+.zn .pr b{font-size:50px}
 .lgb{position:absolute;right:88px;bottom:96px;height:46px}
 .h .gp{padding:300px 88px 0}
 .h .gp .tx{font-size:60px}
@@ -74,7 +81,7 @@ const WEB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const cls = h => 's ' + (h ? 'h' : 'f');
 const sp = p => (p.specs || []).length ? `<div class="sp">${p.specs.map(([v, t]) => `<div><b>${e(v)}</b>${e(t)}</div>`).join('')}</div>` : '<div></div>';
 const V = {
-  portada: (p, h) => `<div class="${cls(h)}"><img class="cv" src="${e(p.foto)}">${p.chip ? `<div class="tg"><span class="${p.chipc || ''}">${e(p.chip)}</span></div>` : ''}
+  portada: (p, h) => `<div class="${cls(h)}"><img class="cv" src="${e(p.foto)}">${p.nueva || p.chip ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
     <div class="pn"><div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>
     <div class="rw">${sp(p)}<div class="pr">${p.pre ? `<small>${e(p.pre)}</small>` : ''}<b>${e(p.precio)}</b></div></div></div>
     ${h ? '<div class="ps">soydueno.com</div><img class="lgp" src="logo_azul.svg">' : ''}</div>`,
@@ -87,6 +94,9 @@ const V = {
     <div class="bt"><div>${WA}<span><small>WhatsApp</small>809-857-6995</span></div><div>${WEB}<span><small>Fotos, planos y cuota</small>soydueno.com</span></div></div></div></div>`,
   guia: (p, h) => `<div class="${cls(h)} ${p.oscuro ? 'dk' : 'wb'}"><div class="gp"><div class="ey">${e(p.ey || 'Guía del comprador')}</div><h2>${e(p.titulo)}</h2><div class="ln"></div><p>${e(p.texto)}</p><div class="sw">${e(p.sw || 'Deslice para ver lo esencial')}</div></div><img class="lgb" src="${p.oscuro ? 'logo_blanco.svg' : 'logo_azul.svg'}"></div>`,
   clave: (p, h) => `<div class="${cls(h)}"><div class="gp"><div class="nu">${String(p.n).padStart(2, '0')}</div><div class="ey" style="margin-top:20px">${e(p.tema)}</div><div class="tx">${e(p.texto)}</div>${p.pie ? `<div class="ft">${e(p.pie)}</div>` : ''}</div><img class="lgb" src="logo_azul.svg"></div>`,
+  cifra: (p, h) => `<div class="${cls(h)} dk"><div class="ci"><div class="ey">${e(p.ey || 'Santiago crece')}</div><div class="big">${e(p.cifra)}</div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
+  zona: (p, h) => `<div class="${cls(h)} zn"><img class="cv" src="${e(p.foto)}"><div class="pn"><div class="ey">${e(p.ey)}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>
+    <div class="rw"><div class="sp"><div><b>${e(p.n)}</b>${e(p.nt)}</div></div><div class="pr"><small>Desde</small><b>${e(p.desde)}</b></div></div></div></div>`,
   dato: (p, h) => `<div class="${cls(h)} wb"><div class="gp"><div class="ey">${e(p.ey || '¿Sabía que…?')}</div><div class="ln"></div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_azul.svg"></div>`,
 };
 document.getElementById('r').innerHTML = (D.diapositivas || []).map(p => `<div class="d">${V[p.v](p, D.historia)}</div>`).join('');
