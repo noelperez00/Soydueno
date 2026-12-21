@@ -585,7 +585,7 @@ const quien=()=>{const b=$('#cu');b.classList.toggle('on',!!CU);b.innerHTML=CU?e
 const entra=(nombre,tel,correo)=>{CU={nombre,tel,correo:correo||CU?.correo||''};pon('cuenta',CU);quien()};
 const cora=p=>`<button class="gu" data-a="guarda" data-id="${esc(p.id)}" aria-label="Guardar ${esc(p.title)}" aria-pressed="${GU.includes(p.id)}">${ic('heart')}</button>`;
 const pbot=p=>+val(p)?`<b class="num">${precio(p)}</b>`:`<button class="cp" data-a="precio">Consultar precio</button>`;
-const uni=p=>p.unidades?.find(u=>u.n===UN[p.id]),val=p=>uni(p)?.p||(+p.prd?(FX>0?p.prd/FX:0):p.price),precio=p=>+p.prd?rd(p.prd):+val(p)?(p.unidades?.length&&!uni(p)?'Desde ':'')+usd(val(p)):'Consultar precio',rd=n=>'RD$'+Math.round(n).toLocaleString('en-US'),mp=(p,v)=>+p.prd&&+val(p)?rd(v*p.prd/+val(p)):usd(v);
+const uni=p=>p.unidades?.find(u=>u.n===UN[p.id]),val=p=>uni(p)?.p||(+p.prd?(FX>0?p.prd/FX:+p.price):p.price),precio=p=>+p.prd?rd(p.prd):+val(p)?(p.unidades?.length&&!uni(p)?'Desde ':'')+usd(val(p)):'Consultar precio',rd=n=>'RD$'+Math.round(n).toLocaleString('en-US'),mp=(p,v)=>+p.prd&&+val(p)?rd(v*p.prd/+val(p)):usd(v);
 const mini=u=>/(\/fotos\/[\w-]{36}|\/img\/[\w-]+\/\d+)\.jpg$/.test(u)?u.replace(/\.jpg$/,'-m.jpg'):u;
 const picM=(p,i)=>p.foto?`<img class="ph" src="${esc(mini(p.foto))}" data-g="${esc(p.foto)}" alt="${esc(p.title)}" decoding="async" ${i>2?'loading="lazy"':''}>`:pic({...p,fotos:[]});
 // Visor de fotos y videos a pantalla completa: se ve todo sin recortes, se desliza y se puede ampliar.
