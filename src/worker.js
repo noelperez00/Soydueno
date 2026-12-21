@@ -16,11 +16,15 @@ const json=(o,s=200,c='no-store')=>new Response(JSON.stringify(o),{status:s,head
 const sb=(ruta,o={})=>fetch(BASE+ruta,{...o,headers:{apikey:CLAVE,'Content-Type':'application/json',...o.headers},signal:AbortSignal.timeout(6000)});
 // Para la lista solo viaja lo necesario; el detalle de cada propiedad se pide al abrirla. Así aguanta miles.
 const CAMPOS='id,title,type,zone,prov,city,sector,price,beds,baths,park,m2,status,estado,star,foto,nf,videos,lat,lng,ben,at,baj,pop,neg,pso,exc,cats,amen,unidades,exp,plan,prd';
+// Propiedades en pesos: su equivalente en dólares sale de la tasa de referencia del día (para ordenar, filtrar y comparar).
+let FXv=0,FXt=0;
+async function fxVenta(){if(Date.now()-FXt<600000)return FXv;try{const r=await fetch(TASA,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(4000)}),d=r.ok?await r.json():{};const v=+d.sell;if(d.base==='USD'&&d.quote==='DOP'&&v>40&&v<100){FXv=v;FXt=Date.now()}}catch{}return FXv}
+const enUsd=async L=>{if(!L.some(p=>+p.prd))return L;const v=await fxVenta();if(v)for(const p of L)if(+p.prd)p.price=Math.round(p.prd/v*100)/100;return L};
 async function catalogo(campos=CAMPOS){
   const L=[];for(let i=0;i<10000;i+=1000){const r=await sb(`/catalogo?select=${campos}&order=star.desc,at.desc,id.asc&limit=1000&offset=${i}`);if(!r.ok)throw 0;const a=await r.json();L.push(...a);if(a.length<1000)break}
-  return L;
+  return campos.includes('prd')?enUsd(L):L;
 }
-const una=async id=>{if(!/^[a-z0-9-]{3,90}$/.test(id))return null;const r=await sb('/catalogo?select=*&id=eq.'+id);if(!r.ok)throw 0;const [p]=await r.json();if(!p)return null;return{...p,plan:p.plan||undefined}};
+const una=async id=>{if(!/^[a-z0-9-]{3,90}$/.test(id))return null;const r=await sb('/catalogo?select=*&id=eq.'+id);if(!r.ok)throw 0;const [p]=await r.json();if(!p)return null;await enUsd([p]);return{...p,plan:p.plan||undefined}};
 async function datos(req,env){
   try{
     const [a,L,R]=await Promise.all([sb('/ajustes?select=whatsapp,correo,tasa_tipo,resena_url&id=eq.1'),catalogo(),sb('/resenas_publicas?select=nombre,texto,estrellas,fecha&limit=30').then(r=>r.ok?r.json():[]).catch(()=>[])]);
