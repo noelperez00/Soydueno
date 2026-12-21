@@ -1,7 +1,9 @@
 import {chromium,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
 const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],locale:'es-DO'}),g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const er=[];g.on('pageerror',e=>er.push(e.message));
-await g.goto('https://soydueno.com/propiedad/solar-punta-rucia');await g.waitForTimeout(4000);
-const t=(await g.innerText('body'))+' '+(await g.content());
-console.log('R precio',/994,220/.test(t),'m2',/5,681/.test(t),'ced',/054-|001-1|Pilarte|Quezada/.test(t));
-console.log('R rotas',await g.evaluate(()=>[...document.images].filter(i=>i.complete&&!i.naturalWidth).length),'errores',er.length);
-await g.screenshot({path:'cap/pr.png'});await b.close();
+await g.goto('https://soydueno.com/propiedad/solar-punta-rucia');await g.waitForTimeout(4500);
+const t=await g.innerText('body');
+console.log('R titulo',/Solar frente a Punta Rucia Lodge/.test(t),'zona',/La zona en cifras/.test(t),'tiles',await g.locator('.zdg > div').count());
+const z=g.locator('.zdt').first();await z.scrollIntoViewIfNeeded();await g.waitForTimeout(500);await g.screenshot({path:'cap/zd1.png'});
+await g.locator('.zdt .tip').first().click();await g.waitForTimeout(400);await g.screenshot({path:'cap/zd2.png'});
+await g.goto('https://soydueno.com/propiedad/siena');await g.waitForTimeout(3000);console.log('R siena sin seccion',await g.locator('.zdt').count()===0);
+console.log('R errores',er.length,er.slice(0,2).join(' | '));await b.close();
