@@ -82,4 +82,8 @@ if __name__ == '__main__':
     if modo == 'imagen': imagen(texto, nombre, int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] else 4, ref)
     elif modo == 'video': video(texto, nombre, ref)
     elif modo == 'oir': oir(nombre)
+    elif modo == 'probar':
+        r = pedir(f'{API}/models?pageSize=200')
+        L = [m['name'] for m in r.get('models', [])]
+        print('MODELOS', len(L), [x for x in L if 'veo' in x or 'image' in x])
     else: sys.exit('Modo desconocido: ' + modo)
