@@ -131,7 +131,9 @@ Deno.serve(async req => {
   const libres = (p.unidades || []).filter((u: any) => u.s === 'D');
   const v = +p.price || 0, sin = SIN.test(p.type || '');
   let linea2 = '';
-  if (+p.prd && +p.m2) linea2 = 'RD$' + Math.round(+p.prd / +p.m2).toLocaleString('en-US') + ' el m²';
+  const tar = +p.m2 >= 62886 ? Math.round(+p.m2 / 628.86) : 0; // terrenos grandes: precio por tarea
+  if (+p.prd && tar) linea2 = 'RD$' + Math.round(+p.prd / tar).toLocaleString('en-US') + ' la tarea';
+  else if (+p.prd && +p.m2) linea2 = 'RD$' + Math.round(+p.prd / +p.m2).toLocaleString('en-US') + ' el m²';
   else if (v && (sin || p.pso) && +p.m2) linea2 = usd(v / +p.m2) + ' el m²';
   else if (v) {
     const S = T.reduce((s: number, x: any) => s + +x.deuda, 0), t = S ? Math.round(T.reduce((s: number, x: any) => s + x.tasa * x.deuda, 0) / S * 100) / 100 : 8.78;
@@ -142,7 +144,8 @@ Deno.serve(async req => {
   const datos: string[] = [];
   if (+p.beds) datos.push(p.beds + (+p.beds === 1 ? ' hab.' : ' hab.'));
   if (+p.baths) datos.push(String(+p.baths).replace(/\.5$/, '½') + (+p.baths === 1 ? ' baño' : ' baños'));
-  if (+p.m2) datos.push(Number(p.m2).toLocaleString('en-US') + ' m²');
+  if (tar) datos.push(tar.toLocaleString('en-US') + ' tareas');
+  else if (+p.m2) datos.push(Number(p.m2).toLocaleString('en-US') + ' m²');
   for (const a of p.amen || []) if (datos.length < 3 && a.length <= 14) datos.push(a);
   const lugar = [p.sector || p.zone, p.prov].filter(Boolean).join(', ');
   const tipo = p.title.toLowerCase().startsWith('penthouse') ? 'Penthouse' : p.type;
