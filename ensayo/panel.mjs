@@ -1,3 +1,7 @@
-const S=['La Barranquita','Jardines del Sur','Urbanización Thomén','Las Carmelitas','La Esmeralda','Gurabo'];
-for(const s of S){for(const q of [s+', Santiago de los Caballeros',s+', Santiago, República Dominicana']){const r=await fetch('https://soydueno.com/api/geo?q='+encodeURIComponent(q));console.log('R',q,'=>',(await r.text()).slice(0,120))}
-const n=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=do&q='+encodeURIComponent(s+', Santiago'),{headers:{'User-Agent':'SoyDueno/1.0 (soydueno.com)'}});console.log('R osm',s,JSON.stringify((await n.json()).map(x=>[x.display_name.slice(0,80),(+x.lat).toFixed(4),(+x.lon).toFixed(4),x.type])));await new Promise(r=>setTimeout(r,1200))}
+import {webkit,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
+const b=await webkit.launch();const c=await b.newContext({...devices['iPhone 13']});const g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
+for(const id of ['terreno-la-ensenada','terreno-la-ensenada-42811']){await g.goto('https://soydueno.com/propiedad/'+id);await g.waitForTimeout(3000);
+const m=g.locator('#ubm');await m.scrollIntoViewIfNeeded().catch(()=>{});await g.waitForTimeout(2500);
+console.log('R',id,'mapa',await m.getAttribute('data-lat').catch(()=>null),await m.getAttribute('data-lng').catch(()=>null),'google',await g.locator('.ubg iframe').count());
+await m.screenshot({path:'cap/'+id+'.png'}).catch(()=>{})}
+await b.close();
