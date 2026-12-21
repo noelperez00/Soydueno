@@ -24,6 +24,8 @@ const REQ=[];await ctx.route(U+'/**',async r=>{const q=r.request();REQ.push(q.me
  if(p.startsWith('/auth/v1/logout'))return r.fulfill({status:204,body:''});
  if(p.startsWith('/auth/v1/'))return J({});
  if(p.startsWith('/rest/v1/rpc/')){const k=p.split('/').pop();return J(k in rpc?rpc[k]:null)}
+ if(p.startsWith('/rest/v1/ajustes_internos'))return J(acc.includes('vnd.pgrst.object')?{doc:{}}:[{doc:{}}]);
+ if(p.startsWith('/rest/v1/ajustes'))return J(acc.includes('vnd.pgrst.object')?{id:1,whatsapp:'18095550100'}:[{id:1,whatsapp:'18095550100'}]);
  if(p.startsWith('/rest/v1/interes'))return J(INTER);
  if(p.startsWith('/rest/v1/propiedades_internas'))return J([{propiedad_id:'p1',doc:{title:'Torre Mirador Gurabo',type:'Apartamento',zone:'Gurabo',price:105000,pub:true,status:'Disponible'},lat:null,lng:null}]);
  if(p.startsWith('/rest/v1/equipo'))return acc.includes('vnd.pgrst.object')?J(YO):J([YO]);
@@ -35,6 +37,7 @@ const g=await ctx.newPage().then(async p=>{await p.addInitScript(()=>{try{localS
 await g.addInitScript(()=>{window.__abre=[];window.open=(u)=>{window.__abre.push(String(u));return null}});
 await g.goto(B+'/panel/');await g.waitForSelector('#e-clave');await g.fill('#e-correo','prueba@example.com');await g.fill('#e-clave','clave-de-prueba-123');await g.click('#ent form>.b');
 await g.waitForSelector('#ent',{state:'hidden',timeout:20000}).catch(async()=>{console.log('R MAL no entró',await g.innerText('#ent').catch(()=>'' ));await g.screenshot({path:'cap/entrada.png'});console.log('R pedidos',REQ.slice(-15).join(' | '));console.log('R errs',errs.join(' | '))});await g.waitForTimeout(1500);
+const cierra0=async()=>{await g.keyboard.press('Escape');await g.waitForTimeout(200);await g.evaluate(()=>{try{document.querySelector('#dlg').close()}catch{}})};
 const T=async(n,f)=>{try{await f()}catch(e){console.log('R MAL',n,String(e.message).split('\n')[0])}};
 const clk=async s=>{await g.locator(s).first().click({timeout:4000});await g.waitForTimeout(700)};
 const dlgT=()=>g.evaluate(()=>document.querySelector('#dlg')?.open?document.querySelector('#dt').textContent:'');
@@ -44,9 +47,9 @@ await T('ver interesados',async()=>{await clk('#v-hoy [data-a="intL"]');console.
 await T('marcar atendido',async()=>{const n0=await g.locator('#db [data-a="intOk"]').count();await clk('#db [data-a="intOk"]');console.log('R atendido',n0,'->',await g.locator('#db [data-a="intOk"]').count(),await dlgT())});
 await T('30 dias',async()=>{await clk('#db [data-a="intL"][data-x="30"]');console.log('R 30 dias',(await g.innerText('#ilb')).replace(/\n/g,' '))});
 await T('cliente desde interesado',async()=>{await clk('#db [data-a="intC"]');console.log('R formulario',await dlgT(),await g.locator('#db [name="prop"]').inputValue().catch(()=>'?'));await g.screenshot({path:'cap/r-cliente.png'});await g.keyboard.press('Escape')});
-await T('estadisticas',async()=>{await cierra();await clk('#nav [data-x="estadisticas"]');await g.waitForTimeout(800);for(const [k,s] of [['personas','.kp [data-a="anl"]'],['interesados','.kp [data-a="intL"]'],['clientes','.kp [data-x="clientes"]'],['visitas','.kp [data-x="visitas"]'],['ventas','.kp [data-a="coms"]']]){await cierra();await clk('#nav [data-x="estadisticas"]');await clk('#v-estadisticas '+s);console.log('R toca',k,'->',await dlgT()||await g.textContent('#tt'))}});
-await T('captacion',async()=>{await cierra();await clk('#me');await clk('#db [data-a="capV"]');console.log('R captacion ->',await g.textContent('#tt'))});
-await cierra();await g.evaluate(()=>document.querySelector('#nav [data-x="hoy"]')?.click());await g.waitForTimeout(400);
+await T('estadisticas',async()=>{await cierra0();await clk('#nav [data-x="estadisticas"]');await g.waitForTimeout(800);for(const [k,s] of [['personas','.kp [data-a="anl"]'],['interesados','.kp [data-a="intL"]'],['clientes','.kp [data-x="clientes"]'],['visitas','.kp [data-x="visitas"]'],['ventas','.kp [data-a="coms"]']]){await cierra0();await clk('#nav [data-x="estadisticas"]');await clk('#v-estadisticas '+s);console.log('R toca',k,'->',await dlgT()||await g.textContent('#tt'))}});
+await T('captacion',async()=>{await cierra0();await clk('#me');await clk('#db [data-a="capV"]');console.log('R captacion ->',await g.textContent('#tt'))});
+await cierra0();await g.evaluate(()=>document.querySelector('#nav [data-x="hoy"]')?.click());await g.waitForTimeout(400);
 await g.evaluate(()=>{const x=document.createElement('button');x.dataset.a='demoOn';document.body.append(x);x.click();x.remove()});await g.waitForTimeout(800);
 const firma=()=>g.evaluate(()=>{const d=document.querySelector('#dlg'),t=document.querySelector('#toast'),v=document.querySelector('section:not([hidden])');return JSON.stringify({tt:document.querySelector('#tt')?.textContent,dl:d?.open?(document.querySelector('#dt')?.textContent+'|'+document.querySelector('#db')?.innerHTML.length):'',to:t?.matches?.(':popover-open')?t.textContent:'',vw:v?.id+'|'+v?.innerHTML.length,ab:window.__abre.length,h:location.hash,sy:Math.round(scrollY/50)})});
 const cierra=async()=>{for(let i=0;i<4;i++){const o=await g.evaluate(()=>document.querySelector('#dlg')?.open);if(!o)break;await g.keyboard.press('Escape');await g.waitForTimeout(200);if(await g.evaluate(()=>document.querySelector('#dlg')?.open))await g.evaluate(()=>{try{document.querySelector('#dlg').close()}catch{}})}await g.evaluate(()=>{try{document.querySelector('#toast').hidePopover()}catch{}})};
