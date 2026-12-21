@@ -1,0 +1,81 @@
+name: Instagram Soy Dueño
+
+# Publica cada día en el Instagram de Soy Dueño con las propiedades reales de soydueno.com.
+# Horas de República Dominicana (UTC-4). GitHub puede atrasar unos minutos un horario.
+on:
+  schedule:
+    - cron: '40 12 * * *'   # 8:40 AM   historia_propiedad
+    - cron: '15 14 * * *'   # 10:15 AM  carrusel_propiedad
+    - cron: '20 17 * * *'   # 1:20 PM   historia_dato
+    - cron: '10 20 * * *'   # 4:10 PM   post_tarde
+    - cron: '5 23 * * *'    # 7:05 PM   reel_propiedad
+    - cron: '0 1 * * *'     # 9:00 PM   historia_noche
+  workflow_dispatch:
+    inputs:
+      pieza:
+        description: 'historia_propiedad, carrusel_propiedad, historia_dato, post_tarde, reel_propiedad o historia_noche'
+        required: true
+        default: 'carrusel_propiedad'
+      solo_armar:
+        description: 'Escriba 1 para armar sin publicar (queda en Artifacts)'
+        required: false
+        default: ''
+      forzar:
+        description: 'Escriba 1 para publicar aunque hoy ya se haya publicado esa pieza'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: instagram
+  cancel-in-progress: false
+
+jobs:
+  pieza:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: ¿Qué pieza toca?
+        id: q
+        run: |
+          case "${{ github.event.schedule }}" in
+            '40 12 * * *') P=historia_propiedad ;;
+            '15 14 * * *') P=carrusel_propiedad ;;
+            '20 17 * * *') P=historia_dato ;;
+            '10 20 * * *') P=post_tarde ;;
+            '5 23 * * *')  P=reel_propiedad ;;
+            '0 1 * * *')   P=historia_noche ;;
+          esac
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then P="${{ github.event.inputs.pieza }}"; fi
+          echo "pieza=$P" >> $GITHUB_OUTPUT
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Herramientas
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          python -m pip install -q playwright
+          python -m playwright install --with-deps chromium
+      - name: Armar y publicar
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          SOLO_ARMAR: ${{ github.event.inputs.solo_armar }}
+          FORZAR: ${{ github.event.inputs.forzar }}
+        run: python redes/campana.py "${{ steps.q.outputs.pieza }}"
+      - name: Guardar lo armado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.q.outputs.pieza }}-${{ github.run_id }}
+          path: redes/salida/
+          retention-days: 7
+          if-no-files-found: ignore
