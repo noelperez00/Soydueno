@@ -7,6 +7,10 @@ const TASA='https://app.panorard.com/api/public/reference-rates';
 const SEG={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY'};
 const SUPA='https://iupuqxexefuypcypdpil.supabase.co';
 const CSP=`default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' ${SUPA} data: blob:; media-src 'self' ${SUPA} blob:; connect-src 'self' ${SUPA} ${SUPA.replace('https','wss')} https://tiles.openfreemap.org https://photon.komoot.io; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
+// Visitas que no son personas: centros de datos (programas automáticos y pruebas). La IP del visitante viaja solo como huella cifrada.
+const ASN_DC=new Set([16509,14618,8987,396982,19527,8075,8068,14061,16276,24940,63949,31898,45102,132203,20473]);
+const noPersona=req=>/bot|crawl|spider|preview|headless|lighthouse/i.test(req.headers.get('User-Agent')||'')||ASN_DC.has(+req.cf?.asn);
+const ipV=req=>req.headers.get('CF-Connecting-IP')||'';
 const ok=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const json=(o,s=200,c='no-store')=>new Response(JSON.stringify(o),{status:s,headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':c}});
 const sb=(ruta,o={})=>fetch(BASE+ruta,{...o,headers:{apikey:CLAVE,'Content-Type':'application/json',...o.headers},signal:AbortSignal.timeout(6000)});
@@ -95,19 +99,26 @@ async function solicitud(req){
 async function interes(req){
   if(req.method!=='POST')return json({error:'Método no permitido.'},405);
   const or=req.headers.get('Origin');if(or&&or!==new URL(req.url).origin)return json({error:'Origen no permitido.'},403);
-  if(/bot|crawl|spider|preview|headless/i.test(req.headers.get('User-Agent')||''))return json({ok:true});
+  if(noPersona(req))return json({ok:true});
   const t=await req.text();if(t.length>400)return json({error:'Señal no válida.'},413);
   let d;try{d=JSON.parse(t)}catch{return json({error:'Señal no válida.'},400)}
-  try{const r=await sb('/rpc/registrar_interes',{method:'POST',body:JSON.stringify({p_sesion:d.sesion,p_clase:d.clase,p_propiedad:String(d.propiedad||''),p_origen:String(d.origen||''),p_ciudad:String(req.cf?.city||''),p_region:String(req.cf?.region||''),p_pais:String(req.cf?.country||'')})});return json({ok:r.ok},r.ok?200:400)}catch{return json({ok:false},502)}
+  try{const r=await sb('/rpc/registrar_interes',{method:'POST',body:JSON.stringify({p_sesion:d.sesion,p_clase:d.clase,p_propiedad:String(d.propiedad||''),p_origen:String(d.origen||''),p_ciudad:String(req.cf?.city||''),p_region:String(req.cf?.region||''),p_pais:String(req.cf?.country||''),p_ip:ipV(req)})});return json({ok:r.ok},r.ok?200:400)}catch{return json({ok:false},502)}
 }
 // Eventos de analítica (anónimos). No guarda nombre, teléfono ni dirección IP.
 async function evento(req){
   if(req.method!=='POST')return json({error:'Método no permitido.'},405);
   const or=req.headers.get('Origin');if(or&&or!==new URL(req.url).origin)return json({error:'Origen no permitido.'},403);
-  if(/bot|crawl|spider|preview|headless/i.test(req.headers.get('User-Agent')||''))return json({ok:true});
+  if(noPersona(req))return json({ok:true});
   const t=await req.text();if(t.length>800)return json({error:'Evento no válido.'},413);
   let d;try{d=JSON.parse(t)}catch{return json({error:'Evento no válido.'},400)}
-  try{const r=await sb('/rpc/registrar_evento',{method:'POST',body:JSON.stringify({p_sesion:d.sesion,p_evento:d.evento,p_propiedad:String(d.propiedad||''),p_datos:d.datos&&typeof d.datos==='object'?d.datos:{},p_origen:String(d.origen||'')})});return json({ok:r.ok},r.ok?200:400)}catch{return json({ok:false},502)}
+  try{const r=await sb('/rpc/registrar_evento',{method:'POST',body:JSON.stringify({p_sesion:d.sesion,p_evento:d.evento,p_propiedad:String(d.propiedad||''),p_datos:d.datos&&typeof d.datos==='object'?d.datos:{},p_origen:String(d.origen||''),p_ip:ipV(req)})});return json({ok:r.ok},r.ok?200:400)}catch{return json({ok:false},502)}
+}
+// El equipo marca su conexión al entrar al panel; desde esa conexión no se cuentan visitas por 30 días.
+async function marcaEquipo(req){
+  if(req.method!=='POST')return json({error:'Método no permitido.'},405);
+  const or=req.headers.get('Origin');if(or&&or!==new URL(req.url).origin)return json({error:'Origen no permitido.'},403);
+  const a=req.headers.get('Authorization')||'';if(!/^Bearer [\w.-]{20,}$/.test(a))return json({error:'Sin sesión.'},401);
+  try{const r=await sb('/rpc/marcar_equipo',{method:'POST',headers:{Authorization:a},body:JSON.stringify({p_ip:ipV(req)})});return json({ok:r.ok},r.ok?200:403)}catch{return json({ok:false},502)}
 }
 // Abre un enlace corto de Google Maps (maps.app.goo.gl) para leer la ubicación. Solo sigue enlaces de Google Maps.
 async function enlaceMapa(url){
@@ -194,6 +205,7 @@ export default{async fetch(req,env,ctx){
   if(p==='/api/solicitud')return solicitud(req);
   if(p==='/api/interes')return interes(req);
   if(p==='/api/evento')return evento(req);
+  if(p==='/api/equipo')return marcaEquipo(req);
   if(p==='/api/coop')return coop(url);
   if(p==='/api/geo')return geo(url);
   if(p==='/api/asistente')return asistente(req,env);
