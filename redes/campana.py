@@ -44,7 +44,7 @@ def pedir(url, data=None, headers=None, metodo=None, salir=True):
 
 # ───────── Datos ─────────
 def catalogo():
-    campos = 'id,title,type,price,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at'
+    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at'
     L = pedir(f'{SB}/rest/v1/catalogo?select={campos}&order=id', headers={'apikey': CLAVE, 'Authorization': 'Bearer ' + CLAVE})
     L = [p for p in L if p.get('fotos') and p.get('status') != 'Vendida']
     for p in L:
@@ -61,7 +61,11 @@ def usd(v):
 def disp(p):
     return [u for u in (p.get('unidades') or []) if u.get('s') == 'D' and u.get('p')]
 
+def rd(v):
+    return f'RD${float(v):,.0f}'
+
 def precio(p):
+    if p.get('prd'): return rd(p['prd'])  # se vende en pesos
     if p.get('pso') and p.get('price') and float(p.get('m2') or 0) > 0:
         return f'{usd(round(float(p["price"]) / float(p["m2"])))} el m²'
     U = disp(p)
@@ -75,6 +79,9 @@ def es_solar(p):
     return (p.get('type') or '').lower() in ('solar', 'terreno', 'solares')
 
 def m2txt(p):
+    if p.get('prd') and float(p.get('m2') or 0) > 0:
+        m2 = float(p['m2']); t = round(m2 / 628.86)
+        return f'{rd(float(p["prd"]) / t)} la tarea' if m2 >= 62886 else (f'{rd(float(p["prd"]) / m2)} el m²' if es_solar(p) else '')
     if es_solar(p) and not p.get('pso') and p.get('price') and float(p.get('m2') or 0) > 0 and not disp(p):
         return f'{usd(float(p["price"]) / float(p["m2"]))} el m²'
     return ''
@@ -226,6 +233,7 @@ def carrusel_crece():
     return 'carrusel', S, cap
 
 def valor(p):
+    if p.get('prd'): return None
     U = disp(p)
     if U: return min(float(u['p']) for u in U)
     if p.get('pso'): return None
