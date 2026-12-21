@@ -337,12 +337,25 @@ UID, TOK = os.environ.get('IG_USER_ID'), os.environ.get('IG_ACCESS_TOKEN')
 GRAPH = 'https://graph.instagram.com/v21.0' if (TOK or '').startswith('IG') else 'https://graph.facebook.com/v21.0'
 
 def _cuenta_de_pagina():
-    """Con un token de la página de Facebook, encuentra solo la cuenta de Instagram vinculada (no hace falta IG_USER_ID)."""
-    try:
-        r = json.load(urllib.request.urlopen(f'{GRAPH}/me?fields=instagram_business_account&access_token={urllib.parse.quote(TOK)}', timeout=30))
-        return (r.get('instagram_business_account') or {}).get('id')
-    except Exception:
-        return None
+    """Encuentra la cuenta de Instagram vinculada sin IG_USER_ID: con token de la página, o con token de usuario
+    (busca entre sus páginas la que tiene Instagram, prefiriendo «Soy Dueño»). Imprime un diagnóstico sin datos secretos."""
+    q = urllib.parse.quote(TOK or '')
+    def get(u):
+        try: return json.load(urllib.request.urlopen(u, timeout=30))
+        except urllib.error.HTTPError as e:
+            try: return {'error': json.loads(e.read().decode()).get('error', {})}
+            except Exception: return {'error': {'code': e.code}}
+        except Exception as e: return {'error': {'message': str(e)[:120]}}
+    r = get(f'{GRAPH}/me?fields=id,name,instagram_business_account&access_token={q}')
+    if 'error' in r: print('Instagram: el token no sirve:', (r['error'] or {}).get('message', r['error'])); return None
+    if (r.get('instagram_business_account') or {}).get('id'):
+        print('Instagram: token de la página', r.get('name')); return r['instagram_business_account']['id']
+    a = get(f'{GRAPH}/me/accounts?fields=name,instagram_business_account&limit=50&access_token={q}')
+    L = [x for x in a.get('data', []) if (x.get('instagram_business_account') or {}).get('id')]
+    print('Instagram: token de', r.get('name'), '· páginas con Instagram:', [x.get('name') for x in L] or 'ninguna',
+          '· páginas vistas:', [x.get('name') for x in a.get('data', [])])
+    L.sort(key=lambda x: 0 if 'soy' in (x.get('name') or '').lower() else 1)
+    return L[0]['instagram_business_account']['id'] if L else None
 
 if TOK and not UID and not TOK.startswith('IG'):
     UID = _cuenta_de_pagina()
