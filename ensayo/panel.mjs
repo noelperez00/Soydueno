@@ -1,10 +1,6 @@
 import {chromium,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
 const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],locale:'es-DO'}),g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
-const E=[];g.on('pageerror',e=>E.push(e.message));
 await g.goto('https://soydueno.com/');await g.waitForTimeout(5000);
-const k=await g.evaluate(()=>{const a=document.querySelector('a[href*="solar-el-embrujo"]');let e=a;for(let i=0;i<6&&e&&!/US\$|RD\$/.test(e.innerText);i++)e=e.parentElement;if(e)e.scrollIntoView({block:'center'});return e?e.innerText.slice(0,250):'no'});
-console.log('R tarjeta',k.replace(/\n/g,' / '));await g.waitForTimeout(1500);await g.screenshot({path:'cap/emb-home.png'});
-await g.goto('https://soydueno.com/propiedad/solar-el-embrujo');await g.waitForTimeout(5000);
-const t=await g.evaluate(()=>document.body.innerText);console.log('R ficha',[...new Set(t.match(/(RD|US)\$[\d,.]+[^\n]{0,12}/g)||[])].join(' | '),'errores',E.length,E[0]||'');
-await g.screenshot({path:'cap/emb-ficha.png'});
+const k=await g.evaluate(()=>{const h=[...document.querySelectorAll('h3,h2,b,strong,a')].find(e=>e.textContent.trim()==='Solar en El Embrujo III');if(!h)return 'no';let e=h;for(let i=0;i<8&&e&&!/(US|RD)\$/.test(e.innerText);i++)e=e.parentElement;e?.scrollIntoView({block:'center'});return e?e.innerText.slice(0,200):'sin precio'});
+console.log('R home',k.replace(/\n/g,' / '));await g.waitForTimeout(1200);await g.screenshot({path:'cap/emb-home2.png'});
 await b.close();
