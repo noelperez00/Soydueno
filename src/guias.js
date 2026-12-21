@@ -58,7 +58,7 @@ export const GUIAS = [
       'La propiedad es suya cuando el Registro de Títulos emite el certificado de título a su nombre.',
     ],
     secciones: [
-      { h: '1. Elija la propiedad y visítela', p: ['Vea fotos, videos y el plan de pagos. Si no puede viajar, pida una visita por videollamada y que le muestren el inmueble completo, la calle y el sector.'] },
+      { h: '1. Elija la propiedad y visítela', p: ['Vea fotos, videos y el plan de pagos. Antes de decidir, visite el inmueble, la calle y el sector. Si no puede viajar, envíe a una persona de confianza.'] },
       { h: '2. Verifique el título antes de pagar', p: [
         'Su abogado debe pedir al Registro de Títulos la certificación del estado jurídico del inmueble: muestra quién es el dueño y si tiene hipotecas, embargos u otras cargas. También conviene que un agrimensor confirme que el inmueble coincide con el plano y con el título.',
         'Desconfíe de quien le pida dinero sin contrato ni garantías.',
