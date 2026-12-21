@@ -1,0 +1,35 @@
+name: Videos con Google
+
+# Fotos (Gemini Image) y videos con voz (Veo 3.1) para Instagram de Soy Dueño. Se lanza a mano.
+on:
+  workflow_dispatch:
+    inputs:
+      modo: { description: 'imagen, video u oir', required: true, default: 'imagen' }
+      texto: { description: 'Lo que se pide a Google', required: true, default: '-' }
+      nombre: { description: 'Nombre del archivo', required: true }
+      extra: { description: 'Cantidad de fotos (imagen)', required: false, default: '' }
+      ref: { description: 'Foto de referencia ya subida (veo/...)', required: false, default: '' }
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  veo:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q pillow
+      - name: Pedir a Google
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          MODO: ${{ inputs.modo }}
+          TEXTO: ${{ inputs.texto }}
+          NOMBRE: ${{ inputs.nombre }}
+          EXTRA: ${{ inputs.extra }}
+          REF: ${{ inputs.ref }}
+        run: python redes/veo.py "$MODO" "$TEXTO" "$NOMBRE" "$EXTRA"
