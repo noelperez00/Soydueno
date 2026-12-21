@@ -76,6 +76,36 @@ export async function tarjeta(d, F) {
   return await c.encodeJPEG(86);
 }
 
+
+// Tarjeta de lista (portada, provincia, sector, zona, selección, guía): texto a la izquierda y mosaico de 3 fotos.
+export async function tarjetaLista(d, F) {
+  const c = new Image(W, H).fill(rgba(NAVY));
+  const PX = 500, RW = W - PX + 40, G = 6;
+  const fotos = d.fotos.filter(Boolean);
+  const pon = async (b, x, y, w, h) => { try { c.composite(cubre(await Image.decode(b), w, h), x, y); } catch {} };
+  if (fotos.length >= 3) {
+    const h1 = 386, h2 = H - h1 - G, w2 = Math.floor((RW - G) / 2);
+    await pon(fotos[0], PX - 40, 0, RW, h1);
+    await pon(fotos[1], PX - 40, h1 + G, w2, h2);
+    await pon(fotos[2], PX - 40 + w2 + G, h1 + G, RW - w2 - G, h2);
+  } else if (fotos.length) await pon(fotos[0], PX - 40, 0, RW, H);
+  const fade = new Image(300, H);
+  for (let x = 0; x < 300; x++) { const a = Math.round(255 * Math.pow(1 - x / 300, 1.6)); fade.drawBox(x, 0, 1, H, rgba(NAVY, a)); }
+  c.composite(fade, PX - 40, 0);
+  const X = 56;
+  if (F.logo) c.composite(await Image.decode(F.logo), X - 6, 34);
+  rect(c, X, 140, 64, 4, rgba(BLUE));
+  let y = 172;
+  if (d.chip) { const t = await texto(F.semi, 19, d.chip, rgba([255, 255, 255])); pill(c, X, y, t.width + 36, 40, rgba(BLUE)); c.composite(t, X + 18, y + 9); y += 62; } else y += 18;
+  let ts = 46; while (ts > 34 && (await corta(F.bold, ts, d.titulo, 420)).length > 2) ts -= 2;
+  for (const l of await corta(F.bold, ts, d.titulo, 420)) { c.composite(await texto(F.bold, ts, l, rgba([255, 255, 255])), X, y); y += ts + 10; }
+  y += 6;
+  if (d.precio) { let ps = 40; while (ps > 28 && await ancho(F.bold, ps, d.precio) > 420) ps -= 2; c.composite(await texto(F.bold, ps, d.precio, rgba([255, 255, 255])), X, y); y += ps + 18; }
+  if (d.sub) for (const l of await corta(F.med, 22, d.sub, 420)) { c.composite(await texto(F.med, 22, l, rgba(SKY)), X, y); y += 30; }
+  c.composite(await texto(F.semi, 20, 'soydueno.com', rgba([255, 255, 255])), X, H - 50);
+  return await c.encodeJPEG(86);
+}
+
 // --- Servicio: GET ?id=… devuelve la tarjeta JPEG de la propiedad ---
 const URL_SB = Deno.env.get('SUPABASE_URL')!, KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 const R = 'https://soydueno.com/og-recursos/';
@@ -84,8 +114,17 @@ const recursos = async () => F || (F = Object.fromEntries(await Promise.all([['b
 const rest = (p: string) => fetch(URL_SB + '/rest/v1/' + p, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } }).then(r => r.ok ? r.json() : []);
 const usd = (n: number) => 'US$' + Math.round(n).toLocaleString('en-US');
 const SIN = /^(solar|terreno|local|nave|finca)/i;
+const okFoto = (f: string) => /^(https:\/\/soydueno\.com)?\/img\/[a-z0-9\/_.-]{1,120}$/i.test(f) || /^https:\/\/iupuqxexefuypcypdpil\.supabase\.co\/storage\/v1\/object\/public\/[a-z0-9\/_.-]{1,160}$/i.test(f);
+const trae = async (f: string) => { try { return new Uint8Array(await (await fetch(new URL(f, 'https://soydueno.com').href)).arrayBuffer()); } catch { return null; } };
 Deno.serve(async req => {
-  const id = new URL(req.url).searchParams.get('id') || '';
+  const q = new URL(req.url).searchParams;
+  if (q.get('lista') === '1') {
+    const lim = (x: string | null, n: number) => (x || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+    const fotos = await Promise.all((q.get('f') || '').split(',').filter(okFoto).slice(0, 3).map(trae));
+    const jpg = await tarjetaLista({ chip: lim(q.get('c'), 40), titulo: lim(q.get('t'), 90) || 'Soy Dueño', precio: lim(q.get('p'), 30), sub: lim(q.get('s'), 110), fotos }, await recursos());
+    return new Response(jpg, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
+  }
+  const id = q.get('id') || '';
   if (!/^[a-z0-9-]{3,90}$/.test(id)) return new Response('id', { status: 400 });
   const [[p], T] = await Promise.all([rest('catalogo?select=id,title,type,sector,city,prov,zone,price,m2,beds,baths,park,amen,foto,unidades,pso,neg,status,plan&id=eq.' + id), rest('tasas_bancos?select=tasa,deuda,moneda&moneda=eq.USD')]);
   if (!p) return new Response('no', { status: 404 });
