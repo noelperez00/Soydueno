@@ -62,6 +62,8 @@ def disp(p):
     return [u for u in (p.get('unidades') or []) if u.get('s') == 'D' and u.get('p')]
 
 def precio(p):
+    if p.get('pso') and p.get('price') and float(p.get('m2') or 0) > 0:
+        return f'{usd(round(float(p["price"]) / float(p["m2"])))} el m²'
     U = disp(p)
     if U: return 'Desde ' + usd(min(float(u['p']) for u in U))
     return usd(p['price']) if p.get('price') else 'Precio a consultar'
@@ -73,7 +75,7 @@ def es_solar(p):
     return (p.get('type') or '').lower() in ('solar', 'terreno', 'solares')
 
 def m2txt(p):
-    if es_solar(p) and p.get('price') and float(p.get('m2') or 0) > 0 and not disp(p):
+    if es_solar(p) and not p.get('pso') and p.get('price') and float(p.get('m2') or 0) > 0 and not disp(p):
         return f'{usd(float(p["price"]) / float(p["m2"]))} el m²'
     return ''
 
@@ -84,6 +86,8 @@ def entrega(p):
     return ''
 
 def chip(p):
+    if p.get('pso'):
+        return ('Venta por solares', '')
     if p.get('estado') in OBRA:
         en = entrega(p)
         return (p['estado'] + (f' · Entrega {en}' if en else ''), 'am')
@@ -98,6 +102,7 @@ def det(p):
     b = float(p.get('baths') or 0)
     if b: x.append(f'{b:g} baño{"" if b == 1 else "s"}'.replace('.5', '½'))
     m = float(p.get('m2') or 0)
+    if p.get('pso') and m: return f'Se vende por solares · Terreno completo de {m:,.0f} m²'
     if m: x.append(('Desde ' if disp(p) and not es_solar(p) else '') + f'{m:,.0f} m²')
     return ' · '.join(x)
 

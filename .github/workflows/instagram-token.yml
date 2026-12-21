@@ -1,0 +1,39 @@
+name: Revisar token de Instagram
+
+# Cada lunes revisa el token de Instagram de Soy Dueño. Si vence en menos de 10 días o ya no sirve, falla y GitHub avisa por correo.
+on:
+  schedule:
+    - cron: '23 13 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Revisar y renovar
+        env:
+          TOK: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, sys, urllib.request, urllib.error
+          t = os.environ.get('TOK') or ''
+          if not t: print('Instagram aún no está conectado.'); sys.exit(0)
+          def get(u):
+              try: return json.load(urllib.request.urlopen(u, timeout=30))
+              except urllib.error.HTTPError as e: return {'error': json.loads(e.read().decode() or '{}').get('error', {'code': e.code})}
+          if t.startswith('IG'):
+              r = get('https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=' + t)
+              if 'error' in r: sys.exit(f"El token de Instagram no sirve: {r['error']}")
+              dias = int(r.get('expires_in', 0)) // 86400
+              print('Token renovado; vence en', dias, 'días')
+              if dias < 10: sys.exit('El token de Instagram vence pronto: hay que generar uno nuevo.')
+          else:
+              r = get('https://graph.facebook.com/v21.0/me?fields=id&access_token=' + t)
+              if 'error' in r: sys.exit(f"El token de Instagram no sirve: {r['error']}")
+              print('Token de página activo.')
+          PY
