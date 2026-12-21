@@ -38,7 +38,7 @@ await g.addInitScript(()=>{window.__abre=[];window.open=(u)=>{window.__abre.push
 await g.goto(B+'/panel/');await g.waitForSelector('#e-clave');await g.fill('#e-correo','prueba@example.com');await g.fill('#e-clave','clave-de-prueba-123');await g.click('#ent form>.b');
 await g.waitForSelector('#ent',{state:'hidden',timeout:20000}).catch(async()=>{console.log('R MAL no entró',await g.innerText('#ent').catch(()=>'' ));await g.screenshot({path:'cap/entrada.png'});console.log('R pedidos',REQ.slice(-15).join(' | '));console.log('R errs',errs.join(' | '))});await g.waitForTimeout(1500);
 const cierra0=async()=>{await g.keyboard.press('Escape');await g.waitForTimeout(200);await g.evaluate(()=>{try{document.querySelector('#dlg').close()}catch{}})};
-const T=async(n,f)=>{try{await f()}catch(e){console.log('R MAL',n,String(e.message).split('\n')[0])}};
+const T=async(n,f)=>{try{await f()}catch(e){console.log('R MAL',n,String(e.message).split('\n').filter(l=>/Timeout|intercepts|outside|visible|waiting for/.test(l)).slice(0,3).join(' / ').slice(0,300))}};
 const clk=async s=>{await g.locator(s).first().click({timeout:4000});await g.waitForTimeout(700)};
 const dlgT=()=>g.evaluate(()=>document.querySelector('#dlg')?.open?document.querySelector('#dt').textContent:'');
 await T('hoy',async()=>{console.log('R vista inicial',await g.textContent('#tt'));console.log('R menu real',await g.evaluate(()=>[...document.querySelectorAll('#nav button')].map(b=>b.innerText.trim()).join(' · ')));
@@ -48,6 +48,7 @@ await T('marcar atendido',async()=>{const n0=await g.locator('#db [data-a="intOk
 await T('30 dias',async()=>{await clk('#db [data-a="intL"][data-x="30"]');console.log('R 30 dias',(await g.innerText('#ilb')).replace(/\n/g,' '))});
 await T('cliente desde interesado',async()=>{await clk('#db [data-a="intC"]');console.log('R formulario',await dlgT(),await g.locator('#db [name="prop"]').inputValue().catch(()=>'?'));await g.screenshot({path:'cap/r-cliente.png'});await g.keyboard.press('Escape')});
 await T('estadisticas',async()=>{await cierra0();await clk('#nav [data-x="estadisticas"]');await g.waitForTimeout(800);for(const [k,s] of [['personas','.kp [data-a="anl"]'],['interesados','.kp [data-a="intL"]'],['clientes','.kp [data-x="clientes"]'],['visitas','.kp [data-x="visitas"]'],['ventas','.kp [data-a="coms"]']]){await cierra0();await clk('#nav [data-x="estadisticas"]');await clk('#v-estadisticas '+s);console.log('R toca',k,'->',await dlgT()||await g.textContent('#tt'))}});
+await T('ficha cliente',async()=>{await cierra0();await g.evaluate(()=>{const x=document.createElement('button');x.dataset.a='cNew';document.body.append(x);x.click();x.remove()});await g.waitForTimeout(600);await g.screenshot({path:'cap/r-nuevo.png'});await cierra0()});
 await T('captacion',async()=>{await cierra0();await clk('#me');await clk('#db [data-a="capV"]');console.log('R captacion ->',await g.textContent('#tt'))});
 await cierra0();await g.evaluate(()=>document.querySelector('#nav [data-x="hoy"]')?.click());await g.waitForTimeout(400);
 await g.evaluate(()=>{const x=document.createElement('button');x.dataset.a='demoOn';document.body.append(x);x.click();x.remove()});await g.waitForTimeout(800);
@@ -71,7 +72,7 @@ for(const v of VIEWS){await irA(v.x);await g.screenshot({path:`cap/v-${v.x}.png`
     const L2=(await vis('#dlg [data-a]')).filter(x=>!['close','x'].includes(x.a)&&!NO.has(x.a));
     for(const i2 of L2.slice(0,25)){const k2='D|'+i2.a+'|'+i2.x;if(probados.has(k2))continue;probados.add(k2);
      const e2=g.locator(`#dlg [data-a="${i2.a}"]${i2.x?`[data-x="${i2.x}"]`:''}`).first();if(!await e2.count())continue;const a0=await firma();
-     try{await e2.click({timeout:2500})}catch{muertos.push(`${v.t} → ${dt} → «${i2.t}» (${i2.a}): no se puede tocar`);continue}
+     try{await e2.click({timeout:2500})}catch(er){muertos.push(`${v.t} → ${dt} → «${i2.t}» (${i2.a}): no se puede tocar · `+String(er.message).split('\n').filter(l=>/intercepts|outside|not visible|detached/.test(l)).slice(0,1).join('').slice(0,160));continue}
      await g.waitForTimeout(700);if(a0===await firma())muertos.push(`${v.t} → ${dt} → «${i2.t}» (${i2.a})`);
      await irA(v.x);await el.click({timeout:2500}).catch(()=>{});await g.waitForTimeout(500)}}}}
  }}
