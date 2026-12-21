@@ -37,10 +37,10 @@ const cierra=async()=>{for(let i=0;i<4;i++){const o=await g.evaluate(()=>documen
 const vis=async(sel)=>g.evaluate(s=>[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility!=='hidden'&&!e.disabled&&!e.closest('[hidden]')}).map((e,i)=>({a:e.dataset.a,id:e.dataset.id||'',x:e.dataset.x||'',t:(e.innerText||e.getAttribute('aria-label')||e.title||'').trim().replace(/\s+/g,' ').slice(0,50),i})),sel);
 const VIEWS=await g.evaluate(()=>[...document.querySelectorAll('#nav [data-a="nav"]')].map(e=>({x:e.dataset.x,t:e.innerText.trim()})));
 console.log('R menu',VIEWS.map(v=>v.t).join(' · '));
-const muertos=[],probados=new Set(),dialogos={};
+const NO=new Set(['out','out2','demoOff','salir','push']);const muertos=[],probados=new Set(),dialogos={};
 const irA=async v=>{await cierra();await g.evaluate(x=>document.querySelector(`#nav [data-a="nav"][data-x="${x}"]`)?.click(),v);await g.waitForTimeout(500);await g.evaluate(()=>scrollTo(0,0))};
 for(const v of VIEWS){await irA(v.x);await g.screenshot({path:`cap/v-${v.x}.png`,fullPage:true});
- const L=(await vis('main [data-a], section:not([hidden]) [data-a], #tb [data-a]')).filter(x=>x.a!=='nav');
+ const L=(await vis('main [data-a], section:not([hidden]) [data-a], #tb [data-a]')).filter(x=>x.a!=='nav'&&!NO.has(x.a));
  console.log('R vista',v.t,'botones',L.length);
  for(const it of L.slice(0,45)){const k=it.a+'|'+it.x;if(probados.has(k)&&!['prop','client','ase'].includes(it.a))continue;probados.add(k);
   await irA(v.x);const sel=`section:not([hidden]) [data-a="${it.a}"]${it.id?`[data-id="${it.id}"]`:''}${it.x?`[data-x="${it.x}"]`:''}`;
@@ -49,7 +49,7 @@ for(const v of VIEWS){await irA(v.x);await g.screenshot({path:`cap/v-${v.x}.png`
   await g.waitForTimeout(700);const f1=await firma();
   if(f0===f1)muertos.push(`${v.t} → «${it.t}» (${it.a})`);
   else{const o=JSON.parse(f1);if(o.dl){const dt=o.dl.split('|')[0];if(!dialogos[dt]){dialogos[dt]=1;await g.screenshot({path:`cap/d-${Object.keys(dialogos).length}.png`});
-    const L2=(await vis('#dlg [data-a]')).filter(x=>!['close','x'].includes(x.a));
+    const L2=(await vis('#dlg [data-a]')).filter(x=>!['close','x'].includes(x.a)&&!NO.has(x.a));
     for(const i2 of L2.slice(0,25)){const k2='D|'+i2.a+'|'+i2.x;if(probados.has(k2))continue;probados.add(k2);
      const e2=g.locator(`#dlg [data-a="${i2.a}"]${i2.x?`[data-x="${i2.x}"]`:''}`).first();if(!await e2.count())continue;const a0=await firma();
      try{await e2.click({timeout:2500})}catch{muertos.push(`${v.t} → ${dt} → «${i2.t}» (${i2.a}): no se puede tocar`);continue}
