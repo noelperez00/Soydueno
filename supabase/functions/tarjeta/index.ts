@@ -126,12 +126,13 @@ Deno.serve(async req => {
   }
   const id = q.get('id') || '';
   if (!/^[a-z0-9-]{3,90}$/.test(id)) return new Response('id', { status: 400 });
-  const [[p], T] = await Promise.all([rest('catalogo?select=id,title,type,sector,city,prov,zone,price,m2,beds,baths,park,amen,foto,unidades,pso,neg,status,plan&id=eq.' + id), rest('tasas_bancos?select=tasa,deuda,moneda&moneda=eq.USD')]);
+  const [[p], T] = await Promise.all([rest('catalogo?select=id,title,type,sector,city,prov,zone,price,m2,beds,baths,park,amen,foto,unidades,pso,neg,status,plan,prd&id=eq.' + id), rest('tasas_bancos?select=tasa,deuda,moneda&moneda=eq.USD')]);
   if (!p) return new Response('no', { status: 404 });
   const libres = (p.unidades || []).filter((u: any) => u.s === 'D');
   const v = +p.price || 0, sin = SIN.test(p.type || '');
   let linea2 = '';
-  if (v && (sin || p.pso) && +p.m2) linea2 = usd(v / +p.m2) + ' el m²';
+  if (+p.prd && +p.m2) linea2 = 'RD$' + Math.round(+p.prd / +p.m2).toLocaleString('en-US') + ' el m²';
+  else if (v && (sin || p.pso) && +p.m2) linea2 = usd(v / +p.m2) + ' el m²';
   else if (v) {
     const S = T.reduce((s: number, x: any) => s + +x.deuda, 0), t = S ? Math.round(T.reduce((s: number, x: any) => s + x.tasa * x.deuda, 0) / S * 100) / 100 : 8.78;
     const n = (+p.plan?.firma || 0) + (+p.plan?.obra || 0), ip = Math.max(20, n > 0 && n < 100 ? n : 0); // inicial del proyecto, mínimo 20 %
@@ -149,7 +150,7 @@ Deno.serve(async req => {
   let foto: Uint8Array | null = null;
   try { if (p.foto) foto = new Uint8Array(await (await fetch(new URL(p.foto, 'https://soydueno.com').href)).arrayBuffer()); } catch { foto = null; }
   const jpg = await tarjeta({ foto, chip: [tipo, p.sector].filter(Boolean).join(' · '), titulo: p.title, lugar,
-    precio: v ? (libres.length > 1 ? 'Desde ' : '') + usd(v) : 'Consultar precio', antes: p.status === 'Reservada' ? 'Reservada' : (p.neg ? 'Precio negociable' : ''), linea2, datos,
+    precio: +p.prd ? 'RD$' + Math.round(+p.prd).toLocaleString('en-US') : v ? (libres.length > 1 ? 'Desde ' : '') + usd(v) : 'Consultar precio', antes: p.status === 'Reservada' ? 'Reservada' : (p.neg ? 'Precio negociable' : ''), linea2, datos,
     pie: sin ? 'Fotos, ubicación y visita' : 'Fotos, cuota y visita' }, f);
   return new Response(jpg, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
 });
