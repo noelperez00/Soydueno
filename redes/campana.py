@@ -3,8 +3,8 @@
 Uso: python redes/campana.py <pieza>
   historia_propiedad   8:40 AM  Historia: la propiedad del día
   carrusel_propiedad  10:15 AM  Carrusel: la propiedad del día (portada, fotos, ficha y contacto)
-  historia_dato        1:20 PM  Historia: «¿Sabía que…?» con un dato de las guías del comprador
-  post_tarde           4:10 PM  Lunes, miércoles y viernes: carrusel de una guía. Los demás días: otra propiedad
+  historia_dato        1:20 PM  Historia: «Santiago crece», una cifra de la ciudad (alterna los temas)
+  post_tarde           4:10 PM  Lunes, miércoles y viernes: «Lo que está pasando en Santiago». Martes y jueves: zonas en desarrollo. Fin de semana: otra propiedad
   reel_propiedad       7:05 PM  Reel con las fotos de otra propiedad
   historia_noche       9:00 PM  Historia: otra propiedad (o las unidades disponibles de un proyecto)
 Cada pieza sale una sola vez al día (FORZAR=1 para repetir). SOLO_ARMAR=1 arma sin publicar.
@@ -196,13 +196,26 @@ def pieza_carrusel_propiedad(L, G):
 def crece():
     return json.load(open(os.path.join(AQUI, 'crece.json'), encoding='utf-8'))
 
+def mezclado(D):
+    """Alterna los temas (movilidad, aeropuerto, construcción…) para no repetir el mismo tema varios días seguidos."""
+    T = list(dict.fromkeys(d['tema'] for d in D)); G = [[d for d in D if d['tema'] == t] for t in T]
+    return [g[i] for i in range(max(map(len, G))) for g in G if i < len(g)]
+
 def pieza_historia_dato(L, G):
-    D = crece(); d = D[k_dia() % len(D)]
+    D = mezclado(crece()); d = D[k_dia() % len(D)]
     return 'historia', [dict(v='cifra', ey=f'Santiago crece · {d["tema"]}', cifra=d['cifra'], texto=d['texto'], pie=f'Fuente: {d["fuente"]}')], None
 
 def carrusel_crece():
-    D = crece(); n = len(D); a = (k_dia() // 2 * 4) % n
-    X = [D[(a + i) % n] for i in range(4)]
+    D = crece(); c = k_dia() // 2
+    T = list(dict.fromkeys(d['tema'] for d in D))
+    h = mezclado(D)[k_dia() % len(D)]  # la cifra de la historia de hoy no se repite en el carrusel
+    X = []
+    for i in range(len(T)):  # hasta 4 temas distintos
+        if len(X) == 4: break
+        g = [d for d in D if d['tema'] == T[(c + i) % len(T)]]
+        x = g[c % len(g)]
+        if x is h and len(g) > 1: x = g[(c + 1) % len(g)]
+        if x is not h: X.append(x)
     S = [dict(v='guia', ey='Santiago crece', titulo='Lo que está pasando en Santiago', texto='Obras, inversión y crecimiento en la ciudad.', sw='Deslice', oscuro=True)]
     S += [dict(v='cifra', ey=f'Santiago crece · {d["tema"]}', cifra=d['cifra'], texto=d['texto'], pie='Fuente: ' + d['fuente']) for d in X]
     S.append(dict(v='cta', titulo='Invierta en la ciudad que crece.', texto='Apartamentos, casas y solares en venta en las zonas de mayor desarrollo de Santiago.'))
