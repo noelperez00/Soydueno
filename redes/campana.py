@@ -86,12 +86,10 @@ def entrega(p):
     return ''
 
 def chip(p):
-    if p.get('pso'):
-        return ('Venta por solares', '')
     if p.get('estado') in OBRA:
         en = entrega(p)
         return (p['estado'] + (f' · Entrega {en}' if en else ''), 'am')
-    if p.get('estado') == 'Lista':
+    if p.get('estado') == 'Lista' and not es_solar(p):
         return ('Lista para entregar', 'v')
     return (p.get('type') or 'Propiedad', '')
 
@@ -136,9 +134,24 @@ def elegir(L, salto, usadas=()):
         if p['id'] not in usadas: return p
     return L[(k_dia() + salto) % n]
 
+def specs(p):
+    x = []
+    n = int(p.get('beds') or 0)
+    if n: x.append((str(n), 'Habitaci' + ('ón' if n == 1 else 'ones')))
+    b = float(p.get('baths') or 0)
+    if b: x.append((f'{b:g}'.replace('.5', '½'), 'Baño' + ('' if b == 1 else 's')))
+    m = float(p.get('m2') or 0)
+    if m: x.append((f'{m:,.0f}', 'm²' + (' desde' if disp(p) and not es_solar(p) else (' en total' if p.get('pso') else ''))))
+    return x[:3]
+
 def portada(p):
     c, cc = chip(p)
-    return dict(v='portada', foto=p['fotos'][0], titulo=p['title'], lugar=lugar(p), precio=precio(p), m2txt=m2txt(p), det=det(p), chip=c, chipc=cc)
+    pre, pr = '', precio(p)
+    if pr.startswith('Desde '): pre, pr = 'Desde', pr[6:]
+    elif p.get('pso'): pre = 'Venta por solares'
+    elif m2txt(p): pre = m2txt(p)
+    return dict(v='portada', foto=p['fotos'][0], titulo=p['title'], lugar=lugar(p), precio=pr, pre=pre, specs=specs(p),
+                ey=f'En venta · {p.get("type") or "Propiedad"}', chip=c if cc else '', chipc=cc)
 
 def caption(p):
     t = f'{p["title"]}, en {lugar(p)}.\n\n{precio(p)}'
@@ -150,7 +163,7 @@ def caption(p):
     U = disp(p)
     if U: t += f'\n\n{len(U)} unidad{"" if len(U) == 1 else "es"} disponible{"" if len(U) == 1 else "s"} en este momento.'
     t += (f'\n\nVea todas las fotos y calcule su cuota en soydueno.com (enlace en la biografía).'
-          f'\nEscríbanos por WhatsApp al {WA} para coordinar una visita, en persona o por videollamada.')
+          f'\nEscríbanos por WhatsApp al {WA} para coordinar su visita.')
     return t + TAGS
 
 def carrusel_de(p):
@@ -190,7 +203,7 @@ def pieza_post_tarde(L, G):
         g = G[(k_dia() // 2) % len(G)]
         S = [dict(v='guia', titulo=g['corto'], texto=g['desc'])]
         S += [dict(v='clave', n=i + 1, tema=g['corto'], texto=c) for i, c in enumerate(g['claves'])]
-        S.append(dict(v='cta', titulo='¿Tiene preguntas sobre su compra?', texto='Le explicamos cada paso, desde la búsqueda hasta el cierre.'))
+        S.append(dict(v='cta', titulo='¿Tiene preguntas sobre su compra?', texto='Le acompañamos en cada paso, desde la búsqueda hasta el cierre.'))
         cap = (f'{g["corto"]}: lo esencial en {len(g["claves"])} puntos.\n\n' + '\n'.join(f'• {c}' for c in g['claves']) +
                f'\n\nLa guía completa, con sus fuentes oficiales, está en soydueno.com/guias (enlace en la biografía).'
                f'\nEscríbanos por WhatsApp al {WA} si tiene dudas sobre su compra.' + TAGS)
