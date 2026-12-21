@@ -193,20 +193,28 @@ def pieza_carrusel_propiedad(L, G):
     p = prop_de('carrusel_propiedad', L)
     return 'carrusel', carrusel_de(p), caption(p)
 
+def santiago():
+    return json.load(open(os.path.join(AQUI, 'santiago.json'), encoding='utf-8'))
+
 def pieza_historia_dato(L, G):
-    claves = [(g, c) for g in G for c in g['claves']]
-    g, c = claves[k_dia() % len(claves)]
-    return 'historia', [dict(v='dato', texto=c, pie=f'Guía completa: soydueno.com/guias/{g["slug"]}')], None
+    D = santiago(); d = D[k_dia() % len(D)]
+    return 'historia', [dict(v='dato', ey='Santiago en datos', texto=d['texto'], pie=f'Fuente: {d["fuente"]}')], None
+
+INTRO = {'Historia': 'Cinco siglos de historia en la Ciudad Corazón.', 'El Monumento': 'El símbolo de la ciudad tiene su propia historia.',
+         'Cultura': 'Tradiciones y espacios que hacen única a Santiago.', 'La ciudad hoy': 'Una ciudad que sigue creciendo.',
+         'Orgullo santiaguero': 'Lo que hace sentir orgulloso a todo santiaguero.'}
 
 def pieza_post_tarde(L, G):
     if hoy().weekday() in (0, 2, 4):
-        g = G[(k_dia() // 2) % len(G)]
-        S = [dict(v='guia', titulo=g['corto'], texto=g['desc'])]
-        S += [dict(v='clave', n=i + 1, tema=g['corto'], texto=c) for i, c in enumerate(g['claves'])]
-        S.append(dict(v='cta', titulo='¿Tiene preguntas sobre su compra?', texto='Le acompañamos en cada paso, desde la búsqueda hasta el cierre.'))
-        cap = (f'{g["corto"]}: lo esencial en {len(g["claves"])} puntos.\n\n' + '\n'.join(f'• {c}' for c in g['claves']) +
-               f'\n\nLa guía completa, con sus fuentes oficiales, está en soydueno.com/guias (enlace en la biografía).'
-               f'\nEscríbanos por WhatsApp al {WA} si tiene dudas sobre su compra.' + TAGS)
+        D = santiago(); temas = list(dict.fromkeys(d['tema'] for d in D))
+        t = temas[(k_dia() // 2) % len(temas)]; X = [d for d in D if d['tema'] == t][:4]
+        S = [dict(v='guia', ey='Santiago en datos', titulo=t, texto=INTRO.get(t, ''), sw='Deslice', oscuro=True)]
+        S += [dict(v='clave', n=i + 1, tema=f'Santiago · {t}', texto=d['texto'], pie='Fuente: ' + d['fuente']) for i, d in enumerate(X)]
+        S.append(dict(v='cta', titulo='Viva en Santiago.', texto='Apartamentos, casas y solares en venta en las mejores zonas de la ciudad.'))
+        fuentes = ', '.join(dict.fromkeys(d['fuente'] for d in X))
+        cap = (f'Santiago en datos: {t.lower()}.\n\n' + '\n'.join(f'• {d["texto"]}' for d in X) +
+               f'\n\nFuentes: {fuentes}.\n\nConozca las propiedades en venta en Santiago en soydueno.com (enlace en la biografía).'
+               f'\nEscríbanos por WhatsApp al {WA} para coordinar su visita.' + TAGS)
         return 'carrusel', S, cap
     p = prop_de('post_tarde', L)
     return 'carrusel', carrusel_de(p), caption(p)
@@ -301,7 +309,7 @@ def main():
         print('Instagram aún no está conectado (faltan los secretos IG_USER_ID e IG_ACCESS_TOKEN). No se publicó nada.'); return
     L = catalogo()
     if not L: sys.exit('No hay propiedades publicadas con fotos.')
-    tipo, S, cap = PIEZAS[pieza](L, guias())
+    tipo, S, cap = PIEZAS[pieza](L, None)
     print(json.dumps({'pieza': pieza, 'tipo': tipo, 'diapositivas': len(S)}, ensure_ascii=False))
     if cap: print(cap)
     rutas = fotos(S, historia=tipo in ('historia', 'reel'))

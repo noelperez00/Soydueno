@@ -57,7 +57,8 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .gp .nu{font-size:120px;font-weight:700;color:var(--l);line-height:1;letter-spacing:-.04em}
 .gp .tx{font-size:52px;line-height:1.25;font-weight:600;letter-spacing:-.015em;margin-top:30px}
 .gp .sw{margin-top:auto;margin-bottom:100px;font-size:26px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--a)}
-.gp .ft{margin-top:auto;margin-bottom:110px;font-size:28px;color:var(--g)}
+.gp .ft{margin-top:auto;margin-bottom:110px;font-size:26px;color:var(--g2)}
+.dk{background:var(--n);color:#fff}.dk .ey,.dk .sw{color:#c8d8e6}.dk .gp p{color:#dbe7f1}.dk .gp .ln{background:#fff}.dk .gp h2{font-size:110px}
 .lgb{position:absolute;right:88px;bottom:96px;height:46px}
 .h .gp{padding:300px 88px 0}
 .h .gp .tx{font-size:60px}
@@ -84,9 +85,9 @@ const V = {
     </div>${p.nota ? `<div class="nt">${e(p.nota)}</div>` : ''}<img class="lgp" src="logo_azul.svg"></div>`,
   cta: (p, h) => `<div class="${cls(h)}"><div class="ct"><img class="lgc" src="logo_azul.svg"><h2>${e(p.titulo || 'Agende su visita.')}</h2><p>${e(p.texto || 'Le acompañamos desde la primera visita hasta la firma.')}</p>
     <div class="bt"><div>${WA}<span><small>WhatsApp</small>809-857-6995</span></div><div>${WEB}<span><small>Fotos, planos y cuota</small>soydueno.com</span></div></div></div></div>`,
-  guia: (p, h) => `<div class="${cls(h)} wb"><div class="gp"><div class="ey">Guía del comprador</div><h2>${e(p.titulo)}</h2><div class="ln"></div><p>${e(p.texto)}</p><div class="sw">Deslice para ver lo esencial</div></div><img class="lgb" src="logo_azul.svg"></div>`,
-  clave: (p, h) => `<div class="${cls(h)}"><div class="gp"><div class="nu">${String(p.n).padStart(2, '0')}</div><div class="ey" style="margin-top:20px">${e(p.tema)}</div><div class="tx">${e(p.texto)}</div></div><img class="lgb" src="logo_azul.svg"></div>`,
-  dato: (p, h) => `<div class="${cls(h)} wb"><div class="gp"><div class="ey">¿Sabía que…?</div><div class="ln"></div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_azul.svg"></div>`,
+  guia: (p, h) => `<div class="${cls(h)} ${p.oscuro ? 'dk' : 'wb'}"><div class="gp"><div class="ey">${e(p.ey || 'Guía del comprador')}</div><h2>${e(p.titulo)}</h2><div class="ln"></div><p>${e(p.texto)}</p><div class="sw">${e(p.sw || 'Deslice para ver lo esencial')}</div></div><img class="lgb" src="${p.oscuro ? 'logo_blanco.svg' : 'logo_azul.svg'}"></div>`,
+  clave: (p, h) => `<div class="${cls(h)}"><div class="gp"><div class="nu">${String(p.n).padStart(2, '0')}</div><div class="ey" style="margin-top:20px">${e(p.tema)}</div><div class="tx">${e(p.texto)}</div>${p.pie ? `<div class="ft">${e(p.pie)}</div>` : ''}</div><img class="lgb" src="logo_azul.svg"></div>`,
+  dato: (p, h) => `<div class="${cls(h)} wb"><div class="gp"><div class="ey">${e(p.ey || '¿Sabía que…?')}</div><div class="ln"></div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_azul.svg"></div>`,
 };
 document.getElementById('r').innerHTML = (D.diapositivas || []).map(p => `<div class="d">${V[p.v](p, D.historia)}</div>`).join('');
 </script></body></html>
