@@ -34,7 +34,7 @@ d.text((W - m, H - int(96 * k)), 'US$175 el m²', font=f('Inter-SemiBold.otf', i
 d.text((W - m, H - int(52 * k)), 'Se vende completo', font=f('Inter-Regular.otf', int(26 * k)), fill=(214, 226, 236), anchor='rs')
 
 # Etiqueta del solar con su línea al centro del terreno
-t1, t2 = '5,681.26 m²', 'Solar con título'
+t1, t2 = '5,681.26 m²', 'Frente a Punta Rucia Lodge'
 F1, F2 = f('Inter-Bold.otf', int(46 * k)), f('Inter-Medium.otf', int(24 * k))
 w1 = d.textlength(t1, font=F1); w2 = d.textlength(t2, font=F2)
 bw, bh = max(w1, w2) + int(56 * k), int(112 * k)
