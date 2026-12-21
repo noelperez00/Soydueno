@@ -1,4 +1,4 @@
-# Plano de referencia del solar de El Embrujo III, dibujado con las coordenadas de la mensura catastral.
+# Plano de referencia del solar de El Embrujo III: parcela según la mensura catastral; se venden 2,600 m² dentro de ella tras el deslinde.
 # Norte arriba. Sin nombres de personas. Uso: python3 plano_embrujo.py salida.jpg
 import sys, math, io
 import cairocffi as cairo
@@ -69,8 +69,8 @@ path([(-60, -5), (-1.5, -2), (-1.5, 66), (-60, 66)]); c.fill()
 path([(70, 4), (200, 6), (200, 64), (68, 64)]); c.fill()
 
 # El solar
-path(LOT); c.set_source_rgba(*BLUE, 0.16); c.fill_preserve()
-c.set_source_rgb(*NAVY); c.set_line_width(4); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke()
+path(LOT); c.set_source_rgba(*BLUE, 0.12); c.fill_preserve()
+c.set_source_rgb(*NAVY); c.set_line_width(3); c.set_dash([14, 9]); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke(); c.set_dash([])
 for p in LOT:
     x, y = px(*p); c.arc(x, y, 5, 0, 2 * math.pi); c.set_source_rgb(1, 1, 1); c.fill_preserve(); c.set_source_rgb(*NAVY); c.set_line_width(2.5); c.stroke()
 
@@ -82,8 +82,9 @@ x, y = px(-48, 74.5); text('CAÑADA', x, y, 17, (0.27, 0.42, 0.52), True)
 # Área en el centro
 cx = sum(p[0] for p in LOT) / len(LOT); cy = sum(p[1] for p in LOT) / len(LOT)
 x, y = px(cx - 9, cy + 2)
-text('3,203.37 m²', x, y - 16, 46, NAVY, True)
-text('Solar con título', x, y + 32, 24, GRAY)
+text('2,600 m²', x, y - 40, 52, NAVY, True)
+text('Solar con título', x, y + 20, 24, GRAY)
+text('El vendedor hace el deslinde', x, y + 52, 20, GRAY)
 
 # Norte y escala
 nx, ny = W - 120, 110
@@ -100,9 +101,9 @@ for i in range(band_h):
     c.set_source_rgb(*NAVY); c.rectangle(0, H - band_h + i, W, 1); c.fill()
 m = 56
 text('El Embrujo III, Santiago', m, H - 92, 42, (1, 1, 1), True, 'l')
-text('Plano según la mensura catastral · Autopista Duarte, km 2', m, H - 46, 24, (0.84, 0.89, 0.93), anchor='l')
+text('Parcela según la mensura catastral · Autopista Duarte, km 2', m, H - 46, 24, (0.84, 0.89, 0.93), anchor='l')
 text('RD$20,000 el m²', W - m, H - 92, 40, (1, 1, 1), True, 'r')
-text('RD$64,067,400', W - m, H - 46, 24, (0.84, 0.89, 0.93), anchor='r')
+text('RD$52,000,000', W - m, H - 46, 24, (0.84, 0.89, 0.93), anchor='r')
 
 buf = io.BytesIO(); sf.write_to_png(buf); buf.seek(0)
 Image.open(buf).convert('RGB').save(OUT, quality=90)
