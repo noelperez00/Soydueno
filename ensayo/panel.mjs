@@ -1,2 +1,12 @@
-const r=await fetch('https://soydueno.com/cdn-cgi/trace');console.log('R trace',(await r.text()).split('\n').filter(l=>/^(loc|colo|ip)=/.test(l)).join(' '));
-const g=await fetch('https://soydueno.com/api/geo');console.log('R geo',g.status,(await g.text()).slice(0,300));
+import {webkit,devices} from 'playwright';
+const O='https://soydueno.com';
+let r=await fetch(O+'/api/equipo',{method:'POST',headers:{Origin:O}});console.log('R equipo sin sesion',r.status);
+r=await fetch(O+'/api/equipo',{method:'POST',headers:{Origin:O,Authorization:'Bearer '+'x'.repeat(40)}});console.log('R equipo token falso',r.status);
+r=await fetch(O+'/api/interes',{method:'POST',headers:{Origin:O,'Content-Type':'application/json','User-Agent':'Mozilla/5.0 (iPhone)'},body:JSON.stringify({sesion:'pruebacentro0001',clase:'Vista',propiedad:'siena',origen:'Directo'})});console.log('R desde centro de datos',r.status,await r.text());
+const b=await webkit.launch();const c=await b.newContext({...devices['iPhone 13']});const g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const er=[];g.on('pageerror',e=>er.push(e.message));
+await g.goto(O+'/propiedad/siena?de=whatsapp');await g.waitForTimeout(3000);
+console.log('R origen',await g.evaluate(()=>sessionStorage.getItem('sd-de')),'direccion',await g.evaluate(()=>location.pathname+location.search));
+await g.locator('[data-a="comparte"],[data-a="cpP"],button[aria-label*="Compartir"]').first().click().catch(e=>console.log('R sin boton',e.message.slice(0,80)));await g.waitForTimeout(1200);
+console.log('R enlace whatsapp',decodeURIComponent(await g.locator('a[data-cw]').first().getAttribute('href').catch(()=>'')).match(/soydueno\.com\S*/)?.[0]);
+console.log('R enlace copiar',await g.evaluate(()=>typeof CMP!=='undefined'&&CMP?CMP.u:'?'));
+console.log('R errores',er.join('|')||0);await b.close();

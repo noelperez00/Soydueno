@@ -43,7 +43,7 @@ async function dentro(){
  if(!data){try{sb.auth.stopAutoRefresh()}catch{}try{const v=localStorage.getItem('sd-panel');if(v){localStorage.setItem('sd-cliente',v);localStorage.removeItem('sd-panel')}}catch{}location.href='/?cuenta=1';return}
  if(!data.activo){await sb.auth.signOut({scope:'local'});entra();return falla('Su acceso no está activo.')}
  SD.yo=data;INA.marca(1);INA.vigila();try{await SD.traeEquipo()}catch{SD.equipo=[data]}
- document.body.classList.toggle('vend',!SD.dueno());try{localStorage.setItem('sd-equipo','1')}catch{}$('#ent').hidden=true;abrir();if(SD.dueno())sb.channel('v-equipo').on('postgres_changes',{event:'*',schema:'public',table:'equipo'},()=>SD.traeEquipo().catch(()=>{})).subscribe()}
+ document.body.classList.toggle('vend',!SD.dueno());try{localStorage.setItem('sd-equipo','1')}catch{}sb.auth.getSession().then(({data})=>{const k=data?.session?.access_token;if(k)fetch('/api/equipo',{method:'POST',keepalive:true,headers:{Authorization:'Bearer '+k}}).catch(()=>{})});$('#ent').hidden=true;abrir();if(SD.dueno())sb.channel('v-equipo').on('postgres_changes',{event:'*',schema:'public',table:'equipo'},()=>SD.traeEquipo().catch(()=>{})).subscribe()}
 $('#ent form').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const f=e.target,d=Object.fromEntries(new FormData(f));f.querySelector('.b').disabled=true;$('#ent .err').textContent='';
  try{
   if(inv){if(d.clave.length<10)return falla('La clave debe tener al menos 10 caracteres.');if(d.clave!==d.otra)return falla('Las claves no coinciden.');
