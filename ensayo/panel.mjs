@@ -13,7 +13,9 @@ const EST={dias:30,de:dia(29),a:dia(0),hoy:{personas:184,interesados:23,clientes
  lugares:[{c:'Santiago de los Caballeros',r:'Santiago',p:'DO',n:90},{c:'Nueva York',r:'NY',p:'US',n:30}],paises:[{p:'DO',n:120},{p:'US',n:64}],
  leads:[{id:'l1',nombre:'Ana Prueba',tel:'8095550111',correo:'',motivo:'Visita',prop:'Torre Mirador Gurabo',creado:new Date(Date.now()-36e5).toISOString(),atendida:false}],
  equipo:[{id:ID,nombre:'Dueño Prueba',rol:'dueno',activo:true,contactos:12,visitas:3,ventas:1,demora:8,vencidos:2,ultimo:new Date().toISOString(),cartera:7,ganado:8100}]};
-const rpc={estadisticas:EST,semana:null,resumen_eventos:[{evento:'whatsapp_cta_click',total:12,sesiones:9,ultimos7:5},{evento:'propiedad_compartida',total:6,sesiones:5,ultimos7:2}],embudo_altas:[{paso:'Abrió el formulario',total:10},{paso:'Envió',total:4}],cuota_pendientes:[],desarrolladores_lista:{propiedades:[],desarrolladores:[]},sb_estado:'Sin conectar',sms_estado:'Sin conectar'};
+const rpc={estadisticas:EST,semana:null,resumen_eventos:[{evento:'whatsapp_cta_click',total:12,sesiones:9,ultimos7:5},{evento:'propiedad_compartida',total:6,sesiones:5,ultimos7:2}],embudo_altas:[{paso:'Abrió el formulario',total:10},{paso:'Envió',total:4}],cuota_pendientes:[],desarrolladores_lista:{propiedades:[],desarrolladores:[],cambios:[]},sb_estado:'Sin conectar',sms_estado:'Sin conectar'};
+const hm=h=>new Date(Date.now()-h*36e5).toISOString();
+const INTER=[{id:1,sesion:'aaaaaaaaaaaa1',clase:'WhatsApp',propiedad_id:'p1',propiedad:'Torre Mirador Gurabo',origen:'WhatsApp',creado:hm(2),ciudad:'Santiago de los Caballeros'},{id:2,sesion:'aaaaaaaaaaaa1',clase:'Propiedad',propiedad_id:'p1',propiedad:'Torre Mirador Gurabo',origen:'WhatsApp',creado:hm(2.1),ciudad:'Santiago de los Caballeros'},{id:3,sesion:'bbbbbbbbbbbb2',clase:'Formulario',propiedad_id:'p1',propiedad:'Torre Mirador Gurabo',origen:'Instagram',creado:hm(30),ciudad:'Nueva York'},{id:4,sesion:'cccccccccccc3',clase:'Propiedad',propiedad_id:'p1',propiedad:'Torre Mirador Gurabo',origen:'Directo',creado:hm(50),ciudad:'Moca'}];
 const b=await chromium.launch();const ctx=await b.newContext({...devices['iPhone 13'],locale:'es-DO',timezoneId:'America/Santo_Domingo'});
 const REQ=[];await ctx.route(U+'/**',async r=>{const q=r.request();REQ.push(q.method()+' '+q.url().replace(U,'').slice(0,90));const u=new URL(q.url()),p=u.pathname,acc=q.headers()['accept']||'';
  const J=(o,s=200)=>r.fulfill({status:s,contentType:'application/json',body:JSON.stringify(o)});
@@ -22,6 +24,8 @@ const REQ=[];await ctx.route(U+'/**',async r=>{const q=r.request();REQ.push(q.me
  if(p.startsWith('/auth/v1/logout'))return r.fulfill({status:204,body:''});
  if(p.startsWith('/auth/v1/'))return J({});
  if(p.startsWith('/rest/v1/rpc/')){const k=p.split('/').pop();return J(k in rpc?rpc[k]:null)}
+ if(p.startsWith('/rest/v1/interes'))return J(INTER);
+ if(p.startsWith('/rest/v1/propiedades_internas'))return J([{propiedad_id:'p1',doc:{title:'Torre Mirador Gurabo',type:'Apartamento',zone:'Gurabo',price:105000,pub:true,status:'Disponible'},lat:null,lng:null}]);
  if(p.startsWith('/rest/v1/equipo'))return acc.includes('vnd.pgrst.object')?J(YO):J([YO]);
  if(p.startsWith('/rest/v1/')){if(acc.includes('vnd.pgrst.object'))return J({code:'PGRST116',message:'0 rows'},406);if(q.method()==='HEAD')return r.fulfill({status:200,headers:{'content-range':'0-0/0'},body:''});return J([])}
  if(p.startsWith('/storage/'))return J([]);
@@ -31,6 +35,18 @@ const g=await ctx.newPage().then(async p=>{await p.addInitScript(()=>{try{localS
 await g.addInitScript(()=>{window.__abre=[];window.open=(u)=>{window.__abre.push(String(u));return null}});
 await g.goto(B+'/panel/');await g.waitForSelector('#e-clave');await g.fill('#e-correo','prueba@example.com');await g.fill('#e-clave','clave-de-prueba-123');await g.click('#ent form>.b');
 await g.waitForSelector('#ent',{state:'hidden',timeout:20000}).catch(async()=>{console.log('R MAL no entró',await g.innerText('#ent').catch(()=>'' ));await g.screenshot({path:'cap/entrada.png'});console.log('R pedidos',REQ.slice(-15).join(' | '));console.log('R errs',errs.join(' | '))});await g.waitForTimeout(1500);
+const T=async(n,f)=>{try{await f()}catch(e){console.log('R MAL',n,String(e.message).split('\n')[0])}};
+const clk=async s=>{await g.locator(s).first().click({timeout:4000});await g.waitForTimeout(700)};
+const dlgT=()=>g.evaluate(()=>document.querySelector('#dlg')?.open?document.querySelector('#dt').textContent:'');
+await T('hoy',async()=>{console.log('R vista inicial',await g.textContent('#tt'));console.log('R menu real',await g.evaluate(()=>[...document.querySelectorAll('#nav button')].map(b=>b.innerText.trim()).join(' · ')));
+ console.log('R camino',(await g.innerText('#v-hoy .cam').catch(()=>'')).replace(/\n/g,' '));console.log('R por registrar',(await g.innerText('#v-hoy').catch(()=>'')).includes('Por registrar'));await g.screenshot({path:'cap/r-hoy.png',fullPage:true})});
+await T('ver interesados',async()=>{await clk('#v-hoy [data-a="intL"]');console.log('R dialogo',await dlgT(),(await g.innerText('#db')).replace(/\n/g,' | ').slice(0,300));await g.screenshot({path:'cap/r-interesados.png'})});
+await T('marcar atendido',async()=>{const n0=await g.locator('#db [data-a="intOk"]').count();await clk('#db [data-a="intOk"]');console.log('R atendido',n0,'->',await g.locator('#db [data-a="intOk"]').count(),await dlgT())});
+await T('30 dias',async()=>{await clk('#db [data-a="intL"][data-x="30"]');console.log('R 30 dias',(await g.innerText('#ilb')).replace(/\n/g,' '))});
+await T('cliente desde interesado',async()=>{await clk('#db [data-a="intC"]');console.log('R formulario',await dlgT(),await g.locator('#db [name="prop"]').inputValue().catch(()=>'?'));await g.screenshot({path:'cap/r-cliente.png'});await g.keyboard.press('Escape')});
+await T('estadisticas',async()=>{await cierra();await clk('#nav [data-x="estadisticas"]');await g.waitForTimeout(800);for(const [k,s] of [['personas','.kp [data-a="anl"]'],['interesados','.kp [data-a="intL"]'],['clientes','.kp [data-x="clientes"]'],['visitas','.kp [data-x="visitas"]'],['ventas','.kp [data-a="coms"]']]){await cierra();await clk('#nav [data-x="estadisticas"]');await clk('#v-estadisticas '+s);console.log('R toca',k,'->',await dlgT()||await g.textContent('#tt'))}});
+await T('captacion',async()=>{await cierra();await clk('#me');await clk('#db [data-a="capV"]');console.log('R captacion ->',await g.textContent('#tt'))});
+await cierra();await g.evaluate(()=>document.querySelector('#nav [data-x="hoy"]')?.click());await g.waitForTimeout(400);
 await g.evaluate(()=>{const x=document.createElement('button');x.dataset.a='demoOn';document.body.append(x);x.click();x.remove()});await g.waitForTimeout(800);
 const firma=()=>g.evaluate(()=>{const d=document.querySelector('#dlg'),t=document.querySelector('#toast'),v=document.querySelector('section:not([hidden])');return JSON.stringify({tt:document.querySelector('#tt')?.textContent,dl:d?.open?(document.querySelector('#dt')?.textContent+'|'+document.querySelector('#db')?.innerHTML.length):'',to:t?.matches?.(':popover-open')?t.textContent:'',vw:v?.id+'|'+v?.innerHTML.length,ab:window.__abre.length,h:location.hash,sy:Math.round(scrollY/50)})});
 const cierra=async()=>{for(let i=0;i<4;i++){const o=await g.evaluate(()=>document.querySelector('#dlg')?.open);if(!o)break;await g.keyboard.press('Escape');await g.waitForTimeout(200);if(await g.evaluate(()=>document.querySelector('#dlg')?.open))await g.evaluate(()=>{try{document.querySelector('#dlg').close()}catch{}})}await g.evaluate(()=>{try{document.querySelector('#toast').hidePopover()}catch{}})};
