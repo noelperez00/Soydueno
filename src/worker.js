@@ -201,6 +201,8 @@ export default{async fetch(req,env,ctx){
   if(p.startsWith('/og/'))return og(req,url,ctx);
   if(p==='/api/propiedad')return propiedad(url);
   if(p==='/sitemap.xml')return mapa(url);
+  // Direcciones generales que la gente escribe a mano: van a la portada en vez de una página en blanco.
+  if(/^\/(propiedades|propiedad|zonas|seleccion|comparar|buscar|inicio|index\.html)\/?$/.test(p))return Response.redirect(url.origin+'/'+url.search,301);
   if(p==='/'||/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p)||/^\/propiedades\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(p)||/^\/zonas\/[a-z0-9-]+\/?$/.test(p)||/^\/guias(\/[a-z0-9-]+)?\/?$/.test(p)||/^\/(seleccion|comparar)\/[a-z0-9~-]+\/?$/.test(p))return pagina(req,env,url);
   if(p==='/api/solicitud')return solicitud(req);
   if(p==='/api/interes')return interes(req);
@@ -211,7 +213,8 @@ export default{async fetch(req,env,ctx){
   if(p==='/api/asistente')return asistente(req,env);
   if(p==='/api/tasa')return tasa(req);
   if(p==='/api/mapa')return enlaceMapa(url);
-  const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');
+  const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);
+  if(r.status===404&&req.method==='GET'&&(req.headers.get('Accept')||'').includes('text/html')&&!/\.[a-z0-9]{2,5}$/i.test(p)&&!p.startsWith('/api/')){const x=await env.ASSETS.fetch(new Request(url.origin+'/')),hx=new Headers(x.headers);for(const k in SEG)hx.set(k,SEG[k]);hx.set('Cache-Control','no-cache');hx.set('X-Robots-Tag','noindex');return new Response(x.body,{status:404,headers:hx})}for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');
   if(p==='/panel'||p.startsWith('/panel/')||p==='/propietario'||p.startsWith('/propietario/')||p==='/desarrollador'||p.startsWith('/desarrollador/')){if(p.startsWith('/propietario')||p.startsWith('/desarrollador'))h.set('Referrer-Policy','no-referrer');h.set('X-Robots-Tag','noindex, nofollow');h.set('Cache-Control','no-cache');h.set('Content-Security-Policy',CSP)}
   // Videos: atender pedidos por partes (Range) para que el teléfono pueda adelantar, atrasar y abrir en pantalla completa.
   if(r.status===200&&/^video\//.test(h.get('Content-Type')||'')){h.set('Accept-Ranges','bytes');const m=/^bytes=(\d*)-(\d*)$/.exec((req.headers.get('Range')||'').trim());if(m&&(m[1]||m[2])){const buf=await r.arrayBuffer(),n=buf.byteLength;let a=m[1]?+m[1]:Math.max(0,n-+m[2]),b=m[1]&&m[2]?Math.min(+m[2],n-1):n-1;if(!m[1])b=n-1;if(a>=n||a>b){h.set('Content-Range',`bytes */${n}`);h.delete('Content-Length');return new Response(null,{status:416,headers:h})}h.set('Content-Range',`bytes ${a}-${b}/${n}`);h.set('Content-Length',String(b-a+1));return new Response(req.method==='HEAD'?null:buf.slice(a,b+1),{status:206,headers:h})}}
