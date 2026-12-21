@@ -42,7 +42,7 @@ const cierra0=async()=>{await g.keyboard.press('Escape');await g.waitForTimeout(
 const T=async(n,f)=>{try{await f()}catch(e){console.log('R MAL',n,String(e.message).split('\n').filter(l=>/Timeout|intercepts|outside|visible|waiting for/.test(l)).slice(0,3).join(' / ').slice(0,300))}};
 const clk=async s=>{await g.locator(s).first().click({timeout:4000});await g.waitForTimeout(700)};
 const dlgT=()=>g.evaluate(()=>document.querySelector('#dlg')?.open?document.querySelector('#dt').textContent:'');
-await T('hoy',async()=>{await clk('#nav [data-x="hoy"]');await g.waitForTimeout(500);console.log('R hoy',(await g.innerText('#v-hoy')).replace(/\n/g,' | ').slice(0,700));await g.screenshot({path:'cap/h1.png'});
+await T('hoy',async()=>{await clk('#nav [data-x="hoy"]');await g.waitForTimeout(500);console.log('R hoy',(await g.innerText('#v-hoy')).replace(/\n/g,' | ').slice(0,700));await g.screenshot({path:'cap/h1.png',fullPage:true});
  const bad=await g.evaluate(()=>[...document.querySelectorAll('#v-hoy [data-a]')].filter(b=>!(b.dataset.a in (window.__A||{}))).length);console.log('R errores',errs.join(' | ')||0)});
 await b.close();process.exit(0);
 await g.evaluate(()=>{const x=document.createElement('button');x.dataset.a='demoOn';document.body.append(x);x.click();x.remove()});await g.waitForTimeout(800);
