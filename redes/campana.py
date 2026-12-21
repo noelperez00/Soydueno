@@ -323,6 +323,17 @@ def video(rutas):
 UID, TOK = os.environ.get('IG_USER_ID'), os.environ.get('IG_ACCESS_TOKEN')
 GRAPH = 'https://graph.instagram.com/v21.0' if (TOK or '').startswith('IG') else 'https://graph.facebook.com/v21.0'
 
+def _cuenta_de_pagina():
+    """Con un token de la página de Facebook, encuentra solo la cuenta de Instagram vinculada (no hace falta IG_USER_ID)."""
+    try:
+        r = json.load(urllib.request.urlopen(f'{GRAPH}/me?fields=instagram_business_account&access_token={urllib.parse.quote(TOK)}', timeout=30))
+        return (r.get('instagram_business_account') or {}).get('id')
+    except Exception:
+        return None
+
+if TOK and not UID and not TOK.startswith('IG'):
+    UID = _cuenta_de_pagina()
+
 def subir(contenido, nombre):
     u = os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'] + '&audience=soydueno-redes'
     t = pedir(u, headers={'Authorization': 'Bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})['value']
@@ -371,7 +382,7 @@ def main():
     f = hoy().isoformat(); marca = f'marcas/{f}-{pieza.replace("_", "-")}.txt'
     armar = os.environ.get('SOLO_ARMAR') == '1'
     if not armar and (not UID or not TOK):
-        print('Instagram aún no está conectado (faltan los secretos IG_USER_ID e IG_ACCESS_TOKEN). No se publicó nada.'); return
+        print('Instagram aún no está conectado (falta el secreto IG_ACCESS_TOKEN, o la página no tiene Instagram vinculado). No se publicó nada.'); return
     if pieza != 'nueva' and not armar and os.environ.get('FORZAR') != '1' and ya_publicada(marca):
         print(f'{pieza} ya se publicó hoy.'); return
     L = catalogo()
