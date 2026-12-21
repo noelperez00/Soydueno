@@ -1,7 +1,12 @@
 import {chromium,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
-const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13']}),g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
-await g.goto('https://soydueno.com/');await g.waitForTimeout(4000);
-for(let y=0;y<20000;y+=700){await g.evaluate(y=>scrollTo(0,y),y);await g.waitForTimeout(120)}
-const S=await g.evaluate(()=>[...document.querySelectorAll('#v section, #v .sx')].map(s=>{const h=s.querySelector('h2,h3')?.textContent?.trim()||s.className;const ids=[...s.querySelectorAll('a[href^="/propiedad/"],[data-a="ver"],[data-id]')].map(a=>(a.getAttribute('href')||'').replace('/propiedad/','')||a.dataset.id).filter(Boolean);return {h,n:[...new Set(ids)].length,ids:[...new Set(ids)].slice(0,12)}}).filter(x=>x.n));
-for(const s of S)console.log('R',s.h,'·',s.n,'·',s.ids.join(','));
-await b.close();
+const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13']}),g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const er=[];g.on('pageerror',e=>er.push(e.message));
+await g.goto('https://soydueno.com/guias/comprar-desde-el-exterior');await g.waitForTimeout(3000);
+console.log('R h1',await g.innerText('h1'),'· secciones',await g.locator('.gsd').count(),'· alto',await g.evaluate(()=>document.querySelector('.gui').offsetHeight));
+await g.screenshot({path:'cap/g1.png'});
+await g.locator('.gsd summary').nth(1).click();await g.waitForTimeout(400);
+console.log('R abierta',await g.evaluate(()=>[...document.querySelectorAll('.gsd')].map(d=>d.open?1:0).join('')));
+await g.locator('.gsd').nth(1).screenshot({path:'cap/g2.png'});
+await g.goto('https://soydueno.com/guias/impuestos-al-comprar');await g.waitForTimeout(2000);
+await g.locator('.gsd summary').nth(3).click();await g.waitForTimeout(400);await g.screenshot({path:'cap/g3.png',fullPage:true});
+await g.goto('https://soydueno.com/guias');await g.waitForTimeout(2000);await g.screenshot({path:'cap/g4.png'});
+console.log('R errores',er.length);await b.close();
