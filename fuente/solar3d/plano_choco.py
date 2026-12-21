@@ -12,8 +12,8 @@ Y = [2183141.32, 2182402.36, 2182399.68, 2182396.76, 2182391.64, 2182387.84, 218
 P = [(x - 345568.0, y - 2182374.0) for x, y in zip(X, Y)]
 FRENTE = P[16:] + [P[0]]          # estaciones 17 a 27 y vuelta a la 1: lindero con la carretera
 
-S = 0.95                            # píxeles por metro
-OX, OY = 1080, 845                  # origen local (esquina suroeste) en pantalla
+S = 0.92                            # píxeles por metro
+OX, OY = 820, 815                  # origen local (esquina suroeste) en pantalla
 def px(x, y): return OX + (x - 380) * S, OY - y * S
 
 NAVY = (12/255, 47/255, 72/255); DEEP = (7/255, 30/255, 47/255); BLUE = (20/255, 95/255, 156/255)
@@ -73,25 +73,14 @@ x, y = px(*P[21]); text('Carretera El Choco', x - 40, y - 46, 22, SKY, True, 'c'
 x, y = px(340, 380); text('650 tareas', x, y, 58, WHITE, True, 'c'); text('408,763.20 m²', x, y + 44, 26, MUTE, False, 'c')
 
 # Norte
-nx, ny = 1500, 80
+nx, ny = 1220, 80
 c.move_to(nx, ny - 30); c.line_to(nx + 13, ny + 10); c.line_to(nx, ny + 2); c.line_to(nx - 13, ny + 10); c.close_path(); c.set_source_rgb(*WHITE); c.fill()
 text('N', nx, ny + 38, 18, WHITE, True, 'c')
 
-# Texto de la izquierda
-m = 64
-text('SOSÚA · PUERTO PLATA', m, 120, 20, SKY, True)
-text('650 tareas', m, 205, 76, WHITE, True)
-text('en El Choco', m, 280, 76, WHITE, True)
-c.set_source_rgb(*BLUE); c.rectangle(m, 318, 72, 5); c.fill()
-items = [('1.2 km', 'de frente a la carretera'), ('Con título', 'plano georreferenciado'), ('Entre Sosúa', 'y Cabarete')]
-y = 390
-for a, b in items:
-    text(a, m, y, 34, WHITE, True); text(b, m, y + 34, 22, MUTE); y += 98
-text('RD$75,000 la tarea', m, 760, 40, WHITE, True)
-text('RD$48,750,000 en total', m, 800, 24, MUTE)
-text('Plano según la determinación de área georreferenciada', m, H - 48, 18, MUTE, alpha=0.9)
-text('soydueno.com', W - 56, H - 48, 20, WHITE, True, 'r')
-
+# Banda inferior centrada (las tarjetas recortan los lados)
+for k in range(110):
+    c.set_source_rgba(*DEEP, 0.85 * k / 110); c.rectangle(0, H - 110 + k, W, 1); c.fill()
+text('El Choco, Sosúa  ·  1.2 km de frente a la carretera  ·  RD$75,000 la tarea', W / 2, H - 38, 26, WHITE, True, 'c')
 buf = io.BytesIO(); sf.write_to_png(buf); buf.seek(0)
 Image.open(buf).convert('RGB').save(OUT, quality=92)
 print('ok', OUT)
