@@ -29,6 +29,11 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .pr small{display:block;font-size:24px;color:var(--g2);font-weight:500;margin-bottom:6px}
 .pr b{font-size:54px;font-weight:700;letter-spacing:-.02em}
 .lgp{position:absolute;right:64px;bottom:48px;height:66px}
+.bd{position:absolute;left:0;right:0;top:0;height:124px;background:var(--n);display:flex;align-items:center;justify-content:space-between;padding:0 56px;z-index:2}
+.bd img{height:76px}.bd span{color:#c8d8e6;font-size:27px;font-weight:600;letter-spacing:.04em}
+.h .bd{height:300px;align-items:flex-end;padding-bottom:40px}.h .bd img{height:90px}
+.bn.f .cv{top:124px;height:756px}.bn.h .cv{top:300px;height:940px}
+.bn.f .tg{top:160px}.bn.h .tg{top:336px}
 .lgt{position:absolute;right:52px;top:48px;height:76px;filter:drop-shadow(0 2px 10px rgba(0,0,0,.5))}
 .h .lgt{top:120px;right:60px;height:92px}
 .h .lgp{bottom:90px;height:80px}
@@ -83,10 +88,10 @@ const WEB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const cls = h => 's ' + (h ? 'h' : 'f');
 const sp = p => (p.specs || []).length ? `<div class="sp">${p.specs.map(([v, t]) => `<div><b>${e(v)}</b>${e(t)}</div>`).join('')}</div>` : '<div></div>';
 const V = {
-  portada: (p, h) => `<div class="${cls(h)}"><img class="cv" src="${e(p.foto)}"><img class="lgt" src="logo_blanco.svg">${p.nueva || p.chip ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
+  portada: (p, h) => `<div class="${cls(h)} bn"><div class="bd"><img src="logo_blanco.svg"><span>soydueno.com</span></div><img class="cv" src="${e(p.foto)}">${p.nueva || p.chip ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
     <div class="pn"><div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>
     <div class="rw">${sp(p)}<div class="pr">${p.pre ? `<small>${e(p.pre)}</small>` : ''}<b>${e(p.precio)}</b></div></div></div>
-    ${h ? '<div class="ps">soydueno.com</div>' : ''}</div>`,
+    </div>`,
   foto: (p, h) => `<div class="${cls(h)} fo"><img class="cv" src="${e(p.foto)}"><img class="wm" src="logo_blanco.svg"></div>`,
   datos: (p, h) => `<div class="${cls(h)} wb"><div class="pl"><div class="ey">${e(p.k || 'Ficha')}</div><h2>${e(p.titulo)}</h2><div class="lu">${e(p.lugar)}</div>
     ${p.datos?.length ? `<div class="tb">${p.datos.map(([a, b]) => `<div class="r"><span>${e(a)}</span><b>${e(b)}</b></div>`).join('')}</div>` : ''}
@@ -97,7 +102,7 @@ const V = {
   guia: (p, h) => `<div class="${cls(h)} ${p.oscuro ? 'dk' : 'wb'}"><div class="gp"><div class="ey">${e(p.ey || 'Guía del comprador')}</div><h2>${e(p.titulo)}</h2><div class="ln"></div><p>${e(p.texto)}</p><div class="sw">${e(p.sw || 'Deslice para ver lo esencial')}</div></div><img class="lgb" src="${p.oscuro ? 'logo_blanco.svg' : 'logo_azul.svg'}"></div>`,
   clave: (p, h) => `<div class="${cls(h)}"><div class="gp"><div class="nu">${String(p.n).padStart(2, '0')}</div><div class="ey" style="margin-top:20px">${e(p.tema)}</div><div class="tx">${e(p.texto)}</div>${p.pie ? `<div class="ft">${e(p.pie)}</div>` : ''}</div><img class="lgb" src="logo_azul.svg"></div>`,
   cifra: (p, h) => `<div class="${cls(h)} dk"><div class="ci"><div class="ey">${e(p.ey || 'Santiago crece')}</div><div class="big">${e(p.cifra)}</div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
-  zona: (p, h) => `<div class="${cls(h)} zn"><img class="cv" src="${e(p.foto)}"><img class="lgt" src="logo_blanco.svg"><div class="pn"><div class="ey">${e(p.ey)}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>
+  zona: (p, h) => `<div class="${cls(h)} zn bn"><div class="bd"><img src="logo_blanco.svg"><span>soydueno.com</span></div><img class="cv" src="${e(p.foto)}"><div class="pn"><div class="ey">${e(p.ey)}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>
     <div class="rw"><div class="sp"><div><b>${e(p.n)}</b>${e(p.nt)}</div></div><div class="pr"><small>Desde</small><b>${e(p.desde)}</b></div></div></div></div>`,
   dato: (p, h) => `<div class="${cls(h)} wb"><div class="gp"><div class="ey">${e(p.ey || '¿Sabía que…?')}</div><div class="ln"></div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_azul.svg"></div>`,
 };
