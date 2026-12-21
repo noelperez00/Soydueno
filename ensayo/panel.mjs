@@ -42,7 +42,7 @@ const T=async(n,f)=>{try{await f()}catch(e){console.log('R MAL',n,String(e.messa
 const clk=async s=>{await g.locator(s).first().click({timeout:4000});await g.waitForTimeout(700)};
 const dlgT=()=>g.evaluate(()=>document.querySelector('#dlg')?.open?document.querySelector('#dt').textContent:'');
 await T('hoy',async()=>{console.log('R vista inicial',await g.textContent('#tt'));console.log('R menu real',await g.evaluate(()=>[...document.querySelectorAll('#nav button')].map(b=>b.innerText.trim()).join(' · ')));
- console.log('R camino',(await g.innerText('#v-hoy .cam').catch(()=>'')).replace(/\n/g,' '));console.log('R por registrar',(await g.innerText('#v-hoy').catch(()=>'')).includes('Por registrar'));await g.screenshot({path:'cap/r-hoy.png',fullPage:true})});
+ console.log('R camino',(await g.innerText('#v-hoy .cam').catch(()=>'')).replace(/\n/g,' '));console.log('R en la cola',(await g.innerText('#v-hoy .paso').catch(()=>'')).replace(/\n/g,' | '));await g.screenshot({path:'cap/r-hoy.png',fullPage:true})});
 await T('ver interesados',async()=>{await clk('#v-hoy [data-a="intL"]');console.log('R dialogo',await dlgT(),(await g.innerText('#db')).replace(/\n/g,' | ').slice(0,300));await g.screenshot({path:'cap/r-interesados.png'})});
 await T('marcar atendido',async()=>{const n0=await g.locator('#db [data-a="intOk"]').count();await clk('#db [data-a="intOk"]');console.log('R atendido',n0,'->',await g.locator('#db [data-a="intOk"]').count(),await dlgT())});
 await T('30 dias',async()=>{await clk('#db [data-a="intL"][data-x="30"]');console.log('R 30 dias',(await g.innerText('#ilb')).replace(/\n/g,' '))});
