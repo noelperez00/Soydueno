@@ -1,12 +1,2 @@
-import {webkit,devices} from 'playwright';
-const O='https://soydueno.com';
-let r=await fetch(O+'/api/equipo',{method:'POST',headers:{Origin:O}});console.log('R equipo sin sesion',r.status);
-r=await fetch(O+'/api/equipo',{method:'POST',headers:{Origin:O,Authorization:'Bearer '+'x'.repeat(40)}});console.log('R equipo token falso',r.status);
-r=await fetch(O+'/api/interes',{method:'POST',headers:{Origin:O,'Content-Type':'application/json','User-Agent':'Mozilla/5.0 (iPhone)'},body:JSON.stringify({sesion:'pruebacentro0001',clase:'Vista',propiedad:'siena',origen:'Directo'})});console.log('R desde centro de datos',r.status,await r.text());
-const b=await webkit.launch();const c=await b.newContext({...devices['iPhone 13']});const g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const er=[];g.on('pageerror',e=>er.push(e.message));
-await g.goto(O+'/propiedad/siena?de=whatsapp');await g.waitForTimeout(3000);
-console.log('R origen',await g.evaluate(()=>sessionStorage.getItem('sd-de')),'direccion',await g.evaluate(()=>location.pathname+location.search));
-await g.locator('[data-a="comparte"],[data-a="cpP"],button[aria-label*="Compartir"]').first().click().catch(e=>console.log('R sin boton',e.message.slice(0,80)));await g.waitForTimeout(1200);
-console.log('R enlace whatsapp',decodeURIComponent(await g.locator('a[data-cw]').first().getAttribute('href').catch(()=>'')).match(/soydueno\.com\S*/)?.[0]);
-console.log('R enlace copiar',await g.evaluate(()=>typeof CMP!=='undefined'&&CMP?CMP.u:'?'));
-console.log('R errores',er.join('|')||0);await b.close();
+for(const q of ['La Ensenada, Villa Isabela, Puerto Plata','Playa La Ensenada, Punta Rucia','La Ensenada, Luperón, Puerto Plata','Punta Rucia, Puerto Plata']){const r=await fetch('https://soydueno.com/api/geo?q='+encodeURIComponent(q));console.log('R',q,'=>',(await r.text()).slice(0,200))}
+const n=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=do&q='+encodeURIComponent('La Ensenada'),{headers:{'User-Agent':'SoyDueno/1.0 (soydueno.com)'}});console.log('R osm',JSON.stringify((await n.json()).map(x=>[x.display_name.slice(0,90),(+x.lat).toFixed(4),(+x.lon).toFixed(4)])))
