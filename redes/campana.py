@@ -46,7 +46,8 @@ def pedir(url, data=None, headers=None, metodo=None, salir=True):
 def catalogo():
     campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at'
     L = pedir(f'{SB}/rest/v1/catalogo?select={campos}&order=id', headers={'apikey': CLAVE, 'Authorization': 'Bearer ' + CLAVE})
-    L = [p for p in L if p.get('fotos') and p.get('status') != 'Vendida']
+    fuera = json.load(open(os.path.join(RAIZ, 'redes', 'fuera.json'))).get('ids', {})  # sin fotos buenas todavía
+    L = [p for p in L if p.get('fotos') and p.get('status') != 'Vendida' and p['id'] not in fuera]
     for p in L:
         p['fotos'] = [f if f.startswith('http') else SITIO + f for f in p['fotos']]
     return L
