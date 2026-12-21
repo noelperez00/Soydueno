@@ -346,10 +346,11 @@ def _cuenta_de_pagina():
             try: return {'error': json.loads(e.read().decode()).get('error', {})}
             except Exception: return {'error': {'code': e.code}}
         except Exception as e: return {'error': {'message': str(e)[:120]}}
-    r = get(f'{GRAPH}/me?fields=id,name,instagram_business_account&access_token={q}')
+    r = get(f'{GRAPH}/me?fields=id,name&access_token={q}')
     if 'error' in r: print('Instagram: el token no sirve:', (r['error'] or {}).get('message', r['error'])); return None
-    if (r.get('instagram_business_account') or {}).get('id'):
-        print('Instagram: token de la página', r.get('name')); return r['instagram_business_account']['id']
+    p = get(f'{GRAPH}/me?fields=instagram_business_account&access_token={q}')  # solo existe si el token es de una página
+    if (p.get('instagram_business_account') or {}).get('id'):
+        print('Instagram: token de la página', r.get('name')); return p['instagram_business_account']['id']
     a = get(f'{GRAPH}/me/accounts?fields=name,instagram_business_account&limit=50&access_token={q}')
     L = [x for x in a.get('data', []) if (x.get('instagram_business_account') or {}).get('id')]
     print('Instagram: token de', r.get('name'), '· páginas con Instagram:', [x.get('name') for x in L] or 'ninguna',
