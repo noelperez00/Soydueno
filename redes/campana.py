@@ -236,6 +236,12 @@ def espacios(p):
         F = [f for f in frases if _re.search(pat, f) and not _re.search(r'\b(sin|no tiene)\s+(?:' + pat + ')', f)]
         if nom in ('Terraza', 'Patio'): F = [f for f in F if not _re.search(ajeno, f)]
         if F: L.append(nom)
+    # Toda vivienda tiene sala, comedor, cocina y área de lavado (indicación de Noel, 22 dic 2026).
+    if not es_solar(p) and (p.get('type') or '').lower() not in ('local', 'nave', 'oficina', 'finca'):
+        base = ['Sala', 'Comedor', 'Cocina', 'Área de lavado']
+        coc = 'Cocina con isla' in L
+        L = [x for x in base if not (x == 'Cocina' and coc)] + [x for x in L if x not in base]
+        if coc: L.insert(2, L.pop(L.index('Cocina con isla')))
     return L
 
 def caption(p):
