@@ -44,7 +44,7 @@ def pedir(url, data=None, headers=None, metodo=None, salir=True):
 
 # ───────── Datos ─────────
 def catalogo():
-    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at,plan'
+    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at,plan,amen'
     L = pedir(f'{SB}/rest/v1/catalogo?select={campos}&order=id', headers={'apikey': CLAVE, 'Authorization': 'Bearer ' + CLAVE})
     fuera = json.load(open(os.path.join(RAIZ, 'redes', 'fuera.json'))).get('ids', {})  # sin fotos buenas todavía
     L = [p for p in L if p.get('fotos') and p.get('status') != 'Vendida' and p['id'] not in fuera]
@@ -227,7 +227,10 @@ def caption(p):
 def carrusel_de(p):
     S = [portada(p)]
     if plan_slide(p): S.append(plan_slide(p))
-    for i, f in enumerate(p['fotos'][1:6 if len(S) == 1 else 5]):
+    A = [a for a in (p.get('amen') or []) if isinstance(a, str) and a.strip()][:5]
+    if len(A) >= 3 and len(p['fotos']) > 1:
+        S.append(dict(v='puntos', foto=p['fotos'][1], ey='Lo que más gusta', titulo=p['title'], puntos=A))
+    for i, f in enumerate(p['fotos'][2 if len(S) > 2 else 1:6 if len(S) == 1 else 5]):
         S.append(dict(v='foto', foto=f))
     S.append(dict(v='datos', k=p.get('type') or 'Ficha', titulo=p['title'], lugar=lugar(p), datos=datos(p),
                   unidades=[dict(n=u['n'], p=usd(u['p'])) for u in disp(p)[:6]], nota=nota(p)))
@@ -358,9 +361,27 @@ def pieza_historia_noche(L, G):
 PIEZAS = {k[6:]: v for k, v in globals().items() if k.startswith('pieza_')}
 
 # ───────── Armar ─────────
+def mejorar_fotos(S):
+    """Pasa cada foto de la propiedad por el ajuste de luz, color y nitidez (redes/mejorar.py).
+    No cambia lo que muestra la foto. Si algo falla, se usa la foto original."""
+    try: import mejorar
+    except Exception as e: print('Sin ajuste de fotos:', e); return S
+    T = []
+    for i, d in enumerate(S):
+        d = dict(d)
+        if d.get('foto') and str(d['foto']).startswith('http'):
+            try:
+                o = os.path.join(SAL, f'o{i}.jpg'); m = os.path.join(SAL, f'm{i}.jpg')
+                open(o, 'wb').write(urllib.request.urlopen(d['foto'], timeout=60).read())
+                d['foto'] = 'file://' + mejorar.archivo(o, m)
+            except Exception as e: print('Foto sin ajuste:', str(e)[:120])
+        T.append(d)
+    return T
+
 def fotos(S, historia):
     from playwright.sync_api import sync_playwright
     os.makedirs(SAL, exist_ok=True); rutas = []
+    S = mejorar_fotos(S)
     with sync_playwright() as pw:
         b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 1080, 'height': 1920 if historia else 1350})
         pg.add_init_script(f'window.DATOS = {json.dumps({"diapositivas": S, "historia": historia})};')

@@ -110,6 +110,12 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .pg .ls div.hi b{color:#7cc4ff;font-size:58px}
 .pg .ft{margin-top:auto;margin-bottom:150px;font-size:22px;line-height:1.45;color:#9fb6c9;max-width:760px}.h .pg .ft{margin-bottom:330px}
 .ct .wa{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:56px;height:110px;border-radius:16px;background:#157347;color:#fff;font-size:40px;font-weight:700}.ct .wa svg{width:52px;height:52px;color:#fff}
+.pu .cv{top:0!important;height:100%!important;filter:brightness(.42) saturate(1.1)}
+.pu .in{position:absolute;inset:0;padding:110px 80px;display:flex;flex-direction:column;justify-content:center;color:#fff}.h.pu .in{padding:260px 80px}
+.pu .ey{color:#a8cdff}.pu h2{font-size:64px;line-height:1.06;font-weight:700;letter-spacing:-.02em;margin-top:14px}
+.pu ul{list-style:none;margin-top:56px;display:grid;gap:26px}
+.pu li{display:flex;align-items:center;gap:26px;font-size:40px;font-weight:600;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:26px 30px}
+.pu li svg{width:46px;height:46px;flex:none;color:#7cc4ff}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -127,6 +133,7 @@ const V = {
   plan: (p, h) => `<div class="${cls(h)} dk"><div class="pg"><div class="ey">${e(p.ey)}</div><h2>${e(p.titulo)}</h2><div class="pc2">${e(p.precio)}</div>
     <div class="ls">${p.filas.map(([a, t, v], i) => `<div class="${i === p.filas.length - 1 ? 'hi' : ''}"><span>${e(a)}<small>${e(t)}</small></span><b>${e(v)}</b></div>`).join('')}</div>
     <div class="ft">${e(p.pie)}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
+  puntos: (p, h) => `<div class="${cls(h)} pu"><img class="cv" src="${e(p.foto)}"><div class="in"><div class="ey">${e(p.ey)}</div><h2>${e(p.titulo)}</h2><ul>${p.puntos.map(x => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>${e(x)}</li>`).join('')}</ul></div><img class="lgb" src="logo_blanco.svg"></div>`,
   foto: (p, h) => `<div class="${cls(h)} fo"><img class="cv" src="${e(p.foto)}"><img class="wm" src="logo_blanco.svg"></div>`,
   datos: (p, h) => `<div class="${cls(h)} wb"><div class="pl"><div class="ey">${e(p.k || 'Ficha')}</div><h2>${e(p.titulo)}</h2><div class="lu">${e(p.lugar)}</div>
     ${p.datos?.length ? `<div class="tb">${p.datos.map(([a, b]) => `<div class="r"><span>${e(a)}</span><b>${e(b)}</b></div>`).join('')}</div>` : ''}

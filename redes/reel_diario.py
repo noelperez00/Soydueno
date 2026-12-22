@@ -198,6 +198,9 @@ def fotos_mp4(p):
     partes = []
     for i, u in enumerate(F):
         j = os.path.join(D, f'f{i}.jpg'); open(j, 'wb').write(urllib.request.urlopen(u, timeout=60).read())
+        try:
+            import mejorar; j = mejorar.archivo(j, os.path.join(D, f'm{i}.jpg'))
+        except Exception as e: print('Foto sin ajuste:', str(e)[:120])
         o = os.path.join(D, f'f{i}.mp4')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-t', '1.25', '-i', j, '-vf',
                         f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},zoompan=z='min(1.0+0.0018*on,1.08)':d=38:s={W}x{H}:fps=30,format=yuv420p",

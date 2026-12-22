@@ -54,7 +54,7 @@ jobs:
       - name: Herramientas
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
-          python -m pip install -q playwright
+          python -m pip install -q playwright opencv-python-headless numpy
           python -m playwright install --with-deps chromium
       - name: Armar y publicar
         env:

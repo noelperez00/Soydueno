@@ -31,7 +31,7 @@ jobs:
       - name: Herramientas
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
-          python -m pip install -q pillow num2words cairosvg
+          python -m pip install -q pillow num2words cairosvg opencv-python-headless numpy
       - name: Grabar, armar y publicar
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || secrets.GEMINY_KEY }}
