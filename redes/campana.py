@@ -359,7 +359,11 @@ def _cuenta_de_pagina():
     if 'error' in r: print('Instagram: el token no sirve:', (r['error'] or {}).get('message', r['error'])); return None
     p = get(f'{GRAPH}/me?fields=instagram_business_account&access_token={q}')  # solo existe si el token es de una página
     if (p.get('instagram_business_account') or {}).get('id'):
-        print('Instagram: token de la página', r.get('name')); return p['instagram_business_account']['id']
+        print('Instagram: token de la página', r.get('name'))
+        # Solo la página de Soy Dueño: nunca publicar en el Instagram de otro negocio.
+        if 'soy due' not in (r.get('name') or '').lower():
+            print('Instagram: esa clave es de otra página, no de Soy Dueño. No se publica nada.'); return None
+        return p['instagram_business_account']['id']
     a = get(f'{GRAPH}/me/accounts?fields=name,instagram_business_account&limit=50&access_token={q}')
     L = [x for x in a.get('data', []) if (x.get('instagram_business_account') or {}).get('id')]
     print('Instagram: token de', r.get('name'), '· páginas con Instagram:', [x.get('name') for x in L] or 'ninguna',
