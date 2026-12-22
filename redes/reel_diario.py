@@ -169,11 +169,12 @@ def capas(p, a, b):
     t2a = capa('t2a', lambda im, d: (sub(d, b), nota(d, 'Presentadora digital')))
     def t2b_(im, d):
         y = 1120
-        for t in [x for x in (C.specs(p) and ' · '.join(f'{v} {n.lower()}' for v, n in C.specs(p)), pre) if x]:
+        sp = ' · '.join((f'Desde {v} {n.lower().replace(" desde", "")}' if 'desde' in n.lower() else f'{v} {n.lower()}') for v, n in C.specs(p))
+        for t in [x for x in (sp, pre) if x]:
             pastilla(d, y, t, f('Inter-Bold.otf', 54)); y += 124
         u = C.urgencia(p)
         if u: pastilla(d, y, u, f('Inter-Bold.otf', 54), bg=(*RED, 245), fg=(255, 255, 255))
-        nota(d, 'Imágenes reales del proyecto' if p.get('estado') not in C.OBRA else 'Imágenes de referencia del proyecto')
+        nota(d, 'Imágenes del proyecto' if p.get('estado') not in C.OBRA else 'Imágenes de referencia del proyecto')
     t2b = capa('t2b', t2b_)
     def fin_(im, d):
         im.alpha_composite(Image.new('RGBA', (W, H), (*NAVY, 238)))
@@ -245,7 +246,7 @@ def main():
     reel = armar(p, va, vb, a, b)
     tp = (p.get('type') or 'inmueble').lower()
     cap = (f'{"Desde " if C.disp(p) else ""}{C.cuota_txt(p)} al mes por {articulo(tp)} {tp} en {C.lugar(p)}.\n\n'
-           + C.caption(p).split('\n\n', 1)[1].replace(C.TAGS, '') + '\n\nVideo con presentadora digital; imágenes reales del proyecto.' + C.TAGS)
+           + C.caption(p).split('\n\n', 1)[1].replace(C.TAGS, '') + '\n\nVideo con presentadora digital e imágenes del proyecto.' + C.TAGS)
     open(os.path.join(D, 'texto.txt'), 'w').write(cap); print(cap)
     if modo != 'publicar':
         print('Armado sin publicar. Para verlo:', C.subir(open(reel, 'rb').read(), f'ig/prueba-{hoy}-reel-presentadora-{int(time.time())}.mp4')); return
