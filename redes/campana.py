@@ -44,7 +44,7 @@ def pedir(url, data=None, headers=None, metodo=None, salir=True):
 
 # ───────── Datos ─────────
 def catalogo():
-    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at'
+    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at,plan'
     L = pedir(f'{SB}/rest/v1/catalogo?select={campos}&order=id', headers={'apikey': CLAVE, 'Authorization': 'Bearer ' + CLAVE})
     fuera = json.load(open(os.path.join(RAIZ, 'redes', 'fuera.json'))).get('ids', {})  # sin fotos buenas todavía
     L = [p for p in L if p.get('fotos') and p.get('status') != 'Vendida' and p['id'] not in fuera]
@@ -92,6 +92,52 @@ def entrega(p):
     if len(v) >= 7 and v[4] == '-':
         return f'{MESES[int(v[5:7]) - 1]} de {v[:4]}'
     return ''
+
+# Cuota referencial, igual que soydueno.com: tasa promedio ponderada de la Superintendencia de Bancos
+# (octubre de 2026: 8.78 % en dólares y 11.71 % en pesos), 20 años, inicial de 20 % o la del plan si es mayor.
+TASA = {'USD': 8.78, 'DOP': 11.71}; TASA_MES = 'octubre de 2026'; ANOS = 20
+
+def base(p):
+    if p.get('prd'): return float(p['prd'])
+    U = disp(p)
+    if U: return min(float(u['p']) for u in U)
+    return float(p['price']) if p.get('price') else 0
+
+def ini_pct(p):
+    q = p.get('plan') or {}
+    n = float(q.get('firma') or 0) + float(q.get('obra') or 0)
+    return max(20.0, n if 0 < n < 100 else 0)
+
+def cuota(p):
+    if es_solar(p) or p.get('pso') or (p.get('type') or '').lower() in ('local', 'nave', 'finca'): return None
+    v = base(p)
+    if not v: return None
+    K = v * (1 - ini_pct(p) / 100); r = TASA['DOP' if p.get('prd') else 'USD'] / 100 / 12; n = ANOS * 12
+    return K * r / (1 - (1 + r) ** -n)
+
+def mon(p, v):
+    return rd(v) if p.get('prd') else usd(v)
+
+def cuota_txt(p):
+    c = cuota(p)
+    return mon(p, c) if c else ''
+
+def urgencia(p):
+    U = disp(p)
+    if 0 < len(U) <= 3: return 'Última unidad' if len(U) == 1 else f'Quedan {len(U)} unidades'
+    return ''
+
+def plan_slide(p):
+    c = cuota(p)
+    if not c: return None
+    v = base(p); i = ini_pct(p); q = p.get('plan') or {}
+    F = []
+    if float(q.get('reserva') or 0): F.append(('Separación', 'Para reservar la unidad', usd(float(q['reserva']))))
+    F.append((f'Inicial de {i:g} %', 'Antes de la entrega' if p.get('estado') in OBRA else 'Al firmar', mon(p, v * i / 100)))
+    F.append(('Cuota estimada', f'Préstamo a {ANOS} años', mon(p, c) + ' al mes'))
+    pie = (f'Cuota referencial con la tasa promedio de {TASA["DOP" if p.get("prd") else "USD"]:.2f} % en '
+           f'{"pesos" if p.get("prd") else "dólares"} (Superintendencia de Bancos, {TASA_MES}). No es una oferta de crédito.')
+    return dict(v='plan', ey='¿Cuánto necesita?', titulo=p['title'], precio=('Desde ' if disp(p) else '') + mon(p, v), filas=F, pie=pie)
 
 def chip(p):
     if p.get('estado') in OBRA:
@@ -159,15 +205,19 @@ def portada(p):
     elif p.get('pso'): pre = 'Venta por solares'
     elif m2txt(p): pre = m2txt(p)
     return dict(v='portada', foto=p['fotos'][0], titulo=p['title'], lugar=lugar(p), precio=pr, pre=pre, specs=specs(p),
-                ey=f'En venta · {p.get("type") or "Propiedad"}', chip=c if cc else '', chipc=cc)
+                ey=f'En venta · {p.get("type") or "Propiedad"}', chip=c if cc else '', chipc=cc,
+                cuota=cuota_txt(p), cn=f'{ini_pct(p):g} % de inicial · {ANOS} años', urg=urgencia(p))
 
 def caption(p):
-    t = f'{p["title"]}, en {lugar(p)}.\n\n{precio(p)}'
+    c = cuota_txt(p)
+    tp = (p.get('type') or 'inmueble').lower()
+    t = (f'{"Desde " if disp(p) else ""}{c} al mes por {"una" if tp.endswith("a") else "un"} {tp} en {lugar(p)}.\n\n' if c else '') + f'{p["title"]}, en {lugar(p)}.\n\n{precio(p)}'
     if det(p): t += f'. {det(p)}'
     t += '.'
     if p.get('estado') in OBRA:
         en = entrega(p)
         t += f'\n\n{p["estado"]}: la obra aún no está terminada' + (f'; entrega prevista para {en}.' if en else '.')
+    if c: t += f'\n\nCuota estimada de {c} al mes con {ini_pct(p):g} % de inicial a {ANOS} años (tasa promedio de la Superintendencia de Bancos, {TASA_MES}; no es una oferta de crédito).'
     U = disp(p)
     if U: t += f'\n\n{len(U)} unidad{"" if len(U) == 1 else "es"} disponible{"" if len(U) == 1 else "s"} en este momento.'
     t += (f'\n\nVea todas las fotos y calcule su cuota en soydueno.com (enlace en la biografía).'
@@ -176,7 +226,8 @@ def caption(p):
 
 def carrusel_de(p):
     S = [portada(p)]
-    for i, f in enumerate(p['fotos'][1:6]):
+    if plan_slide(p): S.append(plan_slide(p))
+    for i, f in enumerate(p['fotos'][1:6 if len(S) == 1 else 5]):
         S.append(dict(v='foto', foto=f))
     S.append(dict(v='datos', k=p.get('type') or 'Ficha', titulo=p['title'], lugar=lugar(p), datos=datos(p),
                   unidades=[dict(n=u['n'], p=usd(u['p'])) for u in disp(p)[:6]], nota=nota(p)))

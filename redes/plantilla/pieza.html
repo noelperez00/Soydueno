@@ -78,6 +78,38 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .h .gp .tx{font-size:60px}
 .h .gp .ft{margin-bottom:300px}
 .h .lgb{bottom:190px;height:84px}
+.pz .cv{top:0!important;height:100%!important}
+.pz .gr{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,24,38,.72) 0%,rgba(6,24,38,0) 22%,rgba(6,24,38,0) 38%,rgba(6,24,38,.92) 72%,#061826 100%)}
+.pz .lg{position:absolute;left:56px;top:52px;height:78px}.h.pz .lg{top:120px;height:92px}
+.pz .wb2{position:absolute;right:56px;top:66px;color:#fff;font-size:26px;font-weight:600;letter-spacing:.04em;opacity:.9}.h.pz .wb2{top:144px}
+.pz .tg{top:auto;bottom:auto;top:160px}.h.pz .tg{top:260px}
+.tg .ur{background:#b42318;color:#fff}
+.pz .bx{position:absolute;left:56px;right:56px;bottom:56px;color:#fff}.h.pz .bx{bottom:150px}
+.pz .ey{color:#a8cdff}
+.pz h1{font-size:62px;line-height:1.06;font-weight:700;letter-spacing:-.02em;margin-top:12px}
+.pz .lu{font-size:30px;color:#d6e3ee;margin-top:10px}
+.pz .sp{color:#c8d8e6;margin-top:22px}.pz .sp b{color:#fff}
+.pz .cu{display:flex;align-items:stretch;gap:0;margin-top:30px;border-radius:16px;overflow:hidden;background:#fff;color:var(--n)}
+.pz .cu>div{padding:24px 30px}
+.pz .cu .k{flex:1.25;background:#145f9c;color:#fff}
+.pz .cu small{display:block;font-size:22px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.pz .cu b{display:block;font-size:64px;font-weight:700;letter-spacing:-.03em;line-height:1.05;margin-top:6px}
+.pz .cu b i{font-style:normal;font-size:30px;font-weight:600;letter-spacing:0;margin-left:6px}
+.pz .cu .k em{display:block;font-style:normal;font-size:22px;margin-top:6px;opacity:.9}
+.pz .cu .q{flex:1;display:flex;flex-direction:column;justify-content:center}
+.pz .cu .q b{font-size:48px}
+.pz .so{display:inline-block;margin-top:30px;font-size:48px;font-weight:700;letter-spacing:-.02em;color:#fff}
+.pz .so small{display:block;font-size:24px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#a8cdff;margin-bottom:4px}
+.pg{padding:96px 80px 0;height:100%;display:flex;flex-direction:column}.h .pg{padding-top:260px}
+.pg h2{font-size:64px;line-height:1.06;font-weight:700;letter-spacing:-.02em;margin-top:16px;color:#fff}
+.pg .pc2{font-size:34px;color:#c8d8e6;margin-top:12px}
+.pg .ls{margin-top:56px;border-top:1px solid rgba(255,255,255,.18)}
+.pg .ls div{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:34px 0;border-bottom:1px solid rgba(255,255,255,.18)}
+.pg .ls span{font-size:34px;font-weight:600;color:#fff}.pg .ls span small{display:block;font-size:24px;font-weight:500;color:#a8bfd2;margin-top:6px}
+.pg .ls b{font-size:50px;font-weight:700;letter-spacing:-.02em;color:#fff;white-space:nowrap}
+.pg .ls div.hi b{color:#7cc4ff;font-size:58px}
+.pg .ft{margin-top:auto;margin-bottom:150px;font-size:22px;line-height:1.45;color:#9fb6c9;max-width:760px}.h .pg .ft{margin-bottom:330px}
+.ct .wa{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:56px;height:110px;border-radius:16px;background:#157347;color:#fff;font-size:40px;font-weight:700}.ct .wa svg{width:52px;height:52px;color:#fff}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -88,17 +120,20 @@ const WEB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const cls = h => 's ' + (h ? 'h' : 'f');
 const sp = p => (p.specs || []).length ? `<div class="sp">${p.specs.map(([v, t]) => `<div><b>${e(v)}</b>${e(t)}</div>`).join('')}</div>` : '<div></div>';
 const V = {
-  portada: (p, h) => `<div class="${cls(h)} bn"><div class="bd"><img src="logo_blanco.svg"><span>soydueno.com</span></div><img class="cv" src="${e(p.foto)}">${p.nueva || p.chip ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
-    <div class="pn"><div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>
-    <div class="rw">${sp(p)}<div class="pr">${p.pre ? `<small>${e(p.pre)}</small>` : ''}<b>${e(p.precio)}</b></div></div></div>
-    </div>`,
+  portada: (p, h) => `<div class="${cls(h)} pz"><img class="cv" src="${e(p.foto)}"><div class="gr"></div><img class="lg" src="logo_blanco.svg"><span class="wb2">soydueno.com</span>
+    ${p.nueva || p.chip || p.urg ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.urg ? `<span class="ur">${e(p.urg)}</span>` : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
+    <div class="bx"><div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>${sp(p)}
+    ${p.cuota ? `<div class="cu"><div class="k"><small>Cuota estimada</small><b>${e(p.cuota)}<i>al mes</i></b><em>${e(p.cn)}</em></div><div class="q"><small>${e(p.pre || 'Precio')}</small><b>${e(p.precio)}</b></div></div>` : `<div class="so">${p.pre ? `<small>${e(p.pre)}</small>` : ''}${e(p.precio)}</div>`}</div></div>`,
+  plan: (p, h) => `<div class="${cls(h)} dk"><div class="pg"><div class="ey">${e(p.ey)}</div><h2>${e(p.titulo)}</h2><div class="pc2">${e(p.precio)}</div>
+    <div class="ls">${p.filas.map(([a, t, v], i) => `<div class="${i === p.filas.length - 1 ? 'hi' : ''}"><span>${e(a)}<small>${e(t)}</small></span><b>${e(v)}</b></div>`).join('')}</div>
+    <div class="ft">${e(p.pie)}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
   foto: (p, h) => `<div class="${cls(h)} fo"><img class="cv" src="${e(p.foto)}"><img class="wm" src="logo_blanco.svg"></div>`,
   datos: (p, h) => `<div class="${cls(h)} wb"><div class="pl"><div class="ey">${e(p.k || 'Ficha')}</div><h2>${e(p.titulo)}</h2><div class="lu">${e(p.lugar)}</div>
     ${p.datos?.length ? `<div class="tb">${p.datos.map(([a, b]) => `<div class="r"><span>${e(a)}</span><b>${e(b)}</b></div>`).join('')}</div>` : ''}
     ${p.unidades?.length ? `<div class="tb"><div class="hd r"><span>Unidades disponibles</span><span>Precio</span></div>${p.unidades.map(u => `<div class="r"><span>${e(u.n)}</span><b>${e(u.p)}</b></div>`).join('')}</div>` : ''}
     </div>${p.nota ? `<div class="nt">${e(p.nota)}</div>` : ''}<img class="lgp" src="logo_azul.svg"></div>`,
-  cta: (p, h) => `<div class="${cls(h)}"><div class="ct"><img class="lgc" src="logo_azul.svg"><h2>${e(p.titulo || 'Agende su visita.')}</h2><p>${e(p.texto || 'Le acompañamos desde la primera visita hasta la firma.')}</p>
-    <div class="bt"><div>${WA}<span><small>WhatsApp</small>809-857-6995</span></div><div>${WEB}<span><small>Fotos, planos y cuota</small>soydueno.com</span></div></div></div></div>`,
+  cta: (p, h) => `<div class="${cls(h)}"><div class="ct"><img class="lgc" src="logo_azul.svg"><h2>${e(p.titulo || 'Agende su visita hoy.')}</h2><p>${e(p.texto || 'Le acompañamos con el banco, el abogado y hasta la firma.')}</p>
+    <div class="wa">${WA}Escríbanos: 809-857-6995</div><div class="bt"><div>${WEB}<span><small>Fotos, planos y su cuota</small>soydueno.com</span></div></div></div></div>`,
   guia: (p, h) => `<div class="${cls(h)} ${p.oscuro ? 'dk' : 'wb'}"><div class="gp"><div class="ey">${e(p.ey || 'Guía del comprador')}</div><h2>${e(p.titulo)}</h2><div class="ln"></div><p>${e(p.texto)}</p><div class="sw">${e(p.sw || 'Deslice para ver lo esencial')}</div></div><img class="lgb" src="${p.oscuro ? 'logo_blanco.svg' : 'logo_azul.svg'}"></div>`,
   clave: (p, h) => `<div class="${cls(h)}"><div class="gp"><div class="nu">${String(p.n).padStart(2, '0')}</div><div class="ey" style="margin-top:20px">${e(p.tema)}</div><div class="tx">${e(p.texto)}</div>${p.pie ? `<div class="ft">${e(p.pie)}</div>` : ''}</div><img class="lgb" src="logo_azul.svg"></div>`,
   cifra: (p, h) => `<div class="${cls(h)} dk"><div class="ci"><div class="ey">${e(p.ey || 'Santiago crece')}</div><div class="big">${e(p.cifra)}</div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
