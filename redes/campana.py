@@ -276,8 +276,19 @@ def caption(p):
               f'Tasa referencial: {tasa:.2f} % anual', f'Plazo: {ANOS} años', f'Cuota mensual aproximada: {mon(p, c)}']
         t += ('\n\nFacilidades de pago' + (' (unidad de menor precio)' if len(U) > 1 else '') + ':\n' + '\n'.join('• ' + x for x in F)
               + f'\nTasa promedio de la Superintendencia de Bancos ({TASA_MES}). No es una oferta de crédito.')
+    t += '\n\n' + llamado(p)
     t += f'\n\nInformación y visitas:\nWhatsApp {WA}\nsoydueno.com (enlace en la biografía)'
     return t + TAGS
+
+def llamado(p):
+    """Invitación directa al público; cambia cada día para que no suene a plantilla."""
+    zona = p.get('sector') or p.get('city') or 'Santiago'
+    L = ['¿Le gustaría verlo en persona? Escríbanos y coordinamos su visita esta misma semana.',
+         'Envíenos la palabra CUOTA por mensaje directo y le preparamos su plan de pago.',
+         f'¿Conoce a alguien que busca en {zona}? Compártale esta publicación.',
+         'Guarde esta publicación para compararla con otras opciones.',
+         '¿Tiene dudas sobre el préstamo o la inicial? Pregúntenos por mensaje directo; le respondemos hoy.']
+    return L[(k_dia() + len(p['id'])) % len(L)]
 
 
 def carrusel_de(p):
