@@ -5,7 +5,7 @@ name: Reel diario con presentadora
 # Si no se puede, a las 8:15 p. m. sale el reel de fotos de siempre (flujo «Instagram Soy Dueño»).
 on:
   schedule:
-    - cron: '0,40 22 * * *'
+    - cron: '0,40 22 * * 1,3,5'   # lunes, miércoles y viernes; los otros días sale el reel de fotos
   workflow_dispatch:
     inputs:
       modo: { description: 'armar (sin publicar), publicar o cierres', required: true, default: 'armar' }

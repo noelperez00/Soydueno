@@ -421,8 +421,9 @@ def pieza_nueva(L, G):
 
 def pieza_reel_propiedad(L, G):
     p = prop_de('reel_propiedad', L)
-    S = [portada(p)] + [dict(v='foto', foto=f) for f in p['fotos'][1:5]] + [dict(v='cta')]
-    return 'reel', S, caption(p)
+    S = [portada(p)] + [dict(v='foto', foto=f) for f in p['fotos'][1:5]]
+    if plan_slide(p): S.append(plan_slide(p))
+    return 'reel', S + [dict(v='cta')], caption(p)
 
 def pieza_historia_noche(L, G):
     p = prop_de('historia_noche', L)
@@ -564,6 +565,7 @@ def publicar_pieza(tipo, rutas, archivo, cap, sello):
 
 # Horario (hora de Santo Domingo). GitHub a veces atrasa o salta las ejecuciones programadas,
 # así que se corre cada 30 minutos y se publica la pieza que toca y todavía no salió hoy.
+DIAS_PRESENTADORA = (0, 2, 4)  # lunes, miércoles y viernes: reel con presentadora (flujo «Reel diario»)
 HORARIO = [((8, 40), 'historia_propiedad'), ((10, 15), 'carrusel_propiedad'), ((12, 30), 'carrusel_gancho'), ((13, 20), 'historia_dato'),
            ((16, 10), 'post_tarde'), ((20, 15), 'reel_propiedad'), ((21, 0), 'historia_noche')]
 
@@ -571,7 +573,9 @@ def toca_ahora():
     ahora = datetime.datetime.now(RD); m = ahora.hour * 60 + ahora.minute; f = hoy().isoformat()
     for (h, mi), p in reversed(HORARIO):
         t = h * 60 + mi
-        if p == 'reel_propiedad' and ya_publicada(f'marcas/{f}-reel-presentadora.txt'): continue  # ya salió el reel con presentadora
+        if p == 'reel_propiedad':
+            if ya_publicada(f'marcas/{f}-reel-presentadora.txt'): continue  # ya salió el reel con presentadora
+            if ahora.weekday() not in DIAS_PRESENTADORA: t = 18 * 60  # sin presentadora, el reel de fotos sale a las 6:00 p. m.
         if t <= m <= t + 180 and not ya_publicada(f'marcas/{f}-{p.replace("_", "-")}.txt'):
             return p
     return None
