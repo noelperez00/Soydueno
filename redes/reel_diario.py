@@ -62,11 +62,14 @@ def guion(p):
     n = int(p.get('beds') or 0)
     if n: x.append(f'{palabras(n)} habitaci{"ón" if n == 1 else "ones"}')
     if banos(p.get('baths')): x.append(banos(p.get('baths')))
+    m2 = float(p.get('m2') or 0)
+    if not x and m2: x.append(f'{"desde " if C.disp(p) else ""}{palabras(m2)} metros cuadrados')
     b = ('Tiene ' + ', '.join(x[:-1]) + (' y ' if len(x) > 1 else '') + x[-1] + '. ') if x else ''
     if p.get('estado') == 'Lista': b += 'Está lista para entregar.'
     elif p.get('estado') in C.OBRA and C.entrega(p): b += f'Se entrega en {C.entrega(p)}.'
     U = C.disp(p)
     if 0 < len(U) <= 3: b += ' Queda una sola.' if len(U) == 1 else f' Quedan solo {palabras(len(U))}.'
+    elif len(U) > 3: b += f' Hay {palabras(len(U))} disponibles.'
     return a, b.strip()
 
 def norm(t):
@@ -107,7 +110,7 @@ def grabar(texto, escena, salida):
 
 def oir(archivo):
     v = open(archivo, 'rb').read()
-    r = pedir(f'{API}/models/gemini-2.5-flash:generateContent', {'contents': [{'parts': [
+    r = pedir(f'{API}/models/gemini-3.5-flash:generateContent', {'contents': [{'parts': [
         {'inlineData': {'mimeType': 'video/mp4', 'data': base64.b64encode(v).decode()}},
         {'text': 'Transcribe exactly what the woman says in Spanish, word by word, writing numbers as words. Reply with the transcription only.'}]}]})
     return r['candidates'][0]['content']['parts'][0]['text']
@@ -236,7 +239,7 @@ def main():
     k = C.k_dia(); va, vb = os.path.join(D, 'a.mp4'), os.path.join(D, 'b.mp4')
     clave_a = palabras(C.cuota(p))
     if not toma(a, ESCENAS[k % len(ESCENAS)], va, clave_a): sys.exit('La presentadora no dijo bien la cuota. No se publica.')
-    clave_b = b.split('.')[0].replace('Tiene ', '')[:30] if b else ''
+    clave_b = b.split('.')[0].replace('Tiene ', '').replace('desde ', '')[:30] if b else ''
     if not toma(b or 'Vea todas las fotos en soydueno punto com.', ESCENAS[(k + 2) % len(ESCENAS)], vb, clave_b.split(',')[0]):
         sys.exit('La presentadora no dijo bien los datos. No se publica.')
     reel = armar(p, va, vb, a, b)
