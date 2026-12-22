@@ -22,25 +22,34 @@ def mejorar(img):
     s_ = Lf * Lf * (3 - 2 * Lf)
     Lf = 0.78 * Lf + 0.22 * s_
     L = np.clip(Lf * 255, 0, 255).astype(np.uint8)
-    # 3. Contraste local moderado.
-    L = cv2.createCLAHE(clipLimit=1.4, tileGridSize=(8, 8)).apply(L)
+    # 3. Contraste local: más suave en fotos pequeñas o comprimidas, para no marcar los defectos.
+    w = img.shape[1]; chica = w < 1400
+    L = cv2.createCLAHE(clipLimit=1.1 if chica else 1.4, tileGridSize=(8, 8)).apply(L)
     x = cv2.cvtColor(cv2.merge([L, A, B]), cv2.COLOR_LAB2BGR)
     # 4. Color vivo pero natural: sube más la saturación de lo que está apagado.
     hsv = cv2.cvtColor(x, cv2.COLOR_BGR2HSV).astype(np.float32)
     s = hsv[..., 1] / 255.0
-    hsv[..., 1] = np.clip((s + 0.16 * (1 - s) * s * 2.2) * 255, 0, 255)
+    hsv[..., 1] = np.clip((s + 0.14 * (1 - s) * s * 2.2) * 255, 0, 255)
     x = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
-    # 5. Nitidez suave.
-    bl = cv2.GaussianBlur(x, (0, 0), 1.4)
-    x = cv2.addWeighted(x, 1.45, bl, -0.45, 0)
+    # 5. Fotos pequeñas: se limpia el grano y los cuadritos de compresión, sin enfocar.
+    #    Fotos grandes: nitidez suave.
+    if chica:
+        x = cv2.fastNlMeansDenoisingColored(x, None, 3, 3, 5, 15)
+    else:
+        bl = cv2.GaussianBlur(x, (0, 0), 1.4)
+        x = cv2.addWeighted(x, 1.35, bl, -0.35, 0)
     return x
 
-def archivo(entrada, salida, ancho=2160):
+def archivo(entrada, salida, ancho=2160, minimo=1440):
+    """Para Instagram: ajusta la foto y, si es pequeña, la agranda con buen filtro hasta 1440 px de ancho."""
     img = cv2.imdecode(np.frombuffer(open(entrada, 'rb').read(), np.uint8), cv2.IMREAD_COLOR)
     if img is None: raise ValueError('No se pudo leer la foto')
-    h, w = img.shape[:2]
-    if w > ancho: img = cv2.resize(img, (ancho, int(h * ancho / w)), interpolation=cv2.INTER_AREA)
-    cv2.imwrite(salida, mejorar(img), [cv2.IMWRITE_JPEG_QUALITY, 92])
+    x = mejorar(img); h, w = x.shape[:2]
+    if w > ancho: x = cv2.resize(x, (ancho, int(h * ancho / w)), interpolation=cv2.INTER_AREA)
+    elif minimo and w < minimo:
+        x = cv2.resize(x, (minimo, int(h * minimo / w)), interpolation=cv2.INTER_LANCZOS4)
+        x = cv2.addWeighted(x, 1.25, cv2.GaussianBlur(x, (0, 0), 2.0), -0.25, 0)
+    cv2.imwrite(salida, x, [cv2.IMWRITE_JPEG_QUALITY, 93])
     return salida
 
 def ya_ajustada(url):
