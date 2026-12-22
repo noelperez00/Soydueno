@@ -26,7 +26,7 @@ jobs:
       - run: pip install -q pillow
       - name: Pedir a Google
         env:
-          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || secrets.GEMINY_KEY }}
           MODO: ${{ inputs.modo }}
           TEXTO: ${{ inputs.texto }}
           NOMBRE: ${{ inputs.nombre }}
