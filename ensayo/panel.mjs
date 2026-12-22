@@ -1,5 +1,10 @@
 import {chromium,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
-const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],locale:'es-DO'});
-const S=[['sd1','https://soydueno.com/'],['sd2','https://soydueno.com/propiedades'],['sd3','https://soydueno.com/propiedad/vivalty-luxury-tower'],['pv1','https://plusval.com.do/'],['pv2','https://plusval.com.do/inmuebles/venta'],['zl','https://www.zillow.com/homes/for_sale/'],['id','https://www.idealista.com/venta-viviendas/madrid-madrid/'],['rd','https://www.redfin.com/city/11203/CA/Los-Angeles'],['sc','https://www.supercasas.com/buscar/?ObjectType=123&PriceType=401&Locations=10095']];
-for(const [n,u] of S){const g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});if(n.startsWith('sd'))await g.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});try{await g.goto(u,{timeout:30000});await g.waitForTimeout(5000);await g.screenshot({path:`cap/${n}a.png`});await g.mouse.wheel(0,900);await g.waitForTimeout(1500);await g.screenshot({path:`cap/${n}b.png`});console.log('R ok',n,(await g.title()).slice(0,60))}catch(e){console.log('R fallo',n,String(e).slice(0,80))}await g.close()}
-await b.close();
+const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],locale:'es-DO'}),g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const E=[];g.on('pageerror',e=>E.push(e.message));
+await g.goto('https://soydueno.com/?v='+Date.now());await g.waitForTimeout(5000);await g.screenshot({path:'cap/n1.png'});
+await g.mouse.wheel(0,560);await g.waitForTimeout(1500);await g.screenshot({path:'cap/n2.png'});
+const s=g.locator('.hca .cfs').first();await s.evaluate(e=>e.scrollTo({left:e.clientWidth*2}));await g.waitForTimeout(1200);await g.screenshot({path:'cap/n3.png'});
+console.log('R etiquetas',JSON.stringify(await g.locator('.ets').allInnerTexts()).slice(0,500));
+console.log('R contador',await g.locator('.cfn').first().innerText());
+await s.click();await g.waitForTimeout(3500);console.log('R abrio',g.url());await g.screenshot({path:'cap/n4.png'});
+await g.goto('https://soydueno.com/propiedades?v=1');await g.waitForTimeout(4000);await g.screenshot({path:'cap/n5.png'});
+console.log('R errores',E.length,E.join(' | ').slice(0,300));await b.close();

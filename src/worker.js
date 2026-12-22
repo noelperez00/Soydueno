@@ -15,7 +15,7 @@ const ok=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const json=(o,s=200,c='no-store')=>new Response(JSON.stringify(o),{status:s,headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':c}});
 const sb=(ruta,o={})=>fetch(BASE+ruta,{...o,headers:{apikey:CLAVE,'Content-Type':'application/json',...o.headers},signal:AbortSignal.timeout(6000)});
 // Para la lista solo viaja lo necesario; el detalle de cada propiedad se pide al abrirla. Así aguanta miles.
-const CAMPOS='id,title,type,zone,prov,city,sector,price,beds,baths,park,m2,status,estado,star,foto,nf,videos,lat,lng,ben,at,baj,pop,neg,pso,exc,cats,amen,unidades,exp,plan,prd';
+const CAMPOS='id,title,type,zone,prov,city,sector,price,beds,baths,park,m2,status,estado,star,foto,nf,fotos,videos,lat,lng,ben,at,baj,pop,neg,pso,exc,cats,amen,unidades,exp,plan,prd';
 // Propiedades en pesos: su equivalente en dólares sale de la tasa de referencia del día (para ordenar, filtrar y comparar).
 let FXv=0,FXt=0;
 async function fxVenta(){if(Date.now()-FXt<600000)return FXv;try{const r=await fetch(TASA,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(4000)}),d=r.ok?await r.json():{};const v=+d.sell;if(d.base==='USD'&&d.quote==='DOP'&&v>40&&v<100){FXv=v;FXt=Date.now()}}catch{}return FXv}
