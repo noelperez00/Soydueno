@@ -44,7 +44,7 @@ def pedir(url, data=None, headers=None, metodo=None, salir=True):
 
 # ───────── Datos ─────────
 def catalogo():
-    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at,plan,amen'
+    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at,plan,amen,desc'
     L = pedir(f'{SB}/rest/v1/catalogo?select={campos}&order=id', headers={'apikey': CLAVE, 'Authorization': 'Bearer ' + CLAVE})
     fuera = json.load(open(os.path.join(RAIZ, 'redes', 'fuera.json'))).get('ids', {})  # sin fotos buenas todavía
     L = [p for p in L if p.get('fotos') and p.get('status') != 'Vendida' and p['id'] not in fuera]
@@ -218,6 +218,26 @@ def portada(p):
                 ey=f'En venta · {p.get("type") or "Propiedad"}', chip=c if cc else '', chipc=cc,
                 cuota=cuota_txt(p), cn=f'{ini_pct(p):g} % de inicial · {ANOS} años', urg=urgencia(p), gancho=gancho(p))
 
+# Espacios que se buscan en la descripción de la propiedad (solo se listan si la descripción los menciona).
+ESPACIOS = [(r'\bsala\b', 'Sala'), (r'\bcomedor\b', 'Comedor'), (r'cocina con isla|isla de cocina|isla central', 'Cocina con isla'),
+            (r'\bcocina\b', 'Cocina'), (r'estar familiar|family room|\bestudio\b', 'Estudio o estar familiar'),
+            (r'vestidor|walk[- ]?in', 'Vestidor'), (r'cuarto de servicio|habitaci[oó]n de servicio', 'Cuarto de servicio'),
+            (r'[aá]rea de lavado|lavander[ií]a', 'Área de lavado'), (r'\bbalc[oó]n', 'Balcón'), (r'\bterraza', 'Terraza'),
+            (r'\bpatio\b', 'Patio')]
+
+def espacios(p):
+    import re as _re
+    d = (p.get('desc') or '').lower(); L = []
+    frases = _re.split(r'(?<=[.;])\s+', d)
+    # Terraza y patio solo si son del apartamento: no las comunes, del techo o de algunas unidades.
+    ajeno = r'com[uú]n|rooftop|techo|azotea|bbq|derecho a|una unidad|algunas|los del (primer|segundo|tercer|cuarto|[uú]ltimo) nivel'
+    for pat, nom in ESPACIOS:
+        if nom == 'Cocina' and 'Cocina con isla' in L: continue
+        F = [f for f in frases if _re.search(pat, f) and not _re.search(r'\b(sin|no tiene)\s+(?:' + pat + ')', f)]
+        if nom in ('Terraza', 'Patio'): F = [f for f in F if not _re.search(ajeno, f)]
+        if F: L.append(nom)
+    return L
+
 def caption(p):
     """Texto ordenado como ficha: distribución, proyecto, precio y facilidades de pago con la cuenta completa."""
     c = cuota(p); tp = p.get('type') or 'Propiedad'
@@ -227,6 +247,7 @@ def caption(p):
     if n: D.append(f'{n} habitaci{"ón" if n == 1 else "ones"}')
     b = float(p.get('baths') or 0)
     if b: D.append(f'{b:g}'.replace('.5', '½') + f' baño{"" if b == 1 else "s"}')
+    D += espacios(p)
     k = int(p.get('park') or 0)
     if k: D.append(f'{k} parqueo{"" if k == 1 else "s"}')
     m = float(p.get('m2') or 0)
