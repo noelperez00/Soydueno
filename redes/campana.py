@@ -471,12 +471,13 @@ def publicar_pieza(tipo, rutas, archivo, cap, sello):
 # Horario (hora de Santo Domingo). GitHub a veces atrasa o salta las ejecuciones programadas,
 # así que se corre cada 30 minutos y se publica la pieza que toca y todavía no salió hoy.
 HORARIO = [((8, 40), 'historia_propiedad'), ((10, 15), 'carrusel_propiedad'), ((13, 20), 'historia_dato'),
-           ((16, 10), 'post_tarde'), ((19, 5), 'reel_propiedad'), ((21, 0), 'historia_noche')]
+           ((16, 10), 'post_tarde'), ((20, 15), 'reel_propiedad'), ((21, 0), 'historia_noche')]
 
 def toca_ahora():
     ahora = datetime.datetime.now(RD); m = ahora.hour * 60 + ahora.minute; f = hoy().isoformat()
     for (h, mi), p in reversed(HORARIO):
         t = h * 60 + mi
+        if p == 'reel_propiedad' and ya_publicada(f'marcas/{f}-reel-presentadora.txt'): continue  # ya salió el reel con presentadora
         if t <= m <= t + 180 and not ya_publicada(f'marcas/{f}-{p.replace("_", "-")}.txt'):
             return p
     return None

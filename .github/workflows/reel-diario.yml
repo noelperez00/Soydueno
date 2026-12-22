@@ -1,0 +1,48 @@
+name: Reel diario con presentadora
+
+# Cada día a las 6:00 p. m. (y otro intento a las 6:40 p. m. si el primero no salió) graba con Google
+# a la presentadora digital, la monta con las fotos reales de la propiedad del día y la publica en @soyduenord.
+# Si no se puede, a las 8:15 p. m. sale el reel de fotos de siempre (flujo «Instagram Soy Dueño»).
+on:
+  schedule:
+    - cron: '0,40 22 * * *'
+  workflow_dispatch:
+    inputs:
+      modo: { description: 'armar (sin publicar) o publicar', required: true, default: 'armar' }
+      forzar: { description: 'Escriba 1 para publicar aunque hoy ya haya salido', required: false, default: '' }
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: reel-diario
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Herramientas
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          python -m pip install -q pillow num2words cairosvg
+      - name: Grabar, armar y publicar
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FORZAR: ${{ github.event.inputs.forzar }}
+        run: python redes/reel_diario.py "${{ github.event.inputs.modo || 'publicar' }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reel-diario-${{ github.run_id }}
+          path: redes/salida/reel-diario
+          if-no-files-found: ignore
+          retention-days: 14
