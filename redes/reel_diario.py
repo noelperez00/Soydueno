@@ -244,7 +244,8 @@ def main():
     cap = (f'{"Desde " if C.disp(p) else ""}{C.cuota_txt(p)} al mes por {articulo(tp)} {tp} en {C.lugar(p)}.\n\n'
            + C.caption(p).split('\n\n', 1)[1].replace(C.TAGS, '') + '\n\nVideo con presentadora digital; imágenes reales del proyecto.' + C.TAGS)
     open(os.path.join(D, 'texto.txt'), 'w').write(cap); print(cap)
-    if modo != 'publicar': print('Armado sin publicar:', reel); return
+    if modo != 'publicar':
+        print('Armado sin publicar. Para verlo:', C.subir(open(reel, 'rb').read(), f'ig/prueba-{hoy}-reel-presentadora-{int(time.time())}.mp4')); return
     if not C.UID or not C.TOK: sys.exit('Instagram no está conectado a Soy Dueño. No se publicó nada.')
     C.publicar_pieza('reel', None, reel, cap, f'{hoy}-reel-presentadora')
     C.subir(b'ok', marca)
