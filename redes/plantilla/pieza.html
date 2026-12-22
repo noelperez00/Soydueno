@@ -79,7 +79,10 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .h .gp .ft{margin-bottom:300px}
 .h .lgb{bottom:190px;height:84px}
 .pz .cv{top:0!important;height:100%!important}
-.pz .gr{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,24,38,.72) 0%,rgba(6,24,38,0) 22%,rgba(6,24,38,0) 38%,rgba(6,24,38,.92) 72%,#061826 100%)}
+.pz .gr{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,24,38,.55) 0%,rgba(6,24,38,0) 16%,rgba(6,24,38,0) 46%,rgba(6,24,38,.88) 74%,#061826 100%)}
+.h.pz{background:#061826}.h.pz .cv{height:1350px!important;object-position:center}
+.h.pz .gr{background:linear-gradient(180deg,rgba(6,24,38,.55) 0%,rgba(6,24,38,0) 12%,rgba(6,24,38,0) 52%,rgba(6,24,38,.9) 68%,#061826 71%,#061826 100%)}
+.tg span{white-space:nowrap}
 .pz .lg{position:absolute;left:56px;top:52px;height:78px}.h.pz .lg{top:120px;height:92px}
 .pz .wb2{position:absolute;right:56px;top:66px;color:#fff;font-size:26px;font-weight:600;letter-spacing:.04em;opacity:.9}.h.pz .wb2{top:144px}
 .pz .tg{top:auto;bottom:auto;top:160px}.h.pz .tg{top:260px}
@@ -130,7 +133,7 @@ const cls = h => 's ' + (h ? 'h' : 'f');
 const sp = p => (p.specs || []).length ? `<div class="sp">${p.specs.map(([v, t]) => `<div><b>${e(v)}</b>${e(t)}</div>`).join('')}</div>` : '<div></div>';
 const V = {
   portada: (p, h) => `<div class="${cls(h)} pz"><img class="cv" src="${e(p.foto)}"><div class="gr"></div><img class="lg" src="logo_blanco.svg"><span class="wb2">soydueno.com</span>
-    ${p.nueva || p.chip || p.urg ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.urg ? `<span class="ur">${e(p.urg)}</span>` : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
+    ${p.nueva || p.chip || p.urg ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.urg && !(p.gancho || '').startsWith(p.urg) ? `<span class="ur">${e(p.urg)}</span>` : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
     <div class="bx">${p.gancho ? `<div class="gc">${e(p.gancho)}</div>` : ''}<div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>${sp(p)}
     ${p.cuota ? `<div class="cu"><div class="k"><small>Cuota estimada</small><b>${e(p.cuota)}<i>al mes</i></b><em>${e(p.cn)}</em></div><div class="q"><small>${e(p.pre || 'Precio')}</small><b>${e(p.precio)}</b></div></div>` : `<div class="so">${p.pre ? `<small>${e(p.pre)}</small>` : ''}${e(p.precio)}</div>`}</div></div>`,
   plan: (p, h) => `<div class="${cls(h)} dk"><div class="pg"><div class="ey">${e(p.ey)}</div><h2>${e(p.titulo)}</h2><div class="pc2">${e(p.precio)}</div>

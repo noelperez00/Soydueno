@@ -205,7 +205,7 @@ def specs(p):
     b = float(p.get('baths') or 0)
     if b: x.append((f'{b:g}'.replace('.5', '½'), 'Baño' + ('' if b == 1 else 's')))
     m = float(p.get('m2') or 0)
-    if m: x.append((f'{m:,.0f}', 'm²' + (' desde' if disp(p) and not es_solar(p) else (' en total' if p.get('pso') else ''))))
+    if m: x.append((f'{m:,.0f}', 'm²' + (' (desde)' if disp(p) and not es_solar(p) else (' en total' if p.get('pso') else ''))))
     return x[:3]
 
 def portada(p):

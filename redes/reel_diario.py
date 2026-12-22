@@ -175,7 +175,7 @@ def capas(p, a, b):
     t2a = capa('t2a', lambda im, d: (sub(d, b), nota(d, 'Presentadora digital')))
     def t2b_(im, d):
         y = 1120
-        sp = ' · '.join((f'Desde {v} {n.lower().replace(" desde", "")}' if 'desde' in n.lower() else f'{v} {n.lower()}') for v, n in C.specs(p))
+        sp = ' · '.join((f'Desde {v} {n.lower().replace(" (desde)", "").replace(" desde", "")}' if 'desde' in n.lower() else f'{v} {n.lower()}') for v, n in C.specs(p))
         for t in [x for x in (sp, pre) if x]:
             pastilla(d, y, t, f('Inter-Bold.otf', 54)); y += 124
         u = C.urgencia(p)
