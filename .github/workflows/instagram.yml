@@ -16,6 +16,10 @@ on:
         description: 'Escriba 1 para armar sin publicar (queda en Artifacts)'
         required: false
         default: ''
+      propiedad:
+        description: 'Opcional: id de la propiedad (por ejemplo golden-tower)'
+        required: false
+        default: ''
       forzar:
         description: 'Escriba 1 para publicar aunque hoy ya se haya publicado esa pieza'
         required: false
@@ -62,6 +66,7 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           SOLO_ARMAR: ${{ github.event.inputs.solo_armar }}
           FORZAR: ${{ github.event.inputs.forzar }}
+          PROPIEDAD: ${{ github.event.inputs.propiedad }}
         run: python redes/campana.py "${{ steps.q.outputs.pieza }}"
       - name: Guardar lo armado
         if: always()

@@ -297,6 +297,8 @@ def carrusel_de(p):
 USADAS = {'carrusel_propiedad': 0, 'historia_propiedad': 0, 'carrusel_gancho': 3, 'post_tarde': 5, 'reel_propiedad': 9, 'historia_noche': 13}
 
 def prop_de(pieza, L):
+    fija = os.environ.get('PROPIEDAD', '').strip()  # para repetir una pieza de una propiedad concreta
+    if fija and any(p['id'] == fija for p in L): return next(p for p in L if p['id'] == fija)
     usadas = set()
     for otra, s in USADAS.items():
         if otra != pieza and s != USADAS[pieza] and s < USADAS[pieza]:
