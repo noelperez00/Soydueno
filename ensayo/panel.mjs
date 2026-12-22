@@ -1,5 +1,5 @@
-import {webkit,devices} from 'playwright';
-const b=await webkit.launch(),c=await b.newContext(devices['iPhone 13']),q=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
+import {chromium,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
+const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],locale:'es-DO'}),q=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
 await q.goto('https://soydueno.com/panel/');await q.waitForTimeout(4000);
 const errs=[];q.on('pageerror',e=>errs.push(e.message));
 await q.evaluate(()=>{const ah=new Date(Date.now()-3*36e5).toISOString(),ay=new Date(Date.now()-30*36e5).toISOString();
