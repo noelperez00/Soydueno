@@ -1,4 +1,5 @@
-await q.setViewportSize({width:390,height:844});
+import {webkit,devices} from 'playwright';
+const b=await webkit.launch(),c=await b.newContext(devices['iPhone 13']),q=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
 await q.goto('https://soydueno.com/panel/');await q.waitForTimeout(4000);
 const errs=[];q.on('pageerror',e=>errs.push(e.message));
 await q.evaluate(()=>{const ah=new Date(Date.now()-3*36e5).toISOString(),ay=new Date(Date.now()-30*36e5).toISOString();
@@ -12,3 +13,4 @@ await q.evaluate(()=>A.intL('', '7'));await q.waitForTimeout(1500);
 console.log('R textos',JSON.stringify(await q.locator('#dlg').innerText()).slice(0,900));
 await q.screenshot({path:'cap/int1.png'});
 console.log('R errores',errs.length,errs.join(' | '));
+await b.close();
