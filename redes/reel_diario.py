@@ -197,7 +197,7 @@ def fotos_mp4(p):
     F = [u for u in p['fotos'][1:] if not re.search(r'\.(mp4|mov|webm)$', u, re.I)][:5] or p['fotos'][:1]
     partes = []
     for i, u in enumerate(F):
-        j = os.path.join(D, f'f{i}.jpg'); open(j, 'wb').write(urllib.request.urlopen(u, timeout=60).read())
+        j = os.path.join(D, f'f{i}.jpg'); open(j, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (SoyDueno redes)'}), timeout=60).read())
         try:
             import mejorar; j = mejorar.archivo(j, os.path.join(D, f'm{i}.jpg'))
         except Exception as e: print('Foto sin ajuste:', str(e)[:120])

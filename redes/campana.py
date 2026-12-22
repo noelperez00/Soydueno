@@ -372,7 +372,7 @@ def mejorar_fotos(S):
         if d.get('foto') and str(d['foto']).startswith('http'):
             try:
                 o = os.path.join(SAL, f'o{i}.jpg'); m = os.path.join(SAL, f'm{i}.jpg')
-                open(o, 'wb').write(urllib.request.urlopen(d['foto'], timeout=60).read())
+                open(o, 'wb').write(urllib.request.urlopen(urllib.request.Request(d['foto'], headers={'User-Agent': 'Mozilla/5.0 (SoyDueno redes)'}), timeout=60).read())
                 d['foto'] = 'file://' + mejorar.archivo(o, m)
             except Exception as e: print('Foto sin ajuste:', str(e)[:120])
         T.append(d)
