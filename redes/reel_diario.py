@@ -141,14 +141,17 @@ def pastilla(d, y, t, F, bg=(255, 255, 255, 235), fg=NAVY, pad=(34, 18)):
     d.rounded_rectangle([x0, y, x0 + w + 2 * pad[0], y + h + 2 * pad[1]], radius=18, fill=bg)
     d.text((x0 + pad[0] - b[0], y + pad[1] - b[1]), t, font=F, fill=fg)
 
-def sub(d, t, y=1390):
-    F = f('Inter-Bold.otf', 60); L, l = [], ''
+def sub(d, t, y=1400):
+    """Subtítulo sobrio: texto blanco sobre una franja azul marino translúcida, como un noticiero."""
+    F = f('Inter-SemiBold.otf', 46); L, l = [], ''
     for p in t.split():
-        if d.textlength(l + ' ' + p, font=F) > 900 and l: L.append(l); l = p
+        if d.textlength(l + ' ' + p, font=F) > 860 and l: L.append(l); l = p
         else: l = (l + ' ' + p).strip()
     L.append(l)
+    alto = 64 * len(L) + 44; ancho = max(d.textlength(x, font=F) for x in L) + 72
+    d.rounded_rectangle([W / 2 - ancho / 2, y - 22, W / 2 + ancho / 2, y - 22 + alto], radius=20, fill=(*NAVY, 215))
     for i, s in enumerate(L):
-        d.text((W / 2, y + i * 76), s, font=F, fill='white', anchor='mm', stroke_width=7, stroke_fill=(0, 0, 0, 200))
+        d.text((W / 2, y + 32 + i * 64), s, font=F, fill='white', anchor='mm')
 
 def nota(d, t, y=1868):
     d.text((W / 2, y), t, font=f('Inter-Medium.otf', 26), fill=(255, 255, 255, 200), anchor='mm', stroke_width=2, stroke_fill=(0, 0, 0, 130))
@@ -204,7 +207,7 @@ def fotos_mp4(p):
 
 def armar(p, va, vb, a, b):
     t1a, t1b, t2a, t2b, fin = capas(p, a, b)
-    fm, df = fotos_mp4(p); cierre = os.path.join(BASE, 'cierre-1.mp4')
+    fm, df = fotos_mp4(p); cierre = cierre_del_dia()
     pb = max(1.5, 8 - df)  # parte de la presentadora antes de las fotos
     salida = os.path.join(D, 'reel.mp4')
     fc = (f"[0:v]fps=30,scale={W}:{H},setsar=1,trim=0:8,setpts=PTS-STARTPTS[a];"
@@ -223,6 +226,26 @@ def armar(p, va, vb, a, b):
                     '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', salida], check=True)
     return salida
 
+CIERRE = 'Vea todas las fotos y calcule su cuota en soy dueño punto com. ¡Escríbanos por WhatsApp!'
+N_CIERRES = 2
+
+def cierre_del_dia():
+    """Cierres ya grabados (la presentadora dice «soy dueño punto com»); se alternan cada día."""
+    for k in range(N_CIERRES):
+        n = (C.k_dia() + k) % N_CIERRES + 1; r = os.path.join(D, f'cierre-{n}.mp4')
+        try:
+            open(r, 'wb').write(urllib.request.urlopen(C.PUBLICO + f'veo/cierre-{n}.mp4', timeout=120).read()); return r
+        except urllib.error.HTTPError: continue
+    return os.path.join(BASE, 'cierre-1.mp4')
+
+def grabar_cierres():
+    os.makedirs(D, exist_ok=True)
+    for n in range(1, N_CIERRES + 1):
+        r = os.path.join(D, f'cierre-{n}.mp4')
+        if toma(CIERRE, ESCENAS[(n * 2 + 1) % len(ESCENAS)], r, 'soy dueno punto com'):
+            print('Cierre', n, C.subir(open(r, 'rb').read(), f'veo/cierre-{n}.mp4'))
+        else: print('Cierre', n, 'no salió bien')
+
 def elegir(L):
     L = [p for p in L if C.cuota(p) and len(p.get('fotos') or []) >= 3]
     return C.elegir(L, 9) if L else None
@@ -233,6 +256,7 @@ def main():
     if modo == 'publicar' and os.environ.get('FORZAR') != '1' and C.ya_publicada(marca):
         print('El reel de hoy ya salió.'); return
     if not KEY: sys.exit('Falta la clave de Google (GEMINI_KEY). No se grabó nada.')
+    if modo == 'cierres': return grabar_cierres()
     p = elegir(C.catalogo())
     if not p: sys.exit('No hay una propiedad con cuota y fotos para el reel.')
     os.makedirs(D, exist_ok=True)
