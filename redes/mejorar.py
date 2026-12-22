@@ -42,3 +42,13 @@ def archivo(entrada, salida, ancho=2160):
     if w > ancho: img = cv2.resize(img, (ancho, int(h * ancho / w)), interpolation=cv2.INTER_AREA)
     cv2.imwrite(salida, mejorar(img), [cv2.IMWRITE_JPEG_QUALITY, 92])
     return salida
+
+def ya_ajustada(url):
+    """Las fotos de soydueno.com/img que ya se ajustaron no se vuelven a ajustar."""
+    import json, os, re
+    m = re.search(r'/img/([\w-]+/\d+\.jpg)', url or '')
+    if not m: return False
+    try:
+        L = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'img', 'ajustadas.json')))['fotos']
+    except Exception: return False
+    return m.group(1) in L

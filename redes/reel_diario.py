@@ -199,7 +199,8 @@ def fotos_mp4(p):
     for i, u in enumerate(F):
         j = os.path.join(D, f'f{i}.jpg'); open(j, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (SoyDueno redes)'}), timeout=60).read())
         try:
-            import mejorar; j = mejorar.archivo(j, os.path.join(D, f'm{i}.jpg'))
+            import mejorar
+            if not mejorar.ya_ajustada(u): j = mejorar.archivo(j, os.path.join(D, f'm{i}.jpg'))
         except Exception as e: print('Foto sin ajuste:', str(e)[:120])
         o = os.path.join(D, f'f{i}.mp4')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-t', '1.25', '-i', j, '-vf',

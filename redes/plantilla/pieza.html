@@ -116,6 +116,8 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .pu ul{list-style:none;margin-top:56px;display:grid;gap:26px}
 .pu li{display:flex;align-items:center;gap:26px;font-size:40px;font-weight:600;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:26px 30px}
 .pu li svg{width:46px;height:46px;flex:none;color:#7cc4ff}
+.pz .gc{display:inline-block;font-size:76px;line-height:1.02;font-weight:700;letter-spacing:-.03em;color:#fff;margin-bottom:22px;padding-bottom:14px;border-bottom:8px solid #2f8be0}
+.h.pz .gc{font-size:90px}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -128,7 +130,7 @@ const sp = p => (p.specs || []).length ? `<div class="sp">${p.specs.map(([v, t])
 const V = {
   portada: (p, h) => `<div class="${cls(h)} pz"><img class="cv" src="${e(p.foto)}"><div class="gr"></div><img class="lg" src="logo_blanco.svg"><span class="wb2">soydueno.com</span>
     ${p.nueva || p.chip || p.urg ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.urg ? `<span class="ur">${e(p.urg)}</span>` : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
-    <div class="bx"><div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>${sp(p)}
+    <div class="bx">${p.gancho ? `<div class="gc">${e(p.gancho)}</div>` : ''}<div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>${sp(p)}
     ${p.cuota ? `<div class="cu"><div class="k"><small>Cuota estimada</small><b>${e(p.cuota)}<i>al mes</i></b><em>${e(p.cn)}</em></div><div class="q"><small>${e(p.pre || 'Precio')}</small><b>${e(p.precio)}</b></div></div>` : `<div class="so">${p.pre ? `<small>${e(p.pre)}</small>` : ''}${e(p.precio)}</div>`}</div></div>`,
   plan: (p, h) => `<div class="${cls(h)} dk"><div class="pg"><div class="ey">${e(p.ey)}</div><h2>${e(p.titulo)}</h2><div class="pc2">${e(p.precio)}</div>
     <div class="ls">${p.filas.map(([a, t, v], i) => `<div class="${i === p.filas.length - 1 ? 'hi' : ''}"><span>${e(a)}<small>${e(t)}</small></span><b>${e(v)}</b></div>`).join('')}</div>

@@ -139,6 +139,16 @@ def plan_slide(p):
            f'{"pesos" if p.get("prd") else "dólares"} (Superintendencia de Bancos, {TASA_MES}). No es una oferta de crédito.')
     return dict(v='plan', ey='¿Cuánto necesita?', titulo=p['title'], precio=('Desde ' if disp(p) else '') + mon(p, v), filas=F, pie=pie)
 
+def gancho(p, salto=0):
+    """Frase de impacto para la portada y el texto. Solo usa datos reales de la propiedad."""
+    c = cuota_txt(p); zona = p.get('sector') or p.get('city') or 'Santiago'
+    if urgencia(p): return urgencia(p) + '.'
+    if not c:
+        return f'Invierta en tierra en {zona}.' if es_solar(p) else f'Su próxima propiedad en {zona}.'
+    v = base(p) * ini_pct(p) / 100
+    G = ['Deje de pagar alquiler.', f'Suyo por {c} al mes.', f'Con {mon(p, v)} de inicial, se muda.', f'Viva en {zona}.']
+    return G[(k_dia() + salto) % len(G)]
+
 def chip(p):
     if p.get('estado') in OBRA:
         en = entrega(p)
@@ -206,12 +216,12 @@ def portada(p):
     elif m2txt(p): pre = m2txt(p)
     return dict(v='portada', foto=p['fotos'][0], titulo=p['title'], lugar=lugar(p), precio=pr, pre=pre, specs=specs(p),
                 ey=f'En venta · {p.get("type") or "Propiedad"}', chip=c if cc else '', chipc=cc,
-                cuota=cuota_txt(p), cn=f'{ini_pct(p):g} % de inicial · {ANOS} años', urg=urgencia(p))
+                cuota=cuota_txt(p), cn=f'{ini_pct(p):g} % de inicial · {ANOS} años', urg=urgencia(p), gancho=gancho(p))
 
 def caption(p):
     c = cuota_txt(p)
     tp = (p.get('type') or 'inmueble').lower()
-    t = (f'{"Desde " if disp(p) else ""}{c} al mes por {"una" if tp.endswith("a") else "un"} {tp} en {lugar(p)}.\n\n' if c else '') + f'{p["title"]}, en {lugar(p)}.\n\n{precio(p)}'
+    t = gancho(p).upper() + '\n\n' + (f'{"Desde " if disp(p) else ""}{c} al mes por {"una" if tp.endswith("a") else "un"} {tp} en {lugar(p)}.\n\n' if c else '') + f'{p["title"]}, en {lugar(p)}.\n\n{precio(p)}'
     if det(p): t += f'. {det(p)}'
     t += '.'
     if p.get('estado') in OBRA:
@@ -238,7 +248,7 @@ def carrusel_de(p):
     return S[:10]
 
 # ───────── Piezas ─────────
-USADAS = {'carrusel_propiedad': 0, 'historia_propiedad': 0, 'post_tarde': 5, 'reel_propiedad': 9, 'historia_noche': 13}
+USADAS = {'carrusel_propiedad': 0, 'historia_propiedad': 0, 'carrusel_gancho': 3, 'post_tarde': 5, 'reel_propiedad': 9, 'historia_noche': 13}
 
 def prop_de(pieza, L):
     usadas = set()
@@ -250,6 +260,10 @@ def prop_de(pieza, L):
 def pieza_historia_propiedad(L, G):
     p = prop_de('historia_propiedad', L)
     return 'historia', [portada(p)], None
+
+def pieza_carrusel_gancho(L, G):
+    p = prop_de('carrusel_gancho', L)
+    return 'carrusel', carrusel_de(p), caption(p)
 
 def pieza_carrusel_propiedad(L, G):
     p = prop_de('carrusel_propiedad', L)
@@ -369,7 +383,7 @@ def mejorar_fotos(S):
     T = []
     for i, d in enumerate(S):
         d = dict(d)
-        if d.get('foto') and str(d['foto']).startswith('http'):
+        if d.get('foto') and str(d['foto']).startswith('http') and not mejorar.ya_ajustada(d['foto']):
             try:
                 o = os.path.join(SAL, f'o{i}.jpg'); m = os.path.join(SAL, f'm{i}.jpg')
                 open(o, 'wb').write(urllib.request.urlopen(urllib.request.Request(d['foto'], headers={'User-Agent': 'Mozilla/5.0 (SoyDueno redes)'}), timeout=60).read())
@@ -491,7 +505,7 @@ def publicar_pieza(tipo, rutas, archivo, cap, sello):
 
 # Horario (hora de Santo Domingo). GitHub a veces atrasa o salta las ejecuciones programadas,
 # así que se corre cada 30 minutos y se publica la pieza que toca y todavía no salió hoy.
-HORARIO = [((8, 40), 'historia_propiedad'), ((10, 15), 'carrusel_propiedad'), ((13, 20), 'historia_dato'),
+HORARIO = [((8, 40), 'historia_propiedad'), ((10, 15), 'carrusel_propiedad'), ((12, 30), 'carrusel_gancho'), ((13, 20), 'historia_dato'),
            ((16, 10), 'post_tarde'), ((20, 15), 'reel_propiedad'), ((21, 0), 'historia_noche')]
 
 def toca_ahora():
