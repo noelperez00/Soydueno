@@ -4,17 +4,12 @@ name: Instagram Soy Dueño
 # Horas de República Dominicana (UTC-4). GitHub puede atrasar unos minutos un horario.
 on:
   schedule:
-    - cron: '40 12 * * *'   # 8:40 AM   historia_propiedad
-    - cron: '15 14 * * *'   # 10:15 AM  carrusel_propiedad
-    - cron: '20 17 * * *'   # 1:20 PM   historia_dato
-    - cron: '10 20 * * *'   # 4:10 PM   post_tarde
-    - cron: '5 23 * * *'    # 7:05 PM   reel_propiedad
-    - cron: '0 1 * * *'     # 9:00 PM   historia_noche
+    - cron: '*/30 12-23,0-2 * * *'   # cada 30 minutos: publica la pieza del horario que toque (ver HORARIO en campana.py)
     - cron: '35 12,14,16,18,20,22,0,2 * * *'   # cada 2 horas de 8:35 AM a 10:35 PM: bienvenida a propiedades nuevas
   workflow_dispatch:
     inputs:
       pieza:
-        description: 'historia_propiedad, carrusel_propiedad, historia_dato, post_tarde, reel_propiedad, historia_noche o nueva'
+        description: 'auto, historia_propiedad, carrusel_propiedad, historia_dato, post_tarde, reel_propiedad, historia_noche o nueva'
         required: true
         default: 'carrusel_propiedad'
       solo_armar:
@@ -45,12 +40,7 @@ jobs:
         id: q
         run: |
           case "${{ github.event.schedule }}" in
-            '40 12 * * *') P=historia_propiedad ;;
-            '15 14 * * *') P=carrusel_propiedad ;;
-            '20 17 * * *') P=historia_dato ;;
-            '10 20 * * *') P=post_tarde ;;
-            '5 23 * * *')  P=reel_propiedad ;;
-            '0 1 * * *')   P=historia_noche ;;
+            '*/30 12-23,0-2 * * *') P=auto ;;
             '35 12,14,16,18,20,22,0,2 * * *') P=nueva ;;
           esac
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then P="${{ github.event.inputs.pieza }}"; fi

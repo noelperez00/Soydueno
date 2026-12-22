@@ -417,8 +417,25 @@ def publicar_pieza(tipo, rutas, archivo, cap, sello):
         cid = contenedor(media_type='CAROUSEL', children=','.join(hijos), caption=cap); esperar(cid)
     print('Publicado:', publicar(cid))
 
+# Horario (hora de Santo Domingo). GitHub a veces atrasa o salta las ejecuciones programadas,
+# así que se corre cada 30 minutos y se publica la pieza que toca y todavía no salió hoy.
+HORARIO = [((8, 40), 'historia_propiedad'), ((10, 15), 'carrusel_propiedad'), ((13, 20), 'historia_dato'),
+           ((16, 10), 'post_tarde'), ((19, 5), 'reel_propiedad'), ((21, 0), 'historia_noche')]
+
+def toca_ahora():
+    ahora = datetime.datetime.now(RD); m = ahora.hour * 60 + ahora.minute; f = hoy().isoformat()
+    for (h, mi), p in reversed(HORARIO):
+        t = h * 60 + mi
+        if t <= m <= t + 180 and not ya_publicada(f'marcas/{f}-{p.replace("_", "-")}.txt'):
+            return p
+    return None
+
 def main():
     pieza = sys.argv[1]
+    if pieza == 'auto':
+        pieza = toca_ahora()
+        if not pieza: print('Ahora no toca ninguna pieza o ya salió.'); return
+        print('Toca:', pieza)
     if pieza not in PIEZAS: sys.exit(f'Pieza desconocida: {pieza}. Opciones: {", ".join(PIEZAS)}')
     f = hoy().isoformat(); marca = f'marcas/{f}-{pieza.replace("_", "-")}.txt'
     armar = os.environ.get('SOLO_ARMAR') == '1'
