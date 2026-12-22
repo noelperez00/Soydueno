@@ -121,7 +121,10 @@ def toma(texto, escena, salida, clave):
         grabar(texto, escena, salida)
         oido = oir(salida); print('Dice:', oido, flush=True)
         o = norm(oido); dig = re.sub(r'\D', '', clave)
-        if norm(clave) in o or (dig and dig in re.sub(r'\D', '', oido)): return True
+        junto = lambda x: norm(x).replace('punto', '').replace(' ', '')
+        if re.search(r'\b(\w+) \1\b', ' '.join(o.split())):
+            print('Repite una palabra; se vuelve a grabar.', flush=True); continue
+        if norm(clave) in o or junto(clave) in junto(oido) or (dig and dig in re.sub(r'\D', '', oido)): return True
         print('No dijo bien:', clave, flush=True)
     return False
 
