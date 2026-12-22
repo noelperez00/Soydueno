@@ -1,7 +1,12 @@
-import {chromium} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
-const b=await chromium.launch(),c=await b.newContext({viewport:{width:1600,height:900},locale:'es-DO'}),g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
+import {chromium,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
+const b=await chromium.launch(),c=await b.newContext({viewport:{width:1600,height:900},locale:'es-DO'}),g=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const E=[];g.on('pageerror',e=>E.push(e.message));
 await g.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});
-await g.goto('https://soydueno.com/');await g.waitForTimeout(5000);await g.mouse.wheel(0,700);await g.waitForTimeout(2000);await g.screenshot({path:'cap/pc1.png'});
-await g.goto('https://soydueno.com/propiedad/vivalty-luxury-tower');await g.waitForTimeout(5000);await g.screenshot({path:'cap/pc2.png'});
-await g.goto('https://soydueno.com/propiedad/terreno-el-choco-sosua');await g.waitForTimeout(5000);await g.screenshot({path:'cap/pc3.png'});
-console.log('R ok');await b.close();
+await g.goto('https://soydueno.com/?v='+Date.now());await g.waitForTimeout(5000);await g.mouse.wheel(0,700);await g.waitForTimeout(1500);
+const pc=g.locator('.hca .pc').first();await pc.hover();await g.waitForTimeout(500);await g.screenshot({path:'cap/q1.png'});
+await pc.locator('.cfa.s').click();await g.waitForTimeout(1200);console.log('R contador',await pc.locator('.cfn').innerText(),'url',g.url());
+await g.locator('.hcf.s').first().click();await g.waitForTimeout(1500);await g.screenshot({path:'cap/q2.png'});
+console.log('R flechas secciones',await g.locator('.hcf').count());
+await g.goto('https://soydueno.com/propiedad/vivalty-luxury-tower');await g.waitForTimeout(5000);await g.screenshot({path:'cap/q3.png'});
+await g.goto('https://soydueno.com/propiedad/terreno-el-choco-sosua');await g.waitForTimeout(5000);await g.screenshot({path:'cap/q4.png'});
+const m=await b.newContext({...devices['iPhone 13']});const h=await m.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});h.on('pageerror',e=>E.push(e.message));await h.goto('https://soydueno.com/propiedad/terreno-el-choco-sosua');await h.waitForTimeout(5000);await h.screenshot({path:'cap/q5.png'});await h.goto('https://soydueno.com/propiedad/gurabo-paradise');await h.waitForTimeout(5000);await h.screenshot({path:'cap/q6.png'});
+console.log('R errores',E.length,E.join('|').slice(0,300));await b.close();
