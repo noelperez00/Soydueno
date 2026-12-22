@@ -219,20 +219,39 @@ def portada(p):
                 cuota=cuota_txt(p), cn=f'{ini_pct(p):g} % de inicial · {ANOS} años', urg=urgencia(p), gancho=gancho(p))
 
 def caption(p):
-    c = cuota_txt(p)
-    tp = (p.get('type') or 'inmueble').lower()
-    t = gancho(p) + '\n\n' + (f'{"Desde " if disp(p) else ""}{c} al mes por {"una" if tp.endswith("a") else "un"} {tp} en {lugar(p)}.\n\n' if c else '') + f'{p["title"]}, en {lugar(p)}.\n\n{precio(p)}'
-    if det(p): t += f'. {det(p)}'
-    t += '.'
-    if p.get('estado') in OBRA:
-        en = entrega(p)
-        t += f'\n\n{p["estado"]}: la obra aún no está terminada' + (f'; entrega prevista para {en}.' if en else '.')
-    if c: t += f'\n\nCuota estimada de {c} al mes con {ini_pct(p):g} % de inicial a {ANOS} años (tasa promedio de la Superintendencia de Bancos, {TASA_MES}; no es una oferta de crédito).'
+    """Texto ordenado como ficha: distribución, proyecto, precio y facilidades de pago con la cuenta completa."""
+    c = cuota(p); tp = p.get('type') or 'Propiedad'
+    t = f'{gancho(p)}\n\n{p["title"]}\n{tp} en {lugar(p)}.'
+    D = []
+    n = int(p.get('beds') or 0)
+    if n: D.append(f'{n} habitaci{"ón" if n == 1 else "ones"}')
+    b = float(p.get('baths') or 0)
+    if b: D.append(f'{b:g}'.replace('.5', '½') + f' baño{"" if b == 1 else "s"}')
+    k = int(p.get('park') or 0)
+    if k: D.append(f'{k} parqueo{"" if k == 1 else "s"}')
+    m = float(p.get('m2') or 0)
+    if m: D.append(('Desde ' if disp(p) and not es_solar(p) else '') + f'{m:,.0f} m²' + (f' ({m2txt(p)})' if m2txt(p) else ''))
+    if p.get('estado') == 'Lista' and not es_solar(p): D.append('Lista para entregar')
+    elif p.get('estado') in OBRA: D.append(p['estado'] + (f', entrega prevista para {entrega(p)}' if entrega(p) else ''))
+    if D: t += '\n\nDistribución:\n' + '\n'.join('• ' + x for x in D)
+    A = [a.strip() for a in (p.get('amen') or []) if isinstance(a, str) and a.strip()][:6]
+    if A: t += '\n\nCaracterísticas del proyecto:\n' + '\n'.join('• ' + x for x in A)
     U = disp(p)
-    if U: t += f'\n\n{len(U)} unidad{"" if len(U) == 1 else "es"} disponible{"" if len(U) == 1 else "s"} en este momento.'
-    t += (f'\n\nVea todas las fotos y calcule su cuota en soydueno.com (enlace en la biografía).'
-          f'\nEscríbanos por WhatsApp al {WA} para coordinar su visita.')
+    t += f'\n\nPrecio: {precio(p)}'
+    if U:
+        t += f'\nUnidades disponibles: {len(U)}'
+        if len(U) <= 4: t += '\n' + '\n'.join(f'• {u["n"]}: {usd(u["p"])}' for u in U)
+    if c:
+        v = base(p); i_ = ini_pct(p); q = p.get('plan') or {}; tasa = TASA['DOP' if p.get('prd') else 'USD']
+        F = []
+        if float(q.get('reserva') or 0): F.append(f'Separación: {usd(float(q["reserva"]))} (se descuenta del inicial)')
+        F += [f'Inicial ({i_:g} %): {mon(p, v * i_ / 100)}', f'Financiamiento ({100 - i_:g} %): {mon(p, v * (1 - i_ / 100))}',
+              f'Tasa referencial: {tasa:.2f} % anual', f'Plazo: {ANOS} años', f'Cuota mensual aproximada: {mon(p, c)}']
+        t += ('\n\nFacilidades de pago' + (' (unidad de menor precio)' if len(U) > 1 else '') + ':\n' + '\n'.join('• ' + x for x in F)
+              + f'\nTasa promedio de la Superintendencia de Bancos ({TASA_MES}). No es una oferta de crédito.')
+    t += f'\n\nInformación y visitas:\nWhatsApp {WA}\nsoydueno.com (enlace en la biografía)'
     return t + TAGS
+
 
 def carrusel_de(p):
     S = [portada(p)]
