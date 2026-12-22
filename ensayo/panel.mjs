@@ -1,5 +1,9 @@
 import {execSync} from 'child_process';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
-const u='https://iupuqxexefuypcypdpil.supabase.co/storage/v1/object/public/redes/ig/prueba-2026-12-22-reel-presentadora-1797966960.mp4';
-execSync('sudo apt-get install -y -q ffmpeg >/dev/null 2>&1');execSync(`curl -sL -o /tmp/r.mp4 "${u}"`);
-for(const t of [2,9.5,13]){}const cf=['https://iupuqxexefuypcypdpil.supabase.co/storage/v1/object/public/redes/veo/cierre-1.mp4','https://iupuqxexefuypcypdpil.supabase.co/storage/v1/object/public/redes/veo/cierre-2.mp4'];cf.forEach((x,i)=>{execSync(`curl -sL -o /tmp/c${i}.mp4 "${x}"`);execSync(`ffmpeg -v error -y -ss 3 -i /tmp/c${i}.mp4 -frames:v 1 -vf scale=360:-2 cap/rv_9${i}.jpg`)});for(const t of [2,9.5,13])execSync(`ffmpeg -v error -y -ss ${t} -i /tmp/r.mp4 -frames:v 1 -vf scale=360:-2 cap/rv_${String(t).replace('.','_')}.jpg`);
-console.log('R ok',execSync('ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/r.mp4').toString());
+const sh=c=>{try{return execSync(c,{stdio:'pipe',encoding:'utf8',maxBuffer:1e8})}catch(e){return 'ERR '+(e.stdout||'')+(e.stderr||'').slice(-800)}};
+console.log('R clon',sh('rm -rf /tmp/sd; git clone -q --depth 1 https://github.com/noelperez00/Soydueno.git /tmp/sd && echo ok').slice(-200));
+console.log('R pip',sh('python3 -m pip install -q --break-system-packages playwright 2>&1 | tail -1; python3 -m playwright install chromium 2>&1 | tail -1').slice(-200));
+for(const p of ['carrusel_propiedad']){
+ const o=sh(`cd /tmp/sd && rm -rf /tmp/sd/redes/salida && pip install -q --break-system-packages opencv-python-headless numpy >/dev/null 2>&1; SOLO_ARMAR=1 python3 redes/campana.py ${p} 2>&1 | tail -5`);console.log('R',p,o.slice(-300).replace(/\n/g,' | '));
+ const d=sh(`cd /tmp/sd && find . -newer redes/campana.py -name "*.png" -o -newer redes/campana.py -name "*.jpg" | grep -v node_modules | head -20`).trim().split('\n').filter(Boolean);
+ d.forEach((f,i)=>{try{fs.copyFileSync('/tmp/sd/'+f,`cap/${p}_${i}.`+f.split('.').pop())}catch{}});console.log('R archivos',p,d.length);
+}
