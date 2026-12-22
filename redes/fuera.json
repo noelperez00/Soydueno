@@ -2,6 +2,8 @@
   "nota": "Propiedades que no salen en Instagram hasta que tengan fotos reales y buenas. Quitar el id cuando lleguen las fotos.",
   "ids": {
     "apartamento-las-dianas": "Solo fotos de la tasación de 2022; esperar fotos actuales.",
-    "solar-el-embrujo": "Solo el plano; esperar fotos del terreno."
+    "solar-el-embrujo": "Solo el plano; esperar fotos del terreno.",
+    "solar-paseo-gurabo": "Solo tiene una ilustración 3D, no fotos reales.",
+    "solar-punta-rucia": "Solo tiene una ilustración del terreno, no fotos reales."
   }
 }
