@@ -146,7 +146,7 @@ def gancho(p, salto=0):
     if not c:
         return f'Invierta en tierra en {zona}.' if es_solar(p) else f'Su próxima propiedad en {zona}.'
     v = base(p) * ini_pct(p) / 100
-    G = ['Deje de pagar alquiler.', f'Suyo por {c} al mes.', f'Con {mon(p, v)} de inicial, se muda.', f'Viva en {zona}.']
+    G = ['Deje de pagar alquiler.', f'Con {mon(p, v)} de inicial, se muda.', f'Viva en {zona}.', 'Pague lo suyo, no lo ajeno.']  # la cuota ya va en el recuadro: no se repite
     return G[(k_dia() + salto) % len(G)]
 
 def chip(p):
