@@ -146,7 +146,7 @@ def gancho(p, salto=0):
     if not c:
         return f'Invierta en tierra en {zona}.' if es_solar(p) else f'Su próxima propiedad en {zona}.'
     v = base(p) * ini_pct(p) / 100
-    G = ['Deje de pagar alquiler.', f'Con {mon(p, v)} de inicial, se muda.', f'Viva en {zona}.', 'Pague lo suyo, no lo ajeno.']  # la cuota ya va en el recuadro: no se repite
+    G = ['Deje de pagar alquiler.', f'Con {mon(p, v)} de inicial puede mudarse.', f'Viva en {zona}.', f'Su próxima inversión en {zona}.']  # la cuota ya va en el recuadro: no se repite
     return G[(k_dia() + salto) % len(G)]
 
 def chip(p):
@@ -221,7 +221,7 @@ def portada(p):
 def caption(p):
     c = cuota_txt(p)
     tp = (p.get('type') or 'inmueble').lower()
-    t = gancho(p).upper() + '\n\n' + (f'{"Desde " if disp(p) else ""}{c} al mes por {"una" if tp.endswith("a") else "un"} {tp} en {lugar(p)}.\n\n' if c else '') + f'{p["title"]}, en {lugar(p)}.\n\n{precio(p)}'
+    t = gancho(p) + '\n\n' + (f'{"Desde " if disp(p) else ""}{c} al mes por {"una" if tp.endswith("a") else "un"} {tp} en {lugar(p)}.\n\n' if c else '') + f'{p["title"]}, en {lugar(p)}.\n\n{precio(p)}'
     if det(p): t += f'. {det(p)}'
     t += '.'
     if p.get('estado') in OBRA:
