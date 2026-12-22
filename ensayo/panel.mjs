@@ -1,7 +1,9 @@
-import {chromium,devices} from 'playwright';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
-const b=await chromium.launch();
-const g=await b.newPage({viewport:{width:1440,height:900}});await g.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});await g.goto('https://soydueno.com/?v='+Date.now());await g.waitForTimeout(4000);
-for(let y=0;y<9000;y+=600){await g.mouse.wheel(0,600);await g.waitForTimeout(250)}await g.waitForTimeout(1500);await g.screenshot({path:'cap/fd.png',fullPage:true});
-const m=await (await b.newContext({...devices['iPhone 13']})).newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});await m.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});await m.goto('https://soydueno.com/?v='+Date.now());await m.waitForTimeout(4000);
-for(let y=0;y<12000;y+=500){await m.mouse.wheel(0,500);await m.waitForTimeout(200)}await m.waitForTimeout(1500);await m.screenshot({path:'cap/fm.png',fullPage:true});
-const E=[];m.on('pageerror',e=>E.push(e.message));await m.locator('[data-a="hxL"]').first().click();await m.waitForTimeout(2500);console.log('R ver todas',m.url(),await m.locator('.pc').count());console.log('R errores',E.length,E.join('|').slice(0,200));await b.close();
+import {execSync} from 'child_process';import fs from 'fs';fs.mkdirSync('cap',{recursive:true});
+const sh=c=>{try{return execSync(c,{stdio:'pipe',encoding:'utf8',maxBuffer:1e8})}catch(e){return 'ERR '+(e.stdout||'')+(e.stderr||'').slice(-800)}};
+console.log('R clon',sh('git clone -q --depth 1 https://github.com/noelperez00/Soydueno.git /tmp/sd && echo ok').slice(-200));
+console.log('R pip',sh('python3 -m pip install -q --break-system-packages playwright 2>&1 | tail -1; python3 -m playwright install chromium 2>&1 | tail -1').slice(-200));
+for(const p of ['carrusel_propiedad','post_tarde','historia_propiedad','historia_dato']){
+ const o=sh(`cd /tmp/sd && rm -rf /tmp/sd/redes/salida && SOLO_ARMAR=1 python3 redes/campana.py ${p} 2>&1 | tail -5`);console.log('R',p,o.slice(-300).replace(/\n/g,' | '));
+ const d=sh(`cd /tmp/sd && find . -newer redes/campana.py -name "*.png" -o -newer redes/campana.py -name "*.jpg" | grep -v node_modules | head -20`).trim().split('\n').filter(Boolean);
+ d.forEach((f,i)=>{try{fs.copyFileSync('/tmp/sd/'+f,`cap/${p}_${i}.`+f.split('.').pop())}catch{}});console.log('R archivos',p,d.length);
+}
