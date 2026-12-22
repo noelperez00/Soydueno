@@ -83,6 +83,9 @@ if __name__ == '__main__':
     elif modo == 'video': video(texto, nombre, ref)
     elif modo == 'oir': oir(nombre)
     elif modo == 'probar':
+        import hashlib
+        print('CLAVE largo', len(KEY), '· empieza con AIza:', KEY.startswith('AIza'), '· espacios:', KEY != KEY.strip(),
+              '· huella', hashlib.sha256(KEY.encode()).hexdigest()[:8], flush=True)
         r = pedir(f'{API}/models?pageSize=200')
         L = [m['name'] for m in r.get('models', [])]
         print('MODELOS', len(L), [x for x in L if 'veo' in x or 'image' in x])
