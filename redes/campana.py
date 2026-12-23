@@ -452,13 +452,13 @@ def mejorar_fotos(S):
         T.append(d)
     return T
 
-def fotos(S, historia):
+def fotos(S, historia, firma=False):
     from playwright.sync_api import sync_playwright
     os.makedirs(SAL, exist_ok=True); rutas = []
     S = mejorar_fotos(S)
     with sync_playwright() as pw:
         b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 1080, 'height': 1920 if historia else 1350})
-        pg.add_init_script(f'window.DATOS = {json.dumps({"diapositivas": S, "historia": historia})};')
+        pg.add_init_script(f'window.DATOS = {json.dumps({"diapositivas": S, "historia": historia, "firma": firma})};')
         pg.goto('file://' + os.path.join(PL, 'pieza.html')); pg.wait_for_load_state('networkidle')
         pg.evaluate('document.fonts.ready'); pg.wait_for_timeout(600)
         malas = pg.evaluate('[...document.images].filter(i=>!i.complete||!i.naturalWidth).map(i=>i.src)')

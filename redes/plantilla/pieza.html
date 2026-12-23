@@ -122,6 +122,10 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .pz .gc{font-size:46px;line-height:1.15;font-weight:500;letter-spacing:-.005em;color:#e8f0f7;margin-bottom:26px}
 .pz .gc:before{content:"";display:block;width:56px;height:3px;background:#a8cdff;margin-bottom:22px}
 .h.pz .gc{font-size:52px}
+.fi{position:absolute;left:0;right:0;bottom:0;height:168px;background:#fff;display:flex;align-items:center;justify-content:center;gap:0;color:#0c2f48;font-weight:700;font-size:44px;letter-spacing:.01em}
+.fi>div{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;height:100%}.fi>div+div{border-left:2px solid #e5e7eb}
+.fi svg{width:50px;height:50px;color:#145f9c;flex:none}
+.fm .wb2{display:none}.h.pz.fm .bx{bottom:224px}.h.fm .lgb{bottom:236px}.h.fm .ci .ft{margin-bottom:380px}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -129,13 +133,15 @@ const D = window.DATOS || {};
 const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.32l-.34-.2-3.57.94.95-3.48-.22-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.23-9.43 9.44-9.43a9.4 9.4 0 0 1 9.43 9.44c0 5.2-4.24 9.43-9.44 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.72C5.8.72.7 5.8.7 12.07c0 2 .52 3.95 1.52 5.67L.6 23.28l5.67-1.49a11.3 11.3 0 0 0 5.42 1.38h.01c6.26 0 11.35-5.09 11.35-11.35 0-3.03-1.18-5.88-3.33-8.03z"/></svg>';
 const WEB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
-const cls = h => 's ' + (h ? 'h' : 'f');
+const IG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>';
+const FI = () => D.firma ? `<div class="fi"><div>${WEB}soydueno.com</div><div>${IG}@soyduenord</div></div>` : '';
+const cls = h => 's ' + (h ? 'h' : 'f') + (h && D.firma ? ' fm' : '');
 const sp = p => (p.specs || []).length ? `<div class="sp">${p.specs.map(([v, t]) => `<div><b>${e(v)}</b>${e(t)}</div>`).join('')}</div>` : '<div></div>';
 const V = {
   portada: (p, h) => `<div class="${cls(h)} pz"><img class="cv" src="${e(p.foto)}"><div class="gr"></div><img class="lg" src="logo_blanco.svg"><span class="wb2">soydueno.com</span>
     ${p.nueva || p.chip || p.urg ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.urg && !(p.gancho || '').startsWith(p.urg) ? `<span class="ur">${e(p.urg)}</span>` : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
     <div class="bx">${p.gancho ? `<div class="gc">${e(p.gancho)}</div>` : ''}<div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>${sp(p)}
-    ${p.cuota ? `<div class="cu"><div class="k"><small>Cuota estimada</small><b>${e(p.cuota)}<i>al mes</i></b><em>${e(p.cn)}</em></div><div class="q"><small>${e(p.pre || 'Precio')}</small><b>${e(p.precio)}</b></div></div>` : `<div class="so">${p.pre ? `<small>${e(p.pre)}</small>` : ''}${e(p.precio)}</div>`}</div></div>`,
+    ${p.cuota ? `<div class="cu"><div class="k"><small>Cuota estimada</small><b>${e(p.cuota)}<i>al mes</i></b><em>${e(p.cn)}</em></div><div class="q"><small>${e(p.pre || 'Precio')}</small><b>${e(p.precio)}</b></div></div>` : `<div class="so">${p.pre ? `<small>${e(p.pre)}</small>` : ''}${e(p.precio)}</div>`}</div>${FI()}</div>`,
   plan: (p, h) => `<div class="${cls(h)} dk"><div class="pg"><div class="ey">${e(p.ey)}</div><h2>${e(p.titulo)}</h2><div class="pc2">${e(p.precio)}</div>
     <div class="ls">${p.filas.map(([a, t, v], i) => `<div class="${i === p.filas.length - 1 ? 'hi' : ''}"><span>${e(a)}<small>${e(t)}</small></span><b>${e(v)}</b></div>`).join('')}</div>
     <div class="ft">${e(p.pie)}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
@@ -149,7 +155,7 @@ const V = {
     <div class="wa">${WA}Escríbanos: 809-857-6995</div><div class="bt"><div>${WEB}<span><small>Fotos, planos y su cuota</small>soydueno.com</span></div></div></div></div>`,
   guia: (p, h) => `<div class="${cls(h)} ${p.oscuro ? 'dk' : 'wb'}"><div class="gp"><div class="ey">${e(p.ey || 'Guía del comprador')}</div><h2>${e(p.titulo)}</h2><div class="ln"></div><p>${e(p.texto)}</p><div class="sw">${e(p.sw || 'Deslice para ver lo esencial')}</div></div><img class="lgb" src="${p.oscuro ? 'logo_blanco.svg' : 'logo_azul.svg'}"></div>`,
   clave: (p, h) => `<div class="${cls(h)}"><div class="gp"><div class="nu">${String(p.n).padStart(2, '0')}</div><div class="ey" style="margin-top:20px">${e(p.tema)}</div><div class="tx">${e(p.texto)}</div>${p.pie ? `<div class="ft">${e(p.pie)}</div>` : ''}</div><img class="lgb" src="logo_azul.svg"></div>`,
-  cifra: (p, h) => `<div class="${cls(h)} dk"><div class="ci"><div class="ey">${e(p.ey || 'Santiago crece')}</div><div class="big">${e(p.cifra)}</div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
+  cifra: (p, h) => `<div class="${cls(h)} dk"><div class="ci"><div class="ey">${e(p.ey || 'Santiago crece')}</div><div class="big">${e(p.cifra)}</div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_blanco.svg">${FI()}</div>`,
   zona: (p, h) => `<div class="${cls(h)} zn bn"><div class="bd"><img src="logo_blanco.svg"><span>soydueno.com</span></div><img class="cv" src="${e(p.foto)}"><div class="pn"><div class="ey">${e(p.ey)}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>
     <div class="rw"><div class="sp"><div><b>${e(p.n)}</b>${e(p.nt)}</div></div><div class="pr"><small>Desde</small><b>${e(p.desde)}</b></div></div></div></div>`,
   dato: (p, h) => `<div class="${cls(h)} wb"><div class="gp"><div class="ey">${e(p.ey || '¿Sabía que…?')}</div><div class="ln"></div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_azul.svg"></div>`,
