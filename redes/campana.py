@@ -592,6 +592,9 @@ def toca_ahora():
 
 def main():
     pieza = sys.argv[1]
+    h = datetime.datetime.now(RD).hour
+    if not (8 <= h <= 22) and os.environ.get('FORZAR') != '1' and os.environ.get('SOLO_ARMAR') != '1':
+        print('Fuera de horario (8:00 a. m. a 10:59 p. m.): no se publica de madrugada.'); return
     if pieza == 'auto':
         pieza = toca_ahora()
         if not pieza: print('Ahora no toca ninguna pieza o ya salió.'); return
