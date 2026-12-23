@@ -417,7 +417,7 @@ def pieza_post_tarde(L, G):
     p = prop_de('post_tarde', L)
     return 'carrusel', carrusel_de(p), caption(p)
 
-NUEVAS_DESDE = '2026-12-21T08:00'  # UTC: solo las que se publiquen desde ahora
+NUEVAS_DESDE = '2026-12-23T14:00'  # UTC: las anteriores ya tuvieron su publicación; desde aquí, cada propiedad nueva sale en grande
 
 def pieza_nueva(L, G):
     """Bienvenida a cada propiedad nueva, en grande: carrusel con el sello «Nueva propiedad», un reel con sus fotos
