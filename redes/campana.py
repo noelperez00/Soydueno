@@ -44,7 +44,7 @@ def pedir(url, data=None, headers=None, metodo=None, salir=True):
 
 # ───────── Datos ─────────
 def catalogo():
-    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at,plan,amen,desc'
+    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at,plan,amen,desc,neg,ben'
     L = pedir(f'{SB}/rest/v1/catalogo?select={campos}&order=id', headers={'apikey': CLAVE, 'Authorization': 'Bearer ' + CLAVE})
     fuera = json.load(open(os.path.join(RAIZ, 'redes', 'fuera.json'))).get('ids', {})  # sin fotos buenas todavía
     L = [p for p in L if p.get('fotos') and p.get('status') != 'Vendida' and p['id'] not in fuera]
@@ -139,10 +139,20 @@ def plan_slide(p):
            f'{"pesos" if p.get("prd") else "dólares"} (Superintendencia de Bancos, {TASA_MES}). No es una oferta de crédito.')
     return dict(v='plan', ey='¿Cuánto necesita?', titulo=p['title'], precio=('Desde ' if disp(p) else '') + mon(p, v), filas=F, pie=pie)
 
+def beneficios(p):
+    """Facilidades vigentes que el dueño ofrece (por ejemplo, recibir vehículos como parte del inicial)."""
+    h = hoy().isoformat()
+    return [b['t'].strip().rstrip('.') for b in (p.get('ben') or []) if isinstance(b, dict) and (b.get('t') or '').strip() and (not b.get('hasta') or b['hasta'] >= h)]
+
+def amplio(p):
+    m, n = float(p.get('m2') or 0), int(p.get('beds') or 0)
+    return f'Muy amplio: {m:,.0f} m² y {n} habitaciones' if m >= 170 and n >= 3 and not es_solar(p) else ''
+
 def gancho(p, salto=0):
     """Frase de impacto para la portada y el texto. Solo usa datos reales de la propiedad."""
     c = cuota_txt(p); zona = p.get('sector') or p.get('city') or 'Santiago'
     if urgencia(p): return urgencia(p) + '.'
+    if beneficios(p): return beneficios(p)[0] + '.'
     if not c:
         return f'Invierta en tierra en {zona}.' if es_solar(p) else f'Su próxima propiedad en {zona}.'
     v = base(p) * ini_pct(p) / 100
@@ -247,7 +257,7 @@ def espacios(p):
 def caption(p):
     """Texto ordenado como ficha: distribución, proyecto, precio y facilidades de pago con la cuenta completa."""
     c = cuota(p); tp = p.get('type') or 'Propiedad'
-    t = f'{gancho(p)}\n\n{p["title"]}\n{tp} en {lugar(p)}.'
+    t = f'{gancho(p)}\n\n{p["title"]}\n{tp} en {lugar(p)}.' + (f'\n{amplio(p)}.' if amplio(p) else '')
     D = []
     n = int(p.get('beds') or 0)
     if n: D.append(f'{n} habitaci{"ón" if n == 1 else "ones"}')
@@ -264,13 +274,13 @@ def caption(p):
     A = [a.strip() for a in (p.get('amen') or []) if isinstance(a, str) and a.strip()][:6]
     if A: t += '\n\nCaracterísticas del proyecto:\n' + '\n'.join('• ' + x for x in A)
     U = disp(p)
-    t += f'\n\nPrecio: {precio(p)}'
+    t += f'\n\nPrecio: {precio(p)}' + (' (negociable)' if p.get('neg') else '')
     if U:
         t += f'\nUnidades disponibles: {len(U)}'
         if len(U) <= 4: t += '\n' + '\n'.join(f'• {u["n"]}: {usd(u["p"])}' for u in U)
     if c:
         v = base(p); i_ = ini_pct(p); q = p.get('plan') or {}; tasa = TASA['DOP' if p.get('prd') else 'USD']
-        F = []
+        F = list(beneficios(p))
         if float(q.get('reserva') or 0): F.append(f'Separación: {usd(float(q["reserva"]))} (se descuenta del inicial)')
         F += [f'Inicial ({i_:g} %): {mon(p, v * i_ / 100)}', f'Financiamiento ({100 - i_:g} %): {mon(p, v * (1 - i_ / 100))}',
               f'Tasa referencial: {tasa:.2f} % anual', f'Plazo: {ANOS} años', f'Cuota mensual aproximada: {mon(p, c)}']
@@ -294,7 +304,8 @@ def llamado(p):
 def carrusel_de(p):
     S = [portada(p)]
     if plan_slide(p): S.append(plan_slide(p))
-    A = [a for a in (p.get('amen') or []) if isinstance(a, str) and a.strip()][:5]
+    A = ([amplio(p)] if amplio(p) else []) + beneficios(p) + (['Precio negociable'] if p.get('neg') else [])
+    A = (A + [a for a in (p.get('amen') or []) if isinstance(a, str) and a.strip()])[:5]
     if len(A) >= 3 and len(p['fotos']) > 1:
         S.append(dict(v='puntos', foto=p['fotos'][1], ey='Lo que más gusta', titulo=p['title'], puntos=A))
     for i, f in enumerate(p['fotos'][2 if len(S) > 2 else 1:6 if len(S) == 1 else 5]):
@@ -409,14 +420,20 @@ def pieza_post_tarde(L, G):
 NUEVAS_DESDE = '2026-12-21T08:00'  # UTC: solo las que se publiquen desde ahora
 
 def pieza_nueva(L, G):
-    """Bienvenida a cada propiedad nueva: carrusel con el sello «Nueva propiedad» y una historia. Una por vez."""
+    """Bienvenida a cada propiedad nueva, en grande: carrusel con el sello «Nueva propiedad», un reel con sus fotos
+    y dos historias (portada y plan de pagos). Una propiedad por vez, en cuanto se publica en la página."""
+    fija = os.environ.get('PROPIEDAD', '').strip()
     for p in sorted(L, key=lambda x: x.get('at') or ''):
-        if (p.get('at') or '')[:16] < NUEVAS_DESDE: continue
+        if fija and p['id'] != fija: continue
+        if not fija and (p.get('at') or '')[:16] < NUEVAS_DESDE: continue
         marca = f'marcas/nueva-{p["id"][:60]}.txt'
         if os.environ.get('FORZAR') != '1' and ya_publicada(marca): continue
         S = carrusel_de(p); S[0] = dict(S[0], nueva=True)
         cap = 'Nueva propiedad en Soy Dueño.\n\n' + caption(p)
-        return 'carrusel', S, cap, dict(marca=marca, historia=[dict(portada(p), nueva=True)], sello=f'nueva-{p["id"][:60]}')
+        R = [dict(portada(p), nueva=True)] + [dict(v='foto', foto=f) for f in p['fotos'][1:7]]
+        if plan_slide(p): R.append(plan_slide(p))
+        H = [dict(portada(p), nueva=True)] + ([plan_slide(p)] if plan_slide(p) else [])
+        return 'carrusel', S, cap, dict(marca=marca, historia=H, reel=R + [dict(v='cta')], sello=f'nueva-{p["id"][:60]}')
     return None
 
 def pieza_reel_propiedad(L, G):
@@ -596,7 +613,10 @@ def main():
     if not (8 <= h <= 22) and os.environ.get('FORZAR') != '1' and os.environ.get('SOLO_ARMAR') != '1':
         print('Fuera de horario (8:00 a. m. a 10:59 p. m.): no se publica de madrugada.'); return
     if pieza == 'auto':
-        pieza = toca_ahora()
+        # Propiedad nueva en la página: sale en grande en cuanto se publica, antes que la pieza del horario.
+        try: hay_nueva = pieza_nueva(catalogo(), None) is not None
+        except Exception as e: print('No se pudo revisar si hay propiedad nueva:', str(e)[:200]); hay_nueva = False
+        pieza = 'nueva' if hay_nueva else toca_ahora()
         if not pieza: print('Ahora no toca ninguna pieza o ya salió.'); return
         print('Toca:', pieza)
     if pieza not in PIEZAS: sys.exit(f'Pieza desconocida: {pieza}. Opciones: {", ".join(PIEZAS)}')
@@ -619,12 +639,33 @@ def main():
     archivo = video(rutas) if tipo == 'reel' else None
     if cap: open(os.path.join(SAL, 'texto.txt'), 'w').write(cap)
     if armar:
-        if extra.get('historia'): fotos_hist(extra['historia'])
+        for i, h in enumerate(extra.get('historia') or []): fotos_en(f'historia{i}', [h], True)
+        if extra.get('reel'): R = fotos_en('reel', extra['reel'], True); video_en('reel', R)
         print('Armado sin publicar.'); return
     publicar_pieza(tipo, rutas, archivo, cap, sello)
-    if extra.get('historia'):
-        publicar_pieza('historia', fotos_hist(extra['historia']), None, None, sello + '-h')
+    # Lo que sigue no debe repetir el carrusel si falla: cada parte se intenta una vez y la marca se pone igual.
+    if extra.get('reel'):
+        try:
+            R = fotos_en('reel', extra['reel'], True)
+            publicar_pieza('reel', R, video_en('reel', R), cap, sello + '-r')
+        except Exception as e: print('El reel no salió:', str(e)[:300])
+    for i, h in enumerate(extra.get('historia') or []):
+        try: publicar_pieza('historia', fotos_en(f'historia{i}', [h], True), None, None, sello + ('-h' if i == 0 else f'-h{i}'))
+        except Exception as e: print('La historia no salió:', str(e)[:300])
     subir(b'ok', marca)
+
+def fotos_en(sub, S, historia):
+    """Arma imágenes en una carpeta aparte sin pisar las de la pieza principal."""
+    global SAL
+    base = SAL; SAL = os.path.join(base, sub)
+    try: return fotos(S, historia=historia)
+    finally: SAL = base
+
+def video_en(sub, rutas):
+    global SAL
+    base = SAL; SAL = os.path.join(base, sub)
+    try: return video(rutas)
+    finally: SAL = base
 
 def fotos_hist(S):
     """Arma una historia aparte sin pisar las imágenes de la pieza principal."""
