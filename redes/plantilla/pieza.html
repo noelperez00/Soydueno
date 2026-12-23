@@ -129,6 +129,25 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .fb{position:absolute;left:0;right:0;bottom:168px;height:150px;background:#145f9c;color:#fff;display:flex;align-items:center;gap:26px;padding:0 56px;font-size:40px;font-weight:700;line-height:1.15}
 .fb svg{width:64px;height:64px;flex:none}.fb img{width:96px;height:96px;border-radius:16px;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.9)}.fb small{display:block;font-size:27px;font-weight:500;opacity:.92;margin-top:6px}
 .fbm.h.pz .bx{bottom:374px}.fbm.h.pz .gr{background:linear-gradient(180deg,rgba(6,24,38,.55) 0%,rgba(6,24,38,0) 12%,rgba(6,24,38,0) 38%,rgba(6,24,38,.88) 56%,#061826 62%,#061826 100%)}.fbm.h .lgb{bottom:368px}.fbm.h .ci .ft{margin-bottom:500px}
+.fe .cv{top:0!important;height:100%!important;filter:brightness(.5) saturate(1.1)}
+.fe .gr{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,24,38,.7) 0%,rgba(6,24,38,.15) 22%,rgba(6,24,38,.35) 45%,rgba(6,24,38,.92) 70%,#061826 100%)}
+.fe .lg{position:absolute;left:56px;top:52px;height:78px}.h.fe .lg{top:120px;height:92px}
+.fe .pi{position:absolute;left:56px;top:170px;display:inline-flex;align-items:center;gap:14px;height:58px;padding:0 24px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font-size:24px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.fe .pi i{width:14px;height:14px;border-radius:50%;background:#4ade80}.h.fe .pi{top:270px}
+.fe .bx{position:absolute;left:56px;right:56px;bottom:64px;color:#fff}.h.fe .bx{bottom:200px}
+.fe .q{font-size:40px;font-weight:600;color:#a8cdff}
+.fe h1{font-size:70px;line-height:1.04;font-weight:700;letter-spacing:-.03em;margin-top:14px}.h.fe h1{font-size:80px}
+.fe .ben{display:flex;align-items:stretch;margin-top:40px;border-radius:18px;overflow:hidden}
+.fe .ben .a{flex:1.3;background:#145f9c;padding:28px 32px}.fe .ben .b{flex:1;background:#fff;color:var(--n);padding:28px 32px;display:flex;flex-direction:column;justify-content:center}
+.fe .ben small{display:block;font-size:22px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.fe .ben b{display:block;font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:1.05;margin-top:6px}.fe .ben .b b{font-size:40px}
+.fe .ur{margin-top:28px;font-size:32px;font-weight:600;color:#e6eef5}.fe .ur b{color:#fff}
+.fb2{background:radial-gradient(90% 70% at 100% 0,#145f9c 0%,transparent 60%),#061826;color:#fff}
+.fb2 .in{position:absolute;inset:0;padding:120px 80px;display:flex;flex-direction:column}.h.fb2 .in{padding:280px 80px}
+.fb2 .ey{color:#a8cdff}.fb2 .big{font-size:132px;line-height:.98;font-weight:700;letter-spacing:-.045em;margin-top:40px}
+.fb2 .tx{font-size:44px;line-height:1.3;color:#dbe7f1;margin-top:44px;max-width:860px}
+.fb2 .ls{margin-top:56px;display:grid;gap:22px}.fb2 .ls div{display:flex;gap:20px;align-items:center;font-size:36px;font-weight:600}.fb2 .ls svg{width:44px;height:44px;color:#7cc4ff;flex:none}
+.fb2 .ft{margin-top:auto;font-size:24px;line-height:1.45;color:#9fb6c9;max-width:800px}.h.fb2 .ft{margin-bottom:120px}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -163,6 +182,11 @@ const V = {
   zona: (p, h) => `<div class="${cls(h)} zn bn"><div class="bd"><img src="logo_blanco.svg"><span>soydueno.com</span></div><img class="cv" src="${e(p.foto)}"><div class="pn"><div class="ey">${e(p.ey)}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>
     <div class="rw"><div class="sp"><div><b>${e(p.n)}</b>${e(p.nt)}</div></div><div class="pr"><small>Desde</small><b>${e(p.desde)}</b></div></div></div></div>`,
   dato: (p, h) => `<div class="${cls(h)} wb"><div class="gp"><div class="ey">${e(p.ey || '¿Sabía que…?')}</div><div class="ln"></div><div class="tx">${e(p.texto)}</div><div class="ft">${e(p.pie || '')}</div></div><img class="lgb" src="logo_azul.svg"></div>`,
+  feria: (p, h) => `<div class="${cls(h)} fe"><img class="cv" src="${e(p.foto)}"><div class="gr"></div><img class="lg" src="logo_blanco.svg"><span class="pi"><i></i>${e(p.edicion)}</span>
+    <div class="bx"><div class="q">${e(p.pregunta)}</div><h1>${e(p.titulo)}</h1><div class="ben"><div class="a"><small>Beneficio de la feria</small><b>${e(p.beneficio)}</b></div><div class="b"><small>Fechas</small><b>${e(p.fechas)}</b></div></div><div class="ur">${e(p.cierre)}</div></div>${FI()}</div>`,
+  feria_ben: (p, h) => `<div class="${cls(h)} fb2"><div class="in"><div class="ey">${e(p.ey)}</div><div class="big">${e(p.titulo)}</div><div class="tx">${e(p.texto)}</div>
+    <div class="ls">${(p.puntos || []).map(x => `<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>${e(x)}</div>`).join('')}</div>
+    <div class="ft">${e(p.pie)}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
 };
 document.getElementById('r').innerHTML = (D.diapositivas || []).map(p => `<div class="d">${V[p.v](p, D.historia)}</div>`).join('');
 </script></body></html>

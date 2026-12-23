@@ -449,6 +449,55 @@ def pieza_historia_noche(L, G):
                                  unidades=[dict(n=u['n'], p=usd(u['p'])) for u in disp(p)[:9]], nota=nota(p))], None
     return 'historia', [portada(p)], None
 
+
+# ───────── Feria Soy Dueño · Edición Enero 2027 (para la diáspora) ─────────
+FERIA = dict(edicion='Feria Soy Dueño · Edición Enero 2027', beneficio='Abogado incluido', fechas='10 al 31 de enero',
+             marca='marcas/feria-enero-2027.txt', sello='feria-enero-2027')
+FERIA_TAGS = ('\n\n#dominicanosenelexterior #dominicanosennuevayork #dominicanosenusa #dominicanosenespaña #dominicanosenpuertorico '
+              '#bienesraicesrd #republicadominicana #santiagord #comprarcasaenrd #soydueno')
+
+def feria_props(L, n=3):
+    """Las propiedades con cuota y mejores fotos para la feria: destacadas primero, distintas entre sí."""
+    C = [p for p in L if cuota(p) and len(p.get('fotos') or []) >= 3]
+    C.sort(key=lambda p: (-(1 if p.get('exc') else 0), -len(p.get('fotos') or []), base(p)))
+    return C[:n]
+
+def feria_slides(P, historia=False):
+    f0 = P[0]['fotos'][0] if P else None
+    portada_f = dict(v='feria', foto=f0, edicion=FERIA['edicion'], pregunta='¿Vive en el exterior?',
+                     titulo='Compre su propiedad en República Dominicana desde donde usted esté.',
+                     beneficio=FERIA['beneficio'], fechas=FERIA['fechas'], cierre='Agende su cita en un minuto: soydueno.com/feria')
+    ben = dict(v='feria_ben', ey='Beneficio de la feria', titulo='Abogado incluido.',
+               texto='Los honorarios del abogado de su compra los cubre Soy Dueño. Revisa el título, prepara el contrato y le acompaña hasta el cierre.',
+               puntos=['Elija por fotos, videos y precio real', 'Su ejecutivo de préstamo trabaja su caso', 'Puede firmar con poder notarial', 'Le acompañamos hasta la entrega de llaves'],
+               pie='Para compras de propiedades de Soy Dueño separadas del 10 al 31 de enero de 2027.')
+    S = [portada_f, ben] + [portada(p) for p in P]
+    S.append(dict(v='cta', titulo='Agende su cita en un minuto.', texto='soydueno.com/feria · Calcule su cuota, vea lo que cabe en ella y le escribimos por WhatsApp.'))
+    return S
+
+def feria_caption(P):
+    L = '\n'.join(f'• {p["title"]}, {lugar(p)}: {precio(p)} · cuota estimada {cuota_txt(p)} al mes' for p in P)
+    return ('¿Vive en Estados Unidos, España o Puerto Rico y quiere su propiedad en República Dominicana?\n\n'
+            f'{FERIA["edicion"]}: del 10 al 31 de enero de 2027.\n\n'
+            'Beneficio de la feria: abogado incluido. Los honorarios del abogado de su compra los cubre Soy Dueño.\n\n'
+            'Cómo funciona:\n• Defina su cuota y vea lo que cabe en ella, con precio real.\n• Le asignamos su ejecutivo de préstamo y su abogado.\n'
+            '• Puede firmar con poder notarial; le acompañamos hasta la entrega de llaves.\n\n'
+            f'Algunas opciones de esta edición:\n{L}\n'
+            f'Cuotas estimadas a {ANOS} años con 20 % de inicial y la tasa promedio de la Superintendencia de Bancos ({TASA_MES}). No es una oferta de crédito.\n\n'
+            'Agende su cita en un minuto: soydueno.com/feria (enlace en la biografía)\n'
+            f'WhatsApp {WA}\n\n'
+            'Beneficio para compras de propiedades de Soy Dueño separadas del 10 al 31 de enero de 2027.' + FERIA_TAGS)
+
+def pieza_feria(L, G):
+    """Lanzamiento de la feria: carrusel, reel y dos historias, una sola vez (FORZAR=1 para repetir)."""
+    if os.environ.get('FORZAR') != '1' and os.environ.get('SOLO_ARMAR') != '1' and ya_publicada(FERIA['marca']): return None
+    P = feria_props(L)
+    if not P: return None
+    S = feria_slides(P)
+    R = [dict(S[0])] + [S[1]] + [portada(p) for p in P] + [S[-1]]
+    H = [dict(S[0]), S[1]]
+    return 'carrusel', S, feria_caption(P), dict(marca=FERIA['marca'], historia=H, reel=R, sello=FERIA['sello'])
+
 PIEZAS = {k[6:]: v for k, v in globals().items() if k.startswith('pieza_')}
 
 # ───────── Armar ─────────
