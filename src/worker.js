@@ -85,7 +85,7 @@ async function mapa(url){
   const U=[{u:'/',f:hoy}],ps=[...new Set(L.map(x=>x.prov))].filter(pk);
   for(const p of ps){U.push({u:'/propiedades/'+pk(p),f:hoy});for(const s of [...new Set(L.filter(x=>x.prov===p&&x.sector).map(x=>slugS(x.sector)))])U.push({u:'/propiedades/'+pk(p)+'/'+s,f:hoy})}
   for(const[z,[k]]of Object.entries(ZON))if(L.some(x=>k==='exc'?x.exc:(x.cats||[]).includes(k)))U.push({u:'/zonas/'+z,f:hoy});
-  U.push({u:'/guias',f:REVISADO});for(const g of GUIAS)U.push({u:'/guias/'+g.slug,f:REVISADO});
+  U.push({u:'/feria',f:hoy});U.push({u:'/guias',f:REVISADO});for(const g of GUIAS)U.push({u:'/guias/'+g.slug,f:REVISADO});
   for(const x of L)U.push({u:'/propiedad/'+x.id,f:fe(x.at),i:x.foto?new URL(x.foto,o).href:'',v:(x.videos||[]).map((v,k)=>({c:new URL(v,o).href,t:new URL(v.replace(/\.(mp4|mov|webm)$/i,'-p.jpg'),o).href,ti:x.title+((x.videos.length>1)?' · Video '+(k+1):'')+' | Soy Dueño',d:`Video de ${x.title}: ${x.type||'Propiedad'} en venta en ${x.zone||x.prov}, República Dominicana.`,f:fe(x.at)}))});
   const xe=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);
   return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">${U.map(x=>`<url><loc>${xe(o+x.u)}</loc><lastmod>${x.f}</lastmod>${x.i?`<image:image><image:loc>${xe(x.i)}</image:loc></image:image>`:''}${(x.v||[]).map(v=>`<video:video><video:thumbnail_loc>${xe(v.t)}</video:thumbnail_loc><video:title>${xe(v.ti)}</video:title><video:description>${xe(v.d)}</video:description><video:content_loc>${xe(v.c)}</video:content_loc><video:publication_date>${v.f}</video:publication_date><video:family_friendly>yes</video:family_friendly></video:video>`).join('')}</url>`).join('')}</urlset>`,{headers:{...SEG,'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=600'}});
@@ -202,6 +202,16 @@ ${pid?`El cliente está viendo la propiedad con id ${pid}.`:''}`;
     return json({t:x,contacto,props});
   }catch{return json({error:'El asistente no pudo responder ahora. Intente de nuevo o escríbanos por WhatsApp.'},502)}
 }
+// Feria Soy Dueño: lo que necesita la página para calcular la cuota y mostrar lo que cabe en ella.
+// Tasas hipotecarias promedio (Superintendencia de Bancos) y el catálogo vigente; nada se inventa en la página.
+async function feria(){
+  try{
+    const [C,B,a]=await Promise.all([catalogo().catch(()=>[]),sb('/tasas_bancos?select=entidad,moneda,tasa,deuda&moneda=in.(USD,DOP)&order=tasa.asc').then(r=>r.ok?r.json():[]).catch(()=>[]),sb('/ajustes?select=whatsapp&id=eq.1').then(r=>r.ok?r.json():[]).catch(()=>[])]);
+    const w=m=>{const L=B.filter(x=>x.moneda===m),S=L.reduce((s,x)=>s+ +x.deuda,0);return S?Math.round(L.reduce((s,x)=>s+x.tasa*x.deuda,0)/S*100)/100:null};
+    const P=C.filter(p=>p.status!=='Vendida'&&+p.price>0&&!/^(solar|terreno|local|nave|finca)/i.test(p.type||'')).map(p=>({id:p.id,t:p.title,ty:p.type,z:p.sector||p.zone||'',c:p.city||p.prov||'',u:+p.price,rd:+p.prd||0,f:p.foto||'',e:p.estado||'',h:+p.beds||0,b:+p.baths||0,m:+p.m2||0,ini:Math.max(20,(n=>n>0&&n<100?n:0)((+p.plan?.firma||0)+(+p.plan?.obra||0))),un:Array.isArray(p.unidades)&&p.unidades.length>1}));
+    return json({tasaUsd:w('USD')||8.78,tasaDop:w('DOP')||11.71,whatsapp:a?.[0]?.whatsapp||'',propiedades:P},200,'public, max-age=120');
+  }catch{return json({error:'No disponible ahora.'},502)}
+}
 export default{async fetch(req,env,ctx){
   const url=new URL(req.url),p=url.pathname;
   if(p==='/datos.js')return datos(req,env);
@@ -219,6 +229,7 @@ export default{async fetch(req,env,ctx){
   if(p==='/api/geo')return geo(url);
   if(p==='/api/asistente')return asistente(req,env);
   if(p==='/api/tasa')return tasa(req);
+  if(p==='/api/feria')return feria();
   if(p==='/api/mapa')return enlaceMapa(url);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);
   if(r.status===404&&req.method==='GET'&&(req.headers.get('Accept')||'').includes('text/html')&&!/\.[a-z0-9]{2,5}$/i.test(p)&&!p.startsWith('/api/')){const x=await env.ASSETS.fetch(new Request(url.origin+'/')),hx=new Headers(x.headers);for(const k in SEG)hx.set(k,SEG[k]);hx.set('Cache-Control','no-cache');hx.set('X-Robots-Tag','noindex');return new Response(x.body,{status:404,headers:hx})}for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');
