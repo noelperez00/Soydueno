@@ -483,7 +483,7 @@ def feria_caption(P):
             'Cómo funciona:\n• Defina su cuota y vea lo que cabe en ella, con precio real.\n• Le asignamos su ejecutivo de préstamo y su abogado.\n'
             '• Puede firmar con poder notarial; le acompañamos hasta la entrega de llaves.\n\n'
             f'Algunas opciones de esta edición:\n{L}\n'
-            f'Cuotas estimadas a {ANOS} años con 20 % de inicial y la tasa promedio de la Superintendencia de Bancos ({TASA_MES}). No es una oferta de crédito.\n\n'
+            f'Cuotas estimadas a {ANOS} años con la inicial de cada proyecto (mínimo 20 %) y la tasa promedio de la Superintendencia de Bancos ({TASA_MES}). No es una oferta de crédito.\n\n'
             'Agende su cita en un minuto: soydueno.com/feria (enlace en la biografía)\n'
             f'WhatsApp {WA}\n\n'
             'Beneficio para compras de propiedades de Soy Dueño separadas del 10 al 31 de enero de 2027.' + FERIA_TAGS)
