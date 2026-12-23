@@ -110,12 +110,23 @@ input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 10px #ffffff3d,0
 .ok{display:grid;justify-items:center;text-align:center;gap:12px;padding:28px 8px}
 .ok svg.c{width:84px;height:84px}.ok circle{stroke:var(--ok);stroke-width:3;fill:none;stroke-dasharray:240;stroke-dashoffset:240;animation:dr .8s var(--ease) forwards}.ok path{stroke:var(--ok);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:dr .5s .6s var(--ease) forwards}@keyframes dr{to{stroke-dashoffset:0}}
 .ok h3{font-size:22px;color:var(--navy)}.ok p{color:var(--mut)}
+/* Edición de la feria */
+.ed{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:26px;padding:12px 14px;border-radius:14px;background:#ffffff12;border:1px solid #ffffff2e;backdrop-filter:blur(8px);max-width:620px}
+.ed .bn{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:#fff}.ed .bn>span:first-child{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#7fb6e6,#145f9c);color:#fff}
+.cd{display:flex;gap:6px;margin-left:auto}.cd div{min-width:50px;text-align:center;padding:6px 4px;border-radius:8px;background:#071c2c99}.cd b{display:block;font-size:20px;font-weight:800;color:#fff;line-height:1.1}.cd span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a9c6e0}
+.ed small{flex-basis:100%;font-size:12px;color:#b9d0e5}
+.bf{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.bm{position:relative;overflow:hidden;padding:32px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#0c2f48,#145f9c);box-shadow:0 24px 60px #0c2f4840}
+.bm:after{content:"";position:absolute;right:-60px;bottom:-80px;width:260px;height:260px;border-radius:50%;border:40px solid #ffffff12}
+.bm small{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#bfe0ff}.bm b{display:block;font-size:clamp(28px,3vw,38px);letter-spacing:-.03em;line-height:1.05;margin:10px 0}.bm p{color:#d4e3f1;max-width:440px}.bm .fp{margin-top:14px;font-size:12px;color:#a9c6e0}
+.ex{padding:28px;border-radius:20px;background:#fff;border:1px solid var(--line);display:grid;gap:14px;align-content:start}.ex h3{font-size:18px;color:var(--navy)}.ex ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}.ex li{display:flex;gap:10px;font-size:14.5px}.ex li svg{color:var(--ok);margin-top:3px}.ex .gl2{display:flex;gap:8px;flex-wrap:wrap}
 footer{background:var(--deep);color:#9fb8cf;font-size:13px;border-top:1px solid #ffffff14}footer .w{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:20px}footer a{color:#fff;text-decoration:none}
 .mb{display:none}
 .rv{opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease),transform .8s var(--ease)}.rv.vi{opacity:1;transform:none}
 .rv.d1{transition-delay:.1s}.rv.d2{transition-delay:.2s}.rv.d3{transition-delay:.3s}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.sl img.on{transform:none}}
 @media(max-width:900px){
+ .bf{grid-template-columns:minmax(0,1fr)}.cd{margin-left:0}.cd div{min-width:46px}
  .hero .bo .b{flex:1 1 100%}
  .hero .w,.ci .w,.fi{grid-template-columns:minmax(0,1fr)}.hero .w{padding-block:96px 90px;gap:28px}.hero{min-height:auto}.sc{display:none}
  .st{margin-top:-40px}.st .w{grid-template-columns:repeat(2,minmax(0,1fr));width:calc(100% - 32px)}.st div:nth-child(2){border-right:0}.st div:nth-child(-n+2){border-bottom:1px solid var(--line)}.st b{font-size:24px}.st div{padding:16px}
@@ -135,11 +146,12 @@ footer{background:var(--deep);color:#9fb8cf;font-size:13px;border-top:1px solid 
   <div class="sl" id="sl" aria-hidden="true"><img class="on" src="/portada.png" alt=""></div>
   <div class="w">
     <div>
-      <span class="pill rv"><i aria-hidden="true"></i>Feria Soy Dueño · abierta todo el año</span>
+      <span class="pill rv" id="pl"><i aria-hidden="true"></i>Feria Soy Dueño · abierta todo el año</span>
       <h1 class="rv d1">Su propiedad en República Dominicana, <em>desde donde usted esté.</em></h1>
       <p class="ld rv d2">Defina su cuota. Le asignamos su ejecutivo de préstamo y su abogado, y le acompañamos hasta la entrega de llaves.</p>
       <div class="bo rv d3"><a class="b p" href="#cita"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg>Agendar mi cita en un minuto</a><a class="b g" href="#cabe">Ver lo que cabe en mi cuota</a></div>
       <div class="tr rv d3"><span><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Sin costo</span><span><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Precio real publicado</span><span><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Ejecutivo de préstamo y abogado</span></div>
+      <div class="ed rv d3" id="ed" hidden><span class="bn"><span><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span><span id="edB">Abogado incluido</span></span><div class="cd" id="cdw" aria-live="off"><div><b class="num" id="cdD">0</b><span>días</span></div><div><b class="num" id="cdH">0</b><span>horas</span></div><div><b class="num" id="cdM">0</b><span>min</span></div></div><small id="edT"></small></div>
     </div>
     <form class="gl rv d2" id="calc" onsubmit="return false" aria-label="Calculadora de cuota">
       <h2><svg class="i" aria-hidden="true"><use href="#i-calc"/></svg>Calcule hasta dónde le alcanza</h2>
@@ -163,6 +175,14 @@ footer{background:var(--deep);color:#9fb8cf;font-size:13px;border-top:1px solid 
 <section class="sec" id="cabe"><div class="w">
   <div class="sh rv"><div><span class="ey">Su selección</span><h2 id="cT">Caben en su cuota</h2><p id="cS">Con la cuota y la inicial que eligió arriba, estas son las propiedades que puede comprar hoy.</p></div><a class="b o" id="cA" href="/">Ver todas las propiedades</a></div>
   <div class="ca" id="cL"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+</div></section>
+
+<section class="sec" id="bene"><div class="w">
+  <div class="sh rv"><div><span class="ey" id="bnE">Edición Enero 2027</span><h2>Compre desde donde usted esté.</h2></div></div>
+  <div class="bf">
+    <div class="bm rv" id="bnC"><small id="bnS">Beneficio de la feria</small><b>Abogado incluido</b><p>Los honorarios del abogado de su compra los cubre Soy Dueño. Revisa el título, prepara el contrato y le acompaña hasta el cierre.</p><p class="fp" id="bnF">Para compras de propiedades de Soy Dueño separadas del 10 al 31 de enero de 2027.</p></div>
+    <div class="ex rv d1"><h3>¿Vive en el exterior?</h3><ul><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Elija por fotos, videos y precio real; un asesor le acompaña por WhatsApp.</li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>El ejecutivo de préstamo trabaja su caso aunque usted esté afuera.</li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Puede firmar con un poder notarial; el abogado le dice cómo.</li></ul><div class="gl2"><a class="b o" href="/guias/comprar-desde-el-exterior">Guía: comprar desde el exterior</a><a class="b o" href="/guias/prestamo-hipotecario-desde-el-exterior">Guía: préstamo desde el exterior</a></div></div>
+  </div>
 </div></section>
 
 <section class="sec dk"><div class="w">
@@ -221,6 +241,8 @@ footer{background:var(--deep);color:#9fb8cf;font-size:13px;border-top:1px solid 
 <script>
 {
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Edición vigente de la feria: nombre, fechas y beneficio. Antes del inicio: preinscripción; después del cierre: feria abierta sin beneficio.
+const ED={nombre:'Edición Enero 2027',inicio:'2027-01-10T00:00:00-04:00',fin:'2027-01-31T23:59:59-04:00',beneficio:'Abogado incluido',fechas:'del 10 al 31 de enero de 2027'};
 const usd=n=>'US$'+Math.round(n).toLocaleString('en-US'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let D={tasaUsd:8.78,propiedades:[],resenas:[],whatsapp:''},plazo=20,ok=false,shown=0,drawT=0;
 // Préstamo = cuota × (1 − (1 + r)^−n) ÷ r, con r = tasa ÷ 1,200 y n = meses. Precio máximo = inicial + préstamo, con inicial ≥ 20 % del precio.
@@ -249,6 +271,14 @@ for(const id of ['#qC','#qI'])$(id).addEventListener('input',calc);
 $('#qP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;plazo=+b.dataset.v;for(const x of $('#qP').children)x.setAttribute('aria-pressed',String(x===b));calc()});
 try{const s=JSON.parse(sessionStorage.getItem('feria')||'null');if(s){if(s.c)$('#qC').value=s.c;if(s.i)$('#qI').value=s.i;if([15,20,25,30].includes(s.plazo)){plazo=s.plazo;for(const x of $('#qP').children)x.setAttribute('aria-pressed',String(+x.dataset.v===plazo))}}}catch{}
 calc();
+function edicion(){const n=Date.now(),a=Date.parse(ED.inicio),b=Date.parse(ED.fin),$=s=>document.querySelector(s);
+  if(n>b){$('#bene .bm').hidden=true;$('#bnE').textContent='Desde el exterior';return 'fuera'}
+  const antes=n<a,t=antes?a:b,ms=Math.max(0,t-n),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);
+  $('#ed').hidden=false;$('#cdD').textContent=d;$('#cdH').textContent=h;$('#cdM').textContent=m;
+  $('#pl').lastChild.textContent=`Feria Soy Dueño · ${ED.nombre}`;
+  $('#edT').textContent=antes?`Empieza el 10 de enero. Agende su cita desde ya y asegure el beneficio.`:`Termina el 31 de enero. Separe su propiedad antes del cierre.`;
+  $('#bnS').textContent=antes?'Beneficio de la feria · preinscripción abierta':'Beneficio de la feria · vigente';return antes?'antes':'durante'}
+const FASE=edicion();setInterval(edicion,30000);
 // Fotos reales de la portada, una tras otra.
 function portada(){const F=[...new Set(D.propiedades.filter(p=>p.f).sort((a,b)=>(+b.s)-(+a.s)||b.u-a.u).map(p=>p.f))].slice(0,6);if(!F.length)return;const sl=$('#sl');
   sl.innerHTML=F.map((f,k)=>`<img src="${esc(f)}" alt=""${k?' loading="lazy"':''}${k?'':' class="on"'}>`).join('');$('#cBg').src=F[F.length>1?1:0];
@@ -272,7 +302,7 @@ $('#fo').addEventListener('submit',async e=>{
   const falta=v('n').length<2?'Escriba su nombre.':dig.length<10||dig.length>15?'Escriba su WhatsApp con el código de país.':!v('pa')?'Seleccione el país donde vive.':!v('cu')?'Indique cuándo quiere comprar.':!v('vi')?'Indique cómo prefiere la cita.':!f.elements.au.checked?'Marque la autorización de contacto.':'';
   if(falta){E.textContent=falta;E.hidden=false;return}
   const c=+$('#qC').value,i=+$('#qI').value,max=Math.min(i+prestamo(c,D.tasaUsd,plazo*12),i/0.2);
-  const detalle={'Origen':'Feria Soy Dueño','Resido en':[v('ci'),v('pa')].filter(Boolean).join(', '),'Cuota deseada':usd(c)+' al mes','Inicial disponible':usd(i),'Plazo':plazo+' años','Presupuesto':String(Math.round(max)),'Cuándo compra':v('cu'),'Cita por':v('vi')};
+  const detalle={'Origen':'Feria Soy Dueño'+(FASE!=='fuera'?' · '+ED.nombre+' (abogado incluido)':''),'Resido en':[v('ci'),v('pa')].filter(Boolean).join(', '),'Cuota deseada':usd(c)+' al mes','Inicial disponible':usd(i),'Plazo':plazo+' años','Presupuesto':String(Math.round(max)),'Cuándo compra':v('cu'),'Cita por':v('vi')};
   B.disabled=true;B.lastChild.textContent='Enviando…';
   try{
     const r=await fetch('/api/solicitud',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clase:'Información',nombre:v('n'),telefono:tel,detalle,autoriza:true})});
