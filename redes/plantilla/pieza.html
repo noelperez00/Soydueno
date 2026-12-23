@@ -126,9 +126,9 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .fi>div{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;height:100%}.fi>div+div{border-left:2px solid #e5e7eb}
 .fi svg{width:50px;height:50px;color:#145f9c;flex:none}
 .fm .wb2{display:none}.h.pz.fm .bx{bottom:224px}.h.fm .lgb{bottom:236px}.h.fm .ci .ft{margin-bottom:380px}
-.fb{position:absolute;left:0;right:0;bottom:168px;height:132px;background:#145f9c;color:#fff;display:flex;align-items:center;gap:26px;padding:0 56px;font-size:40px;font-weight:700;line-height:1.15}
-.fb svg{width:64px;height:64px;flex:none}.fb small{display:block;font-size:27px;font-weight:500;opacity:.92;margin-top:6px}
-.fbm.h.pz .bx{bottom:356px}.fbm.h.pz .gr{background:linear-gradient(180deg,rgba(6,24,38,.55) 0%,rgba(6,24,38,0) 12%,rgba(6,24,38,0) 38%,rgba(6,24,38,.88) 56%,#061826 62%,#061826 100%)}.fbm.h .lgb{bottom:368px}.fbm.h .ci .ft{margin-bottom:500px}
+.fb{position:absolute;left:0;right:0;bottom:168px;height:150px;background:#145f9c;color:#fff;display:flex;align-items:center;gap:26px;padding:0 56px;font-size:40px;font-weight:700;line-height:1.15}
+.fb svg{width:64px;height:64px;flex:none}.fb img{width:96px;height:96px;border-radius:16px;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.9)}.fb small{display:block;font-size:27px;font-weight:500;opacity:.92;margin-top:6px}
+.fbm.h.pz .bx{bottom:374px}.fbm.h.pz .gr{background:linear-gradient(180deg,rgba(6,24,38,.55) 0%,rgba(6,24,38,0) 12%,rgba(6,24,38,0) 38%,rgba(6,24,38,.88) 56%,#061826 62%,#061826 100%)}.fbm.h .lgb{bottom:368px}.fbm.h .ci .ft{margin-bottom:500px}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -138,7 +138,7 @@ const WA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.47 14.38c-
 const WEB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
 const IG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>';
 const BK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M12 3 3 8v2h18V8z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/></svg>';
-const FI = () => (D.banda ? `<div class="fb">${BK}<div>${e(D.banda)}${D.banda2 ? `<small>${e(D.banda2)}</small>` : ''}</div></div>` : '') + (D.firma ? `<div class="fi"><div>${WEB}soydueno.com</div><div>${IG}@soyduenord</div></div>` : '');
+const FI = () => (D.banda ? `<div class="fb">${D.bandaLogo ? `<img src="${e(D.bandaLogo)}">` : BK}<div>${e(D.banda)}${D.banda2 ? `<small>${e(D.banda2)}</small>` : ''}</div></div>` : '') + (D.firma ? `<div class="fi"><div>${WEB}soydueno.com</div><div>${IG}@soyduenord</div></div>` : '');
 const cls = h => 's ' + (h ? 'h' : 'f') + (h && D.firma ? ' fm' : '') + (h && D.banda ? ' fbm' : '');
 const sp = p => (p.specs || []).length ? `<div class="sp">${p.specs.map(([v, t]) => `<div><b>${e(v)}</b>${e(t)}</div>`).join('')}</div>` : '<div></div>';
 const V = {

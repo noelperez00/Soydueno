@@ -458,7 +458,7 @@ def fotos(S, historia, firma=False, banda=None):
     S = mejorar_fotos(S)
     with sync_playwright() as pw:
         b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 1080, 'height': 1920 if historia else 1350})
-        pg.add_init_script(f'window.DATOS = {json.dumps({"diapositivas": S, "historia": historia, "firma": firma, "banda": (banda or [None])[0], "banda2": (banda or [None, None])[1]})};')
+        pg.add_init_script(f'window.DATOS = {json.dumps({"diapositivas": S, "historia": historia, "firma": firma, "banda": (banda or [None])[0], "banda2": (banda or [None, None])[1], "bandaLogo": (banda or [None, None, None])[2] if len(banda or []) > 2 else None})};')
         pg.goto('file://' + os.path.join(PL, 'pieza.html')); pg.wait_for_load_state('networkidle')
         pg.evaluate('document.fonts.ready'); pg.wait_for_timeout(600)
         malas = pg.evaluate('[...document.images].filter(i=>!i.complete||!i.naturalWidth).map(i=>i.src)')
