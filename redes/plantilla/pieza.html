@@ -126,6 +126,9 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .fi>div{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;height:100%}.fi>div+div{border-left:2px solid #e5e7eb}
 .fi svg{width:50px;height:50px;color:#145f9c;flex:none}
 .fm .wb2{display:none}.h.pz.fm .bx{bottom:224px}.h.fm .lgb{bottom:236px}.h.fm .ci .ft{margin-bottom:380px}
+.fb{position:absolute;left:0;right:0;bottom:168px;height:132px;background:#145f9c;color:#fff;display:flex;align-items:center;gap:26px;padding:0 56px;font-size:40px;font-weight:700;line-height:1.15}
+.fb svg{width:64px;height:64px;flex:none}.fb small{display:block;font-size:27px;font-weight:500;opacity:.92;margin-top:6px}
+.fbm.h.pz .bx{bottom:356px}.fbm.h.pz .gr{background:linear-gradient(180deg,rgba(6,24,38,.55) 0%,rgba(6,24,38,0) 12%,rgba(6,24,38,0) 38%,rgba(6,24,38,.88) 56%,#061826 62%,#061826 100%)}.fbm.h .lgb{bottom:368px}.fbm.h .ci .ft{margin-bottom:500px}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -134,8 +137,9 @@ const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;',
 const WA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.32l-.34-.2-3.57.94.95-3.48-.22-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.23-9.43 9.44-9.43a9.4 9.4 0 0 1 9.43 9.44c0 5.2-4.24 9.43-9.44 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.72C5.8.72.7 5.8.7 12.07c0 2 .52 3.95 1.52 5.67L.6 23.28l5.67-1.49a11.3 11.3 0 0 0 5.42 1.38h.01c6.26 0 11.35-5.09 11.35-11.35 0-3.03-1.18-5.88-3.33-8.03z"/></svg>';
 const WEB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
 const IG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>';
-const FI = () => D.firma ? `<div class="fi"><div>${WEB}soydueno.com</div><div>${IG}@soyduenord</div></div>` : '';
-const cls = h => 's ' + (h ? 'h' : 'f') + (h && D.firma ? ' fm' : '');
+const BK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M12 3 3 8v2h18V8z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/></svg>';
+const FI = () => (D.banda ? `<div class="fb">${BK}<div>${e(D.banda)}${D.banda2 ? `<small>${e(D.banda2)}</small>` : ''}</div></div>` : '') + (D.firma ? `<div class="fi"><div>${WEB}soydueno.com</div><div>${IG}@soyduenord</div></div>` : '');
+const cls = h => 's ' + (h ? 'h' : 'f') + (h && D.firma ? ' fm' : '') + (h && D.banda ? ' fbm' : '');
 const sp = p => (p.specs || []).length ? `<div class="sp">${p.specs.map(([v, t]) => `<div><b>${e(v)}</b>${e(t)}</div>`).join('')}</div>` : '<div></div>';
 const V = {
   portada: (p, h) => `<div class="${cls(h)} pz"><img class="cv" src="${e(p.foto)}"><div class="gr"></div><img class="lg" src="logo_blanco.svg"><span class="wb2">soydueno.com</span>
