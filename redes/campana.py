@@ -545,7 +545,17 @@ def esperar(cid):
     sys.exit('Instagram tardó demasiado procesando.')
 
 def publicar(cid):
-    return pedir(f'{GRAPH}/{UID}/media_publish', data=urllib.parse.urlencode({'creation_id': cid, 'access_token': TOK}).encode(), metodo='POST').get('id')
+    """Publica el contenedor. Si Instagram todavía lo está procesando, espera y vuelve a intentar."""
+    try: esperar(cid)
+    except SystemExit: raise
+    except Exception: pass
+    for i in range(8):
+        try:
+            return pedir(f'{GRAPH}/{UID}/media_publish', data=urllib.parse.urlencode({'creation_id': cid, 'access_token': TOK}).encode(), metodo='POST').get('id')
+        except BaseException as e:
+            if i < 7 and ('not ready' in str(e) or '9007' in str(e) or '2207027' in str(e)):
+                print('Instagram aún procesa; se reintenta en 15 s.', flush=True); time.sleep(15); continue
+            raise
 
 def publicar_pieza(tipo, rutas, archivo, cap, sello):
     if tipo == 'reel':
