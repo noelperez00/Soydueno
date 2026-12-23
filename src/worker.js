@@ -206,10 +206,10 @@ ${pid?`El cliente está viendo la propiedad con id ${pid}.`:''}`;
 // Tasas hipotecarias promedio (Superintendencia de Bancos) y el catálogo vigente; nada se inventa en la página.
 async function feria(){
   try{
-    const [C,B,a]=await Promise.all([catalogo().catch(()=>[]),sb('/tasas_bancos?select=entidad,moneda,tasa,deuda&moneda=in.(USD,DOP)&order=tasa.asc').then(r=>r.ok?r.json():[]).catch(()=>[]),sb('/ajustes?select=whatsapp&id=eq.1').then(r=>r.ok?r.json():[]).catch(()=>[])]);
+    const [C,B,a,R]=await Promise.all([catalogo().catch(()=>[]),sb('/tasas_bancos?select=entidad,moneda,tasa,deuda&moneda=in.(USD,DOP)&order=tasa.asc').then(r=>r.ok?r.json():[]).catch(()=>[]),sb('/ajustes?select=whatsapp&id=eq.1').then(r=>r.ok?r.json():[]).catch(()=>[]),sb('/resenas_publicas?select=nombre,texto,estrellas&limit=12').then(r=>r.ok?r.json():[]).catch(()=>[])]);
     const w=m=>{const L=B.filter(x=>x.moneda===m),S=L.reduce((s,x)=>s+ +x.deuda,0);return S?Math.round(L.reduce((s,x)=>s+x.tasa*x.deuda,0)/S*100)/100:null};
-    const P=C.filter(p=>p.status!=='Vendida'&&+p.price>0&&!/^(solar|terreno|local|nave|finca)/i.test(p.type||'')).map(p=>({id:p.id,t:p.title,ty:p.type,z:p.sector||p.zone||'',c:p.city||p.prov||'',u:+p.price,rd:+p.prd||0,f:p.foto||'',e:p.estado||'',h:+p.beds||0,b:+p.baths||0,m:+p.m2||0,ini:Math.max(20,(n=>n>0&&n<100?n:0)((+p.plan?.firma||0)+(+p.plan?.obra||0))),un:Array.isArray(p.unidades)&&p.unidades.length>1}));
-    return json({tasaUsd:w('USD')||8.78,tasaDop:w('DOP')||11.71,whatsapp:a?.[0]?.whatsapp||'',propiedades:P},200,'public, max-age=120');
+    const P=C.filter(p=>p.status!=='Vendida'&&+p.price>0&&!/^(solar|terreno|local|nave|finca)/i.test(p.type||'')).map(p=>({id:p.id,t:p.title,ty:p.type,z:p.sector||p.zone||'',c:p.city||p.prov||'',u:+p.price,rd:+p.prd||0,f:p.foto||'',e:p.estado||'',h:+p.beds||0,b:+p.baths||0,m:+p.m2||0,ini:Math.max(20,(n=>n>0&&n<100?n:0)((+p.plan?.firma||0)+(+p.plan?.obra||0))),un:Array.isArray(p.unidades)&&p.unidades.length>1,s:!!p.star}));
+    return json({tasaUsd:w('USD')||8.78,tasaDop:w('DOP')||11.71,whatsapp:a?.[0]?.whatsapp||'',propiedades:P,resenas:(R||[]).filter(x=>x&&x.texto&&+x.estrellas>=4).map(x=>({n:x.nombre,t:x.texto,e:+x.estrellas}))},200,'public, max-age=120');
   }catch{return json({error:'No disponible ahora.'},502)}
 }
 export default{async fetch(req,env,ctx){
