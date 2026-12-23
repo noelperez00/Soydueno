@@ -590,6 +590,13 @@ body:has(#mb:not([hidden])) #asb{display:none}
 .kre p{font-size:13px;color:#cfe0f0;margin:0}.kre .klim{margin-top:6px;font-size:12.5px;color:#ffe3a3}
 .kfe .kgo{width:100%;margin-top:12px;background:#fff!important;color:#0c2f48!important;font-weight:700}
 .kfe .ktr{color:#a8e0bd!important;margin-top:10px!important}.kfe .ktr svg{color:#a8e0bd}
+.hxt{padding:12px!important}
+.hxb:has(#hqk:not([hidden])){background:#0c2f48}
+.hxb:has(#hqk:not([hidden])) .hxt{background:#0c2f48;border-bottom:1px solid #ffffff1f!important}
+.hxb:has(#hqk:not([hidden])) .hxt button{background:#ffffff14;color:#cfe0f0}
+.hxb:has(#hqk:not([hidden])) .hxt button[aria-selected=true]{background:#fff;color:#0c2f48}
+.kfe .kh{flex-wrap:nowrap}.kfe .kti{white-space:nowrap;min-width:0}
+.kfe .kmo button{min-height:30px;padding:0 11px}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="logo">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><a href="/guias">Guías</a><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
@@ -738,7 +745,7 @@ const fcuT=p=>{const c=cuP(p);if(!c)return'';const K=+val(p)-iniU(p),n=SIM.pl*12
 const rango=()=>{const L=V.map(cuP).filter(x=>x>0),f=enRD()?FX:1,st=enRD()?1000:50,lo=L.length?Math.min(...L):600,hi=L.length?Math.max(...L):3000;return{mi:Math.max(st,Math.floor(lo*.5*f/st)*st),ma:Math.max(Math.ceil(hi*1.5*f/st)*st,Math.ceil(lo*2*f/st)*st),st}};
 const kq=()=>{const R=rango(),u=+Q.cu||+LS('cu')||1500,v=Math.min(R.ma,Math.max(R.mi,Math.round((enRD()?u*FX:u)/R.st)*R.st)),I=rI(),iv=Math.min(I.ma,Math.max(I.mi,Math.round((SIM.mi>0?(enRD()?SIM.mi*FX:SIM.mi):(enRD()?30000*FX:30000))/I.st)*I.st));
  // Calculadora de la portada, igual a la de la feria: cuota, inicial y plazo; muestra hasta cuánto puede comprar.
- return`<div class="hxq hxcu kfe" id="hqk"><div class="kh"><b class="kti">${ic('calculator')}Calcule hasta dónde le alcanza</b><div class="kmo" role="group" aria-label="Moneda">${['USD','RD'].map(m=>`<button type="button" data-a="kM" data-x="${m}" aria-pressed="${SIM.mon===m}" ${m==='RD'&&!FX?'disabled':''}>${m==='RD'?'RD$':'US$'}</button>`).join('')}</div></div>
+ return`<div class="hxq hxcu kfe" id="hqk"><div class="kh"><b class="kti">${ic('calculator')}¿Hasta dónde le alcanza?</b><div class="kmo" role="group" aria-label="Moneda">${['USD','RD'].map(m=>`<button type="button" data-a="kM" data-x="${m}" aria-pressed="${SIM.mon===m}" ${m==='RD'&&!FX?'disabled':''}>${m==='RD'?'RD$':'US$'}</button>`).join('')}</div></div>
  <div class="krr"><label for="kC">Cuota mensual <output id="kV" class="num" for="kC"></output></label><input type="range" id="kC" min="${R.mi}" max="${R.ma}" step="${R.st}" value="${v}"></div>
  <div class="krr"><label for="kI2">Inicial disponible <output id="kIV" class="num" for="kI2"></output></label><input type="range" id="kI2" min="${I.mi}" max="${I.ma}" step="${I.st}" value="${iv}"></div>
  <div class="krr"><label>Plazo del préstamo</label><div class="kpz" role="group" aria-label="Plazo del préstamo">${[15,20,25,30].map(n=>`<button type="button" data-a="kPz" data-x="${n}" aria-pressed="${SIM.pl===n}">${n} años</button>`).join('')}</div></div>
