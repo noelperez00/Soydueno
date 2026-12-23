@@ -148,6 +148,21 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .fb2 .tx{font-size:44px;line-height:1.3;color:#dbe7f1;margin-top:44px;max-width:860px}
 .fb2 .ls{margin-top:56px;display:grid;gap:22px}.fb2 .ls div{display:flex;gap:20px;align-items:center;font-size:36px;font-weight:600}.fb2 .ls svg{width:44px;height:44px;color:#7cc4ff;flex:none}
 .fb2 .ft{margin-top:auto;font-size:24px;line-height:1.45;color:#9fb6c9;max-width:800px}.h.fb2 .ft{margin-bottom:120px}
+.ti .cv,.rz .cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ti .gt{position:absolute;inset:0 0 auto;height:62%;background:linear-gradient(180deg,rgba(5,20,33,.78) 0%,rgba(5,20,33,.42) 55%,rgba(5,20,33,0) 100%)}
+.ti .gb,.rz .gb{position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(0deg,rgba(5,20,33,.85),rgba(5,20,33,0))}
+.ti .lgt{position:absolute;top:64px;right:72px;height:52px;opacity:.95}
+.ti .hd{position:absolute;left:80px;right:80px;top:210px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.ti .hd b{display:block;font-size:76px;font-weight:700;line-height:1.04;letter-spacing:-.02em}
+.ti .hd span{display:block;font-size:68px;font-weight:400;line-height:1.08;letter-spacing:-.015em;margin-top:2px}
+.ti em,.rz em{font-style:normal;color:#f4c95d}
+.ti .sb{position:absolute;left:80px;right:80px;bottom:96px;color:#fff;font-size:36px;line-height:1.4;font-weight:400;letter-spacing:.005em}
+.h.ti .hd{top:300px}.h.ti .sb{bottom:220px}
+.rz .lgt{position:absolute;top:64px;right:72px;height:44px;opacity:.9}
+.rz .ct2{position:absolute;left:80px;right:80px;bottom:110px;color:#fff}
+.rz .ct2 small{display:inline-block;font-size:26px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#cfe0f0;border-left:4px solid #f4c95d;padding-left:16px;margin-bottom:22px}
+.rz .ct2 p{font-size:58px;font-weight:600;line-height:1.15;letter-spacing:-.015em;margin:0;text-shadow:0 2px 16px rgba(0,0,0,.35)}
+.rz .wb3{position:absolute;left:80px;bottom:52px;font-size:24px;color:#ffffffb3;letter-spacing:.06em}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -169,6 +184,8 @@ const V = {
     <div class="ls">${p.filas.map(([a, t, v], i) => `<div class="${i === p.filas.length - 1 ? 'hi' : ''}"><span>${e(a)}<small>${e(t)}</small></span><b>${e(v)}</b></div>`).join('')}</div>
     <div class="ft">${e(p.pie)}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
   puntos: (p, h) => `<div class="${cls(h)} pu"><img class="cv" src="${e(p.foto)}"><div class="in"><div class="ey">${e(p.ey)}</div><h2>${e(p.titulo)}</h2><ul>${p.puntos.map(x => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>${e(x)}</li>`).join('')}</ul></div><img class="lgb" src="logo_blanco.svg"></div>`,
+  titular: (p, h) => { const H = t => (p.hl || []).reduce((s, w) => s.replace(e(w), `<em>${e(w)}</em>`), e(t)); return `<div class="${cls(h)} ti"><img class="cv" src="${e(p.foto)}"><div class="gt"></div><div class="gb"></div><img class="lgt" src="logo_blanco.svg"><div class="hd"><b>${e(p.pre)}<em>${e(p.nombre)}</em>${e(p.post)}</b><span>${e(p.l2)}</span></div><div class="sb">${H(p.sub)}</div>${FI()}</div>`; },
+  razon: (p, h) => `<div class="${cls(h)} rz"><img class="cv" src="${e(p.foto)}"><div class="gb"></div><img class="lgt" src="logo_blanco.svg"><div class="ct2"><small>Razón ${p.n} de ${p.total}</small><p>${e(p.pre)}<em>${e(p.hl)}</em>${e(p.post)}</p></div><span class="wb3">soydueno.com</span></div>`,
   foto: (p, h) => `<div class="${cls(h)} fo"><img class="cv" src="${e(p.foto)}"><img class="wm" src="logo_blanco.svg"></div>`,
   datos: (p, h) => `<div class="${cls(h)} wb"><div class="pl"><div class="ey">${e(p.k || 'Ficha')}</div><h2>${e(p.titulo)}</h2><div class="lu">${e(p.lugar)}</div>
     ${p.datos?.length ? `<div class="tb">${p.datos.map(([a, b]) => `<div class="r"><span>${e(a)}</span><b>${e(b)}</b></div>`).join('')}</div>` : ''}

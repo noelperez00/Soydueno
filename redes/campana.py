@@ -331,9 +331,54 @@ def pieza_historia_propiedad(L, G):
     p = prop_de('historia_propiedad', L)
     return 'historia', [portada(p)], None
 
+def razones(p):
+    """Razones verdaderas para ver la propiedad, cada una con la parte clave aparte para resaltarla."""
+    R = []
+    c = cuota_txt(p)
+    if c: R.append(('Cuota estimada de ', c + ' al mes', ''))
+    for b in beneficios(p): R.append(('', b, ''))
+    if amplio(p): R.append(('', amplio(p), ''))
+    if p.get('estado') == 'Lista': R.append(('', 'Lista para entregar', ': se muda sin esperar la obra'))
+    elif p.get('entrega'): R.append(('Entrega ', str(p['entrega']), ''))
+    if urgencia(p): R.append(('', urgencia(p), ''))
+    for a in (p.get('amen') or [])[:6]:
+        if isinstance(a, str) and a.strip() and len(R) < 6: R.append(('', a.strip(), ''))
+    if p.get('neg'): R.append(('Precio ', 'negociable', ''))
+    vis, out = set(), []
+    for x in R:
+        k = x[1].lower()
+        if k in vis: continue
+        vis.add(k)
+        if not x[0] and not x[2]:  # resaltar solo la parte clave, como en los anuncios de las grandes inmobiliarias
+            t = x[1]
+            if ': ' in t: x = (t.split(': ', 1)[0] + ': ', t.split(': ', 1)[1], '')
+            elif ' como ' in t: x = ('', t.split(' como ', 1)[0], ' como ' + t.split(' como ', 1)[1])
+        out.append(x)
+    return out[:5]
+
+def titular(p):
+    """Portada tipo pregunta, con el nombre resaltado. Rota la frase por día."""
+    t, z = p['title'], p.get('sector') or p.get('city') or 'Santiago'
+    F = [(('¿Qué tiene ', t, ' para'), 'que quiera vivir aquí?', f'Si aún no conoce {t}, le contamos por qué vale la pena verlo.', ('conoce', 'vale la pena')),
+         (('¿Ya conoce ', t, '?'), f'Esto es lo que ofrece en {z}.', f'Le mostramos lo que más gusta y cuánto pagaría al mes.', ('lo que más gusta', 'al mes')),
+         (('', t, ':'), 'razones para verlo hoy', f'Fotos reales, precio y cuota. Todo claro antes de su visita.', ('precio y cuota',))]
+    a, l2, sub, hl = F[hoy().toordinal() % len(F)]
+    return dict(v='titular', pre=a[0], nombre=a[1], post=a[2], l2=l2, sub=sub, hl=list(hl), foto=p['fotos'][0])
+
+def carrusel_relato(p):
+    """Carrusel que cuenta una historia: pregunta con el nombre del proyecto, una razón por foto, plan de pago y contacto."""
+    S = [titular(p)]
+    F = p['fotos'][1:] or p['fotos']
+    R = razones(p)
+    for i, r in enumerate(R):
+        S.append(dict(v='razon', foto=F[i % len(F)], n=i + 1, total=len(R), pre=r[0], hl=r[1], post=r[2]))
+    if plan_slide(p): S.append(plan_slide(p))
+    S.append(dict(v='cta'))
+    return S[:10]
+
 def pieza_carrusel_gancho(L, G):
     p = prop_de('carrusel_gancho', L)
-    return 'carrusel', carrusel_de(p), caption(p)
+    return 'carrusel', carrusel_relato(p) if len(razones(p)) >= 3 else carrusel_de(p), caption(p)
 
 def pieza_carrusel_propiedad(L, G):
     p = prop_de('carrusel_propiedad', L)
