@@ -376,9 +376,11 @@ Deno.serve(async (req) => {
     const firmado = async () => !!c && (!['Enviado', 'Por firmar'].includes(c.estado) || !!(await sb.from('contrato_firmas').select('id').eq('contrato_id', c.id).limit(1).maybeSingle()).data);
     // Lo que el propietario ya puso de su propiedad, para completarlo o corregirlo.
     const ficha = async () => {
-      const { data: q } = al?.propiedad_id ? await sb.from('propiedades').select('titulo,tipo,provincia,ciudad,sector,precio,habitaciones,banos,parqueos,metros,estado,entrega,descripcion,amenidades,fotos,videos').eq('id', al.propiedad_id).maybeSingle() : { data: null };
-      const { data: n } = q && !c && !+q.precio ? await sb.from('propiedades_internas').select('doc').eq('propiedad_id', al.propiedad_id).maybeSingle() : { data: null };
-      return { ...(q ?? al?.previo ?? {}), precio: !q && al?.previo?.precio ? +al.previo.precio : c ? +c.precio : q && +q.precio ? +q.precio : +(n?.doc?.price ?? 0) || '', fotos: q?.fotos ?? al?.fotos ?? [], videos: q?.videos ?? [] };
+      const { data: q } = al?.propiedad_id ? await sb.from('propiedades').select('titulo,tipo,provincia,ciudad,sector,precio,precio_rd,habitaciones,banos,parqueos,metros,estado,entrega,descripcion,amenidades,fotos,videos').eq('id', al.propiedad_id).maybeSingle() : { data: null };
+      const { data: n } = q && !c && !+q.precio && !+q.precio_rd ? await sb.from('propiedades_internas').select('doc').eq('propiedad_id', al.propiedad_id).maybeSingle() : { data: null };
+      // Moneda: la del contrato si ya existe; si no, la de la propiedad (las publicadas en pesos se firman en pesos).
+      const moneda = c ? (c.moneda ?? 'USD') : q && !+q.precio && +q.precio_rd ? 'DOP' : 'USD';
+      return { ...(q ?? al?.previo ?? {}), moneda, precio: !q && al?.previo?.precio ? +al.previo.precio : c ? +c.precio : q && +q.precio ? +q.precio : q && +q.precio_rd ? +q.precio_rd : +(n?.doc?.price ?? 0) || '', fotos: q?.fotos ?? al?.fotos ?? [], videos: q?.videos ?? [] };
     };
     if (d.accion === 'alta_foto' || d.accion === 'alta_video' || d.accion === 'alta') {
       if (!al) throw new Aviso('Este enlace no admite cambios.');
@@ -410,14 +412,14 @@ Deno.serve(async (req) => {
       const vive = ['Apartamento', 'Casa', 'Villa'].includes(tipo);
       const p = { titulo: tx(x.titulo, 100).length >= 3 ? may(tx(x.titulo, 100)) : `${tipo} en ${sector || ciudad}`, tipo, provincia, ciudad, sector, precio, habitaciones: vive ? Math.round(num(x.habitaciones, 'Revise las habitaciones.', 30)) : 0, banos: tipo === 'Solar' ? 0 : num(x.banos, 'Revise los baños.', 30), parqueos: tipo === 'Solar' ? 0 : Math.round(num(x.parqueos, 'Revise los parqueos.', 30)), metros: num(x.metros, 'Revise los metros.', 9999999), estado, entrega, descripcion: may(tx(x.descripcion, 1500)), amenidades: Array.isArray(x.amenidades) ? AMEN.filter((a) => x.amenidades.includes(a)) : [], fotos, videos: Array.isArray(x.videos) ? x.videos.map(String).slice(0, 3) : [] };
       if (vive && !p.habitaciones) throw new Aviso('Escriba las habitaciones.'); if (vive && !p.banos) throw new Aviso('Escriba los baños.'); if (!p.metros) throw new Aviso('Escriba los metros cuadrados.');
-      const id = await rpc('alta_completar', { p_id: al.id, p, p_ip: ip, p_equipo: eq });
+      const id = await rpc('alta_completar', { p_id: al.id, p: { ...p, moneda: (await ficha()).moneda }, p_ip: ip, p_equipo: eq });
       c = (await sb.from('contratos').select('*').eq('id', id).single()).data; al.propiedad_id = c.propiedad_id; al.contrato_id = id; d.accion = 'ver';
     }
     if (!c) {
       if (d.accion !== 'ver') throw new Aviso('Complete primero los datos de su propiedad.');
       if (!al.abierto) { await sb.from('altas').update({ abierto: new Date().toISOString() }).eq('id', al.id); }
       const { data: e } = await sb.from('ajustes_internos').select('doc').eq('id', 1).single(), { data: w } = await sb.from('ajustes').select('whatsapp').eq('id', 1).single();
-      return out({ estado: 'Alta', cuenta: !!al.usuario, correoCuenta: al.correo ?? '', propietario: al.nombre, tipo: al.tipo, dias: al.dias, comision: +al.comision, empresa: { legal: e?.doc?.legal ?? 'Soy Dueño', whatsapp: w?.whatsapp ?? '' }, ficha: await ficha() });
+      return out({ estado: 'Alta', prueba: !!al.prueba, cuenta: !!al.usuario, correoCuenta: al.correo ?? '', propietario: al.nombre, tipo: al.tipo, dias: al.dias, comision: +al.comision, empresa: { legal: e?.doc?.legal ?? 'Soy Dueño', whatsapp: w?.whatsapp ?? '' }, ficha: await ficha() });
     }
     if (c.estado === 'Anulado') throw new Aviso('Este contrato fue anulado. Pida uno nuevo a Soy Dueño.', 410);
     const abierto = ['Enviado', 'Por firmar'].includes(c.estado);
@@ -425,7 +427,7 @@ Deno.serve(async (req) => {
     const vista = async (k = c) => {
       const { data: f } = await sb.from('contrato_firmas').select('orden,nombre,papel,documento,trazo,huella,creado,ip,telefono').eq('contrato_id', k.id).order('orden');
       const { data: p } = k.propiedad_id ? await sb.from('propiedades').select('fotos').eq('id', k.propiedad_id).maybeSingle() : { data: null };
-      return { ...(al ? { cuenta: !!al.usuario, correoCuenta: al.correo ?? '' } : {}), numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, propietario: k.propietario, propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
+      return { ...(al ? { cuenta: !!al.usuario, correoCuenta: al.correo ?? '' } : {}), numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, moneda: k.moneda ?? 'USD', prueba: !!k.prueba, propietario: k.propietario, propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
         texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, correo: abierto ? al?.correo || undefined : undefined, conSms: abierto && !!(await exige()), sms: !!k.datos?.sms, firmantes: k.firmantes.map((x: { nombre: string; papel: string; telefono?: string }) => ({ nombre: x.nombre, papel: x.papel, tel: String(x.telefono ?? '').slice(-4) })), ficha: al && abierto && !(f ?? []).length ? await ficha() : undefined, firmas: (f ?? []).map((x) => ({ ...x, telefono: x.telefono.slice(-4) })), creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
         informe: ['Firmado', 'Terminado'].includes(k.estado) ? await rpc('informe_propietario', { p_contrato: k.id }) : null };
     };
