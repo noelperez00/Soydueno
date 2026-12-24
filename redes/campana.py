@@ -605,8 +605,9 @@ def video(rutas):
         filtros.append(f'[{prev}][v{i}]xfade=transition=fade:duration={xf}:offset={off:.2f}[x{i}]'); prev = f'x{i}'; off += dur
     total = dur * len(rutas) + xf
     salida = os.path.join(SAL, 'reel.mp4')
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *ent, '-f', 'lavfi', '-t', f'{total:.2f}', '-i', 'anullsrc=r=44100:cl=stereo',
-                    '-filter_complex', ';'.join(filtros), '-map', f'[{prev}]', '-map', f'{len(rutas)}:a', '-t', f'{total:.2f}',
+    filtros.append(f'[{len(rutas)}:a]atrim=0:{total:.2f},afade=t=out:st={max(0, total - 1.5):.2f}:d=1.5[au]')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *ent, '-stream_loop', '-1', '-i', musica('elegante'),
+                    '-filter_complex', ';'.join(filtros), '-map', f'[{prev}]', '-map', '[au]', '-t', f'{total:.2f}',
                     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
                     '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', salida], check=True)
     return salida
@@ -780,6 +781,10 @@ def datos_anuncio(p):
                 pre='RD$' if p.get('prd') else 'US$', cifra=mon(p, ini), puntos=P, lugar=f'{p["title"]} · {lugar(p)}',
                 nota=f'Cuota estimada {cuota_txt(p)} al mes, referencial. No es una oferta de crédito.' if cuota_txt(p) else '')
 
+def musica(estilo):
+    """Pista original de Soy Dueño (compuesta por código en redes/musica, sin derechos de terceros)."""
+    return os.path.join(AQUI, 'musica', estilo + '.m4a')
+
 def anuncio(p, seg=8, fps=24, extra=None):
     """Video corto con efectos (acercamiento, títulos que entran, sello que gira y la inicial que cuenta), 1080×1350."""
     from playwright.sync_api import sync_playwright
@@ -794,8 +799,8 @@ def anuncio(p, seg=8, fps=24, extra=None):
             pg.evaluate(f'pon({k / fps})'); pg.screenshot(path=os.path.join(d, f'c{k:04d}.jpg'), type='jpeg', quality=88)
         b.close()
     salida = os.path.join(SAL, 'anuncio.mp4')
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(fps), '-i', os.path.join(d, 'c%04d.jpg'), '-f', 'lavfi', '-t', str(seg), '-i', 'anullsrc=r=44100:cl=stereo',
-                    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-shortest', '-movflags', '+faststart', salida], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(fps), '-i', os.path.join(d, 'c%04d.jpg'), '-i', musica('moderno'),
+                    '-af', f'atrim=0:{seg},afade=t=out:st={seg - 1.2}:d=1.2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-shortest', '-movflags', '+faststart', salida], check=True)
     return salida
 
 def fotos_en(sub, S, historia):
