@@ -761,8 +761,9 @@ def datos_anuncio(p):
     elif mes in (1, 2): L = ('Este año', 'deje de alquilar', 'y estrene su', 'nuevo hogar')
     else: L = ('Con una inicial', 'desde ' + mon(p, ini), 'puede tener su', 'nuevo hogar')
     s = 'Lista para entregar' if p.get('estado') == 'Lista' else ('Últimas unidades' if urgencia(p) else ('Nueva' if (p.get('at') or '') >= NUEVAS_DESDE else ''))
-    P = ([amplio(p).replace('Muy amplio: ', '')] if amplio(p) else []) + beneficios(p) + [a for a in (p.get('amen') or []) if isinstance(a, str)]
-    P = [x for x in P if len(x) <= 34][:4]
+    B = [x for x in beneficios(p) if len(x) <= 46][:1]
+    P = B + ([amplio(p).replace('Muy amplio: ', '')] if amplio(p) else []) + [a for a in (p.get('amen') or []) if isinstance(a, str) and len(a) <= 34]
+    P = P[:4]
     return dict(foto=p['fotos'][0], l1=L[0], l2=L[1], l3=L[2], l4=L[3], sello=s, k=f'Inicial desde · {i:g} %', valor=round(ini),
                 pre='RD$' if p.get('prd') else 'US$', cifra=mon(p, ini), puntos=P, lugar=f'{p["title"]} · {lugar(p)}',
                 nota=f'Cuota estimada {cuota_txt(p)} al mes, referencial. No es una oferta de crédito.' if cuota_txt(p) else '')
