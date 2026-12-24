@@ -393,7 +393,7 @@ def mezclado(D):
 
 def pieza_historia_dato(L, G):
     D = mezclado(crece()); d = D[k_dia() % len(D)]
-    return 'historia', [dict(v='cifra', ey=f'Santiago crece · {d["tema"]}', cifra=d['cifra'], texto=d['texto'], pie=f'Fuente: {d["fuente"]}')], None
+    return 'historia', [dict(v='cifra', ey=f'Santiago crece · {d["tema"]}', cifra=d['cifra'], texto=d['texto'], pie=f'Fuente: {d["fuente"]}', foto=fotos_premium(catalogo(), 1, k_dia() + 1)[0])], None
 
 def carrusel_crece():
     D = crece(); c = k_dia() // 2
@@ -578,6 +578,7 @@ def fotos(S, historia, firma=False, banda=None):
     os.makedirs(SAL, exist_ok=True); rutas = []
     FS = [x['foto'] for x in S if x.get('foto')]
     S = [dict(x, foto=FS[-1]) if x.get('v') == 'cta' and not x.get('foto') and FS else x for x in S]  # cierre premium con foto
+    S = [dict(x, foto=FS[min(1, len(FS) - 1)]) if x.get('v') in ('plan', 'datos') and not x.get('foto') and FS else x for x in S]  # plan y ficha sobre foto velada
     S = mejorar_fotos(S)
     with sync_playwright() as pw:
         b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 1080, 'height': 1920 if historia else 1350})

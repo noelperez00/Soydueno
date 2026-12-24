@@ -205,6 +205,31 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .s.dk::after,.s.wb::after{content:'';position:absolute;inset:34px;border:2px solid rgba(217,181,106,.5);pointer-events:none;z-index:5}
 .dk .ey{color:#d9b56a!important;letter-spacing:.22em}.wb .ey{color:#9a7630;letter-spacing:.22em}
 .dk .tb,.dk .pg .r{border-color:rgba(217,181,106,.35)}
+
+/* Premium: portada, plan y ficha */
+.pz .wb2{display:none}
+.s.pz::after{content:'';position:absolute;inset:34px;border:2px solid rgba(217,181,106,.5);pointer-events:none;z-index:6}
+.pz .tg span{background:rgba(6,24,38,.45);border:1.5px solid #d9b56a;color:#f0cf86;border-radius:4px;letter-spacing:.16em}
+.pz .tg .nv{background:#d9b56a;color:#061826;border-color:#d9b56a}
+.pz .ey{color:#d9b56a;letter-spacing:.24em}
+.pz .gc:before{background:linear-gradient(90deg,#d9b56a,#f6e2ad)}
+.pz .cu{background:rgba(6,24,38,.74);border:1px solid rgba(217,181,106,.55);border-radius:6px;color:#fff;backdrop-filter:blur(10px)}
+.pz .cu .k{background:transparent;border-right:1px solid rgba(217,181,106,.4)}
+.pz .cu small{color:#d9b56a;opacity:1;letter-spacing:.18em}
+.pz .cu .k b{color:#f0cf86}.pz .cu .q b{color:#fff}.pz .cu .k em{color:#c3d2de}
+.pz .so small{color:#d9b56a}
+.lxb{position:absolute!important;inset:0!important;top:0!important;width:100%!important;height:100%!important;object-fit:cover}
+.vlb{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,24,38,.93) 0%,rgba(6,24,38,.86) 55%,rgba(6,24,38,.95) 100%)}
+.dk .pg,.dx .pl{position:relative;z-index:2}
+.dk .lgb,.dx .lgp,.dx .nt{z-index:3}
+.dk.s{background:#061826}
+.pg .ls{border-top-color:rgba(217,181,106,.4)}.pg .ls div{border-bottom-color:rgba(217,181,106,.28)}
+.pg .ls div.hi b{color:#f0cf86}
+.pg .pc2{color:#d6e1ea}
+.dx .pl h2{color:#fff}.dx .pl .lu{color:#d6e1ea}
+.dx .tb{background:rgba(255,255,255,.05);border:1px solid rgba(217,181,106,.4);border-radius:6px}
+.dx .tb .r{border-top-color:rgba(217,181,106,.22);color:#fff}.dx .tb .r span{color:#c3d2de}.dx .tb .hd{color:#d9b56a}
+.dx .nt{color:#a9bccc}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -222,17 +247,17 @@ const V = {
     ${p.nueva || p.chip || p.urg ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.urg && !(p.gancho || '').startsWith(p.urg) ? `<span class="ur">${e(p.urg)}</span>` : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
     <div class="bx">${p.gancho ? `<div class="gc">${e(p.gancho)}</div>` : ''}<div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>${sp(p)}
     ${p.cuota ? `<div class="cu"><div class="k"><small>Cuota estimada</small><b>${e(p.cuota)}<i>al mes</i></b><em>${e(p.cn)}</em></div><div class="q"><small>${e(p.pre || 'Precio')}</small><b>${e(p.precio)}</b></div></div>` : `<div class="so">${p.pre ? `<small>${e(p.pre)}</small>` : ''}${e(p.precio)}</div>`}</div>${FI()}</div>`,
-  plan: (p, h) => `<div class="${cls(h)} dk"><div class="pg"><div class="ey">${e(p.ey)}</div><h2>${e(p.titulo)}</h2><div class="pc2">${e(p.precio)}</div>
+  plan: (p, h) => `<div class="${cls(h)} dk">${p.foto ? `<img class="cv lxb" src="${e(p.foto)}"><div class="vlb"></div>` : ''}<div class="pg"><div class="ey">${e(p.ey)}</div><h2>${e(p.titulo)}</h2><div class="pc2">${e(p.precio)}</div>
     <div class="ls">${p.filas.map(([a, t, v], i) => `<div class="${i === p.filas.length - 1 ? 'hi' : ''}"><span>${e(a)}<small>${e(t)}</small></span><b>${e(v)}</b></div>`).join('')}</div>
     <div class="ft">${e(p.pie)}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
   puntos: (p, h) => `<div class="${cls(h)} pu"><img class="cv" src="${e(p.foto)}"><div class="in"><div class="ey">${e(p.ey)}</div><h2>${e(p.titulo)}</h2><ul>${p.puntos.map(x => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>${e(x)}</li>`).join('')}</ul></div><img class="lgb" src="logo_blanco.svg"></div>`,
   titular: (p, h) => { const H = t => (p.hl || []).reduce((s, w) => s.replace(e(w), `<em>${e(w)}</em>`), e(t)); return `<div class="${cls(h)} ti"><img class="cv" src="${e(p.foto)}"><div class="gt"></div><div class="gb"></div><img class="lgt" src="logo_blanco.svg"><div class="hd"><b>${e(p.pre)}<em>${e(p.nombre)}</em>${e(p.post)}</b><span>${e(p.l2)}</span></div><div class="sb">${H(p.sub)}</div>${FI()}</div>`; },
   razon: (p, h) => `<div class="${cls(h)} rz"><img class="cv" src="${e(p.foto)}"><div class="gb"></div><img class="lgt" src="logo_blanco.svg"><div class="ct2"><small>Razón ${p.n} de ${p.total}</small><p>${e(p.pre)}<em>${e(p.hl)}</em>${e(p.post)}</p></div><span class="wb3">soydueno.com</span></div>`,
   foto: (p, h) => `<div class="${cls(h)} fo"><img class="cv" src="${e(p.foto)}"><img class="wm" src="logo_blanco.svg"></div>`,
-  datos: (p, h) => `<div class="${cls(h)} wb"><div class="pl"><div class="ey">${e(p.k || 'Ficha')}</div><h2>${e(p.titulo)}</h2><div class="lu">${e(p.lugar)}</div>
+  datos: (p, h) => `<div class="${cls(h)} ${p.foto ? 'dk dx' : 'wb'}">${p.foto ? `<img class="cv lxb" src="${e(p.foto)}"><div class="vlb"></div>` : ''}<div class="pl"><div class="ey">${e(p.k || 'Ficha')}</div><h2>${e(p.titulo)}</h2><div class="lu">${e(p.lugar)}</div>
     ${p.datos?.length ? `<div class="tb">${p.datos.map(([a, b]) => `<div class="r"><span>${e(a)}</span><b>${e(b)}</b></div>`).join('')}</div>` : ''}
     ${p.unidades?.length ? `<div class="tb"><div class="hd r"><span>Unidades disponibles</span><span>Precio</span></div>${p.unidades.map(u => `<div class="r"><span>${e(u.n)}</span><b>${e(u.p)}</b></div>`).join('')}</div>` : ''}
-    </div>${p.nota ? `<div class="nt">${e(p.nota)}</div>` : ''}<img class="lgp" src="logo_azul.svg"></div>`,
+    </div>${p.nota ? `<div class="nt">${e(p.nota)}</div>` : ''}<img class="lgp" src="${p.foto ? 'logo_blanco.svg' : 'logo_azul.svg'}"></div>`,
   cta: (p, h) => p.foto ? `<div class="${cls(h)} lx"><img class="cv" src="${e(p.foto)}"><div class="vl"></div><div class="mc"></div><div class="in"><img class="lgx" src="logo_blanco.svg"><div class="ctw"><div class="eg">Soy Dueño</div><h2>${e(p.titulo || 'Agende su visita hoy.')}</h2><div class="ld">${e(p.texto || 'Le acompañamos con el banco, el abogado y hasta la firma.')}</div><div style="margin-top:56px"><span class="wa2">${WA}809-857-6995</span></div><div class="web">Fotos, planos y su cuota en <b>soydueno.com</b></div></div></div></div>` : `<div class="${cls(h)}"><div class="ct"><img class="lgc" src="logo_azul.svg"><h2>${e(p.titulo || 'Agende su visita hoy.')}</h2><p>${e(p.texto || 'Le acompañamos con el banco, el abogado y hasta la firma.')}</p>
     <div class="wa">${WA}Escríbanos: 809-857-6995</div><div class="bt"><div>${WEB}<span><small>Fotos, planos y su cuota</small>soydueno.com</span></div></div></div></div>`,
   guia: (p, h) => p.foto ? `<div class="${cls(h)} lx"><img class="cv" src="${e(p.foto)}"><div class="vl"></div><div class="mc"></div><div class="in"><div class="eg">${e(p.ey)}</div><h2>${p.oro ? e(p.titulo).replace(e(p.oro), `<em>${e(p.oro)}</em>`) : e(p.titulo)}</h2><div class="ln2"></div><div class="ld">${e(p.texto)}</div><div class="pie"><span class="sw2">${e(p.sw || 'Deslice')} →</span><img src="logo_blanco.svg"></div></div></div>` : `<div class="${cls(h)} ${p.oscuro ? 'dk' : 'wb'}"><div class="gp"><div class="ey">${e(p.ey || 'Guía del comprador')}</div><h2>${e(p.titulo)}</h2><div class="ln"></div><p>${e(p.texto)}</p><div class="sw">${e(p.sw || 'Deslice para ver lo esencial')}</div></div><img class="lgb" src="${p.oscuro ? 'logo_blanco.svg' : 'logo_azul.svg'}"></div>`,
