@@ -483,6 +483,7 @@ def pieza_nueva(L, G):
 
 def pieza_reel_propiedad(L, G):
     p = prop_de('reel_propiedad', L)
+    if cuota(p): return 'anuncio', p, caption(p)  # anuncio animado de 8 s (títulos que entran, sello que gira y la inicial que cuenta)
     S = [portada(p)] + [dict(v='foto', foto=f) for f in p['fotos'][1:5]]
     if plan_slide(p): S.append(plan_slide(p))
     return 'reel', S + [dict(v='cta')], caption(p)
@@ -668,10 +669,10 @@ def publicar(cid):
                 print('Instagram aún procesa; se reintenta en 15 s.', flush=True); time.sleep(15); continue
             raise
 
-def publicar_pieza(tipo, rutas, archivo, cap, sello):
+def publicar_pieza(tipo, rutas, archivo, cap, sello, portada_ms='1500'):
     if tipo == 'reel':
         url = subir(open(archivo, 'rb').read(), f'ig/{sello}.mp4')
-        cid = contenedor(media_type='REELS', video_url=url, caption=cap, share_to_feed='true', thumb_offset='1500'); esperar(cid)
+        cid = contenedor(media_type='REELS', video_url=url, caption=cap, share_to_feed='true', thumb_offset=portada_ms); esperar(cid)
     elif tipo == 'historia':
         url = subir(open(rutas[0], 'rb').read(), f'ig/{sello}.jpg')
         cid = contenedor(media_type='STORIES', image_url=url); esperar(cid)
@@ -727,16 +728,20 @@ def main():
         print('No hay nada nuevo que publicar.'); return
     tipo, S, cap = res[:3]; extra = res[3] if len(res) > 3 else {}
     marca = extra.get('marca', marca); sello = extra.get('sello', f'{f}-{pieza.replace("_", "-")}')
-    print(json.dumps({'pieza': pieza, 'tipo': tipo, 'diapositivas': len(S)}, ensure_ascii=False))
+    print(json.dumps({'pieza': pieza, 'tipo': tipo, 'diapositivas': 1 if tipo == 'anuncio' else len(S)}, ensure_ascii=False))
     if cap: print(cap)
-    rutas = fotos(S, historia=tipo in ('historia', 'reel'))
-    archivo = video(rutas) if tipo == 'reel' else None
+    if tipo == 'anuncio':
+        rutas, archivo = [], anuncio(S)
+    else:
+        rutas = fotos(S, historia=tipo in ('historia', 'reel'))
+        archivo = video(rutas) if tipo == 'reel' else None
     if cap: open(os.path.join(SAL, 'texto.txt'), 'w').write(cap)
     if armar:
         for i, h in enumerate(extra.get('historia') or []): fotos_en(f'historia{i}', [h], True)
         if extra.get('reel'): R = fotos_en('reel', extra['reel'], True); video_en('reel', R)
         print('Armado sin publicar.'); return
-    publicar_pieza(tipo, rutas, archivo, cap, sello)
+    if tipo == 'anuncio': publicar_pieza('reel', rutas, archivo, cap, sello, portada_ms='4000')
+    else: publicar_pieza(tipo, rutas, archivo, cap, sello)
     # Lo que sigue no debe repetir el carrusel si falla: cada parte se intenta una vez y la marca se pone igual.
     if extra.get('reel'):
         try:
@@ -747,6 +752,38 @@ def main():
         try: publicar_pieza('historia', fotos_en(f'historia{i}', [h], True), None, None, sello + ('-h' if i == 0 else f'-h{i}'))
         except Exception as e: print('La historia no salió:', str(e)[:300])
     subir(b'ok', marca)
+
+def datos_anuncio(p):
+    """Textos y cifras del anuncio animado. Solo datos reales de la propiedad."""
+    v = base(p); i = ini_pct(p); ini = v * i / 100
+    mes = hoy().month
+    if mes == 12: L = ('Este diciembre, su', 'doble sueldo', 'le acerca a su', 'nuevo hogar')
+    elif mes in (1, 2): L = ('Este año', 'deje de alquilar', 'y estrene su', 'nuevo hogar')
+    else: L = ('Con una inicial', 'desde ' + mon(p, ini), 'puede tener su', 'nuevo hogar')
+    s = 'Lista para entregar' if p.get('estado') == 'Lista' else ('Últimas unidades' if urgencia(p) else ('Nueva' if (p.get('at') or '') >= NUEVAS_DESDE else ''))
+    P = ([amplio(p).replace('Muy amplio: ', '')] if amplio(p) else []) + beneficios(p) + [a for a in (p.get('amen') or []) if isinstance(a, str)]
+    P = [x for x in P if len(x) <= 34][:4]
+    return dict(foto=p['fotos'][0], l1=L[0], l2=L[1], l3=L[2], l4=L[3], sello=s, k=f'Inicial desde · {i:g} %', valor=round(ini),
+                pre='RD$' if p.get('prd') else 'US$', cifra=mon(p, ini), puntos=P, lugar=f'{p["title"]} · {lugar(p)}',
+                nota=f'Cuota estimada {cuota_txt(p)} al mes, referencial. No es una oferta de crédito.' if cuota_txt(p) else '')
+
+def anuncio(p, seg=8, fps=24):
+    """Video corto con efectos (acercamiento, títulos que entran, sello que gira y la inicial que cuenta), 1080×1350."""
+    from playwright.sync_api import sync_playwright
+    d = os.path.join(SAL, 'anuncio'); os.makedirs(d, exist_ok=True)
+    D = datos_anuncio(p); D['foto'] = mejorar_fotos([dict(v='foto', foto=D['foto'])])[0]['foto']
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 1080, 'height': 1350})
+        pg.add_init_script(f'window.DATOS = {json.dumps(D)};')
+        pg.goto('file://' + os.path.join(PL, 'anuncio.html')); pg.wait_for_load_state('networkidle')
+        pg.evaluate('document.fonts.ready'); pg.wait_for_timeout(500)
+        for k in range(seg * fps):
+            pg.evaluate(f'pon({k / fps})'); pg.screenshot(path=os.path.join(d, f'c{k:04d}.jpg'), type='jpeg', quality=88)
+        b.close()
+    salida = os.path.join(SAL, 'anuncio.mp4')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(fps), '-i', os.path.join(d, 'c%04d.jpg'), '-f', 'lavfi', '-t', str(seg), '-i', 'anullsrc=r=44100:cl=stereo',
+                    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-shortest', '-movflags', '+faststart', salida], check=True)
+    return salida
 
 def fotos_en(sub, S, historia):
     """Arma imágenes en una carpeta aparte sin pisar las de la pieza principal."""
