@@ -22,8 +22,7 @@ SITIO = 'https://soydueno.com'
 RD = zoneinfo.ZoneInfo('America/Santo_Domingo')
 INICIO = datetime.date(2026, 12, 21)
 WA = '809-857-6995'
-TAGS = ('\n\n#bienesraices #inmobiliaria #republicadominicana #santiagord #santiagodeloscaballeros '
-        '#apartamentosenventa #casasenventa #invertirenrd #dominicanosenelexterior #soydueno')
+TAGS = '\n\n#SoyDueño #BienesRaíces #SantiagoRD #InversiónInmobiliaria #RepúblicaDominicana'
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 OBRA = ('En planos', 'En construcción')
 
@@ -146,7 +145,7 @@ def beneficios(p):
 
 def amplio(p):
     m, n = float(p.get('m2') or 0), int(p.get('beds') or 0)
-    return f'Muy amplio: {m:,.0f} m² y {n} habitaciones' if m >= 170 and n >= 3 and not es_solar(p) else ''
+    return f'Amplios espacios: {m:,.0f} m² y {n} habitaciones' if m >= 170 and n >= 3 and not es_solar(p) else ''
 
 def gancho(p, salto=0):
     """Frase de impacto para la portada y el texto. Solo usa datos reales de la propiedad."""
@@ -156,7 +155,7 @@ def gancho(p, salto=0):
     if not c:
         return f'Invierta en tierra en {zona}.' if es_solar(p) else f'Su próxima propiedad en {zona}.'
     v = base(p) * ini_pct(p) / 100
-    G = ['Deje de pagar alquiler.', f'Con {mon(p, v)} de inicial puede mudarse.', f'Viva en {zona}.', f'Su próxima inversión en {zona}.']  # la cuota ya va en el recuadro: no se repite
+    G = ['Su nuevo hogar le espera.', f'Inicial desde {mon(p, v)}.', f'Viva en {zona}.', f'Su próxima inversión en {zona}.']  # la cuota ya va en el recuadro: no se repite
     return G[(k_dia() + salto) % len(G)]
 
 def chip(p):
@@ -293,11 +292,11 @@ def caption(p):
 def llamado(p):
     """Invitación directa al público; cambia cada día para que no suene a plantilla."""
     zona = p.get('sector') or p.get('city') or 'Santiago'
-    L = ['¿Le gustaría verlo en persona? Escríbanos y coordinamos su visita esta misma semana.',
-         'Envíenos la palabra CUOTA por mensaje directo y le preparamos su plan de pago.',
-         f'¿Conoce a alguien que busca en {zona}? Compártale esta publicación.',
-         'Guarde esta publicación para compararla con otras opciones.',
-         '¿Tiene dudas sobre el préstamo o la inicial? Pregúntenos por mensaje directo; le respondemos hoy.']
+    L = ['Le invitamos a conocerlo en persona. Coordinamos su visita privada esta misma semana.',
+         'Solicite su plan de pago personalizado por mensaje directo.',
+         'Atención personalizada en cada paso: banco, abogado y firma.',
+         f'Visitas privadas en {zona}, con cita previa.',
+         '¿Dudas sobre el préstamo o la inicial? Le asesoramos por mensaje directo.']
     return L[(k_dia() + len(p['id'])) % len(L)]
 
 
@@ -360,8 +359,8 @@ def titular(p):
     """Portada tipo pregunta, con el nombre resaltado. Rota la frase por día."""
     t, z = p['title'], p.get('sector') or p.get('city') or 'Santiago'
     F = [(('¿Qué tiene ', t, ' para'), 'que quiera vivir aquí?', f'Si aún no conoce {t}, le contamos por qué vale la pena verlo.', ('conoce', 'vale la pena')),
-         (('¿Ya conoce ', t, '?'), f'Esto es lo que ofrece en {z}.', f'Le mostramos lo que más gusta y cuánto pagaría al mes.', ('lo que más gusta', 'al mes')),
-         (('', t, ':'), 'razones para verlo hoy', f'Fotos reales, precio y cuota. Todo claro antes de su visita.', ('precio y cuota',))]
+         (('¿Ya conoce ', t, '?'), f'Esto es lo que ofrece en {z}.', f'Le mostramos lo más destacado y cuánto pagaría al mes.', ('lo más destacado', 'al mes')),
+         (('', t, ':'), 'razones para verlo hoy', f'Precio, cuota y detalles. Todo claro antes de su visita privada.', ('Todo claro',))]
     a, l2, sub, hl = F[hoy().toordinal() % len(F)]
     return dict(v='titular', pre=a[0], nombre=a[1], post=a[2], l2=l2, sub=sub, hl=list(hl), foto=p['fotos'][0])
 
@@ -769,12 +768,12 @@ def datos_anuncio(p):
     """Textos y cifras del anuncio animado. Solo datos reales de la propiedad."""
     v = base(p); i = ini_pct(p); ini = v * i / 100
     mes = hoy().month
-    if mes == 12: L = ('Este diciembre, su', 'doble sueldo', 'le acerca a su', 'nuevo hogar')
-    elif mes in (1, 2): L = ('Este año', 'deje de alquilar', 'y estrene su', 'nuevo hogar')
+    if mes == 12: L = ('Este diciembre,', 'regálese', 'las llaves de su', 'nuevo hogar')
+    elif mes in (1, 2): L = ('Este año,', 'estrene', 'el hogar que', 'merece')
     else: L = ('Con una inicial', 'desde ' + mon(p, ini), 'puede tener su', 'nuevo hogar')
     s = 'Lista para entregar' if p.get('estado') == 'Lista' else ('Últimas unidades' if urgencia(p) else ('Nueva' if (p.get('at') or '') >= NUEVAS_DESDE else ''))
     B = [x for x in beneficios(p) if len(x) <= 46][:1]
-    P = B + ([amplio(p).replace('Muy amplio: ', '')] if amplio(p) else []) + [a for a in (p.get('amen') or []) if isinstance(a, str) and len(a) <= 34]
+    P = B + ([amplio(p).replace('Amplios espacios: ', '')] if amplio(p) else []) + [a for a in (p.get('amen') or []) if isinstance(a, str) and len(a) <= 34]
     P = P[:4]
     return dict(foto=p['fotos'][0], l1=L[0], l2=L[1], l3=L[2], l4=L[3], sello=s, k=f'Inicial desde · {i:g} %', valor=round(ini),
                 pre='RD$' if p.get('prd') else 'US$', cifra=mon(p, ini), puntos=P, lugar=f'{p["title"]} · {lugar(p)}',
