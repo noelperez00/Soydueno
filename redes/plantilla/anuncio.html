@@ -59,11 +59,10 @@ ${D.sello ? `<div class="se">${sello(D.sello)}<b>${e(D.sello)}</b></div>` : ''}
 <div class="pn"><small>${e(D.k)}</small><span class="n" id="n">${e(D.cifra)}</span><ul>${(D.puntos || []).map((x, i) => `<li style="animation-delay:${1.75 + i * .14}s">${OK}${e(x)}</li>`).join('')}</ul><div class="lu">${e(D.lugar)}</div></div>
 <div class="nt">${e(D.nota || '')}</div>
 <div class="cu">${WA}809-857-6995 <i>·</i> soydueno.com</div>`;
-// Cuenta la cifra de 0 al valor mientras sube el panel.
+// La cifra se muestra siempre exacta (sin conteo), para que nunca se vea un número intermedio.
 const N = D.valor || 0, pre = D.pre || 'US$';
 window.pon = t => {
   document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; });
-  const k = Math.min(1, Math.max(0, (t - 1.35) / 0.9)), v = N * (1 - Math.pow(1 - k, 3));
-  document.getElementById('n').textContent = pre + Math.round(k >= 1 ? N : v).toLocaleString('en-US');
+  document.getElementById('n').textContent = pre + Math.round(N).toLocaleString('en-US');  // siempre la cifra exacta, aunque pausen el video
 };
 </script></body></html>
