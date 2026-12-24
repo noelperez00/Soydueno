@@ -1013,6 +1013,7 @@ priv:()=>open('Privacidad',`{{PRIV}}`)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(b.tagName==='A')e.preventDefault();A[b.dataset.a](b)}if(e.target===$('#dg'))$('#dg').close()});
 document.addEventListener('change',e=>{const t=e.target;if(t.classList?.contains('siI')){if(t.value==='m')return pideM(t);SIM.ini=+t.value;SIM.mi=0;simC(P?'ficha':t.classList[0]==='kI'?'portada':'resultados')}if(t.classList?.contains('siP')){SIM.pl=+t.value;simC(P?'ficha':t.classList[0]==='kP'?'portada':'resultados')}if(['bt','bm','bh','be','ba'].includes(t.id)){Q[t.id[1]]=t.value;VE=24;gQ();cuerpo()}if(t.id==='f-fotos'){const L=[...t.files];t.value='';fotosV(L)}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));if(f.id==='fim'){const v=+String(d.monto||'').replace(/[^\d.]/g,'');if(v>0){SIM.mi=Math.round(v);$('#dg').close();simC(P?'ficha':'resultados')}return}if(f.dataset.k)return CUE[f.dataset.k](f,d);if(!valida(f,d))return;const n=nom(d.nombre),t=d.tel.trim();
+ if(f.id==='frw')return manda({n,t,Motivo:'Tocó el botón de WhatsApp y pidió que le escribamos',Propiedad:f.dataset.p||undefined},f).then(k=>{if(k)open('Recibido',`<div class="db"><p>Gracias, ${esc(pila(n))}. Le escribiremos por WhatsApp en breve.</p><div class="bo"><button class="b p" data-a="x">Cerrar</button></div></div>`,'circle-check')});
  if(f.id==='fld')return leadOk(f.dataset.x,{n,t,c:d.correo?.trim()||''},f);
  if(f.id==='fs_')return manda({n,t,Correo:d.correo?.trim(),Motivo:'Quiere trabajar como asesor',Zona:d.zona?.trim(),Experiencia:d.exp},f).then(k=>{if(k)open('Solicitud enviada',`<div class="db"><p>Gracias, ${esc(pila(n))}. Le contactaremos pronto por WhatsApp.</p><div class="bo"><button class="b p" data-a="x">Cerrar</button></div></div>`)});
  if(f.id==='fa'){const c=(d.correo||'').trim().toLowerCase();if(!c)return er_(f,'Escriba su correo.');if((d.clave||'').length<8)return er_(f,'La contraseña debe tener al menos 8 caracteres.');bt_(f,1);
@@ -1111,4 +1112,10 @@ addEventListener('hashchange',ruta);addEventListener('popstate',()=>{if(mapaCier
 // Puente para el asistente (asistente.js): solo lo necesario para mostrar propiedades y enviar la solicitud.
 window.SDX={by,manda,cuP,enM,usd,esc,act:()=>P};
 }
+
+// Rescate: quien toca WhatsApp y vuelve sin escribir puede dejar su número para que le escribamos nosotros.
+let WAT=null,WAV=0;
+document.addEventListener('click',e=>{const a=e.target.closest('a[href*="wa.me/"]');if(!a)return;const id=a.closest('[data-id]')?.dataset.id;WAT={t:Date.now(),p:(id&&by(id)?.title)||P?.title||''}},true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!WAT||WAV)return;const d=Date.now()-WAT.t,p=WAT.p;WAT=null;if(d<4000||d>600000)return;WAV=1;
+ setTimeout(()=>open('¿Pudo enviarnos el mensaje?',`<form class="fo" id="frw" data-p="${esc(p)}" novalidate><p class="mut al" style="margin:0 0 4px">Si WhatsApp no se abrió o prefiere no escribir, déjenos su número y le escribimos nosotros.</p>${CU?`<input type="hidden" name="nombre" value="${esc(CU.nombre)}"><input type="hidden" name="tel" value="${esc(CU.tel)}"><input type="hidden" name="ok" value="1"><p class="er al" role="alert" hidden></p>`:`${F('w-nombre','Nombre','autocomplete="name" autocapitalize="words"')}${F('w-tel','WhatsApp',TEL)}${ck}`}<div class="bo al"><button class="b p">${WA}Que me escriban</button><button type="button" class="b" data-a="x">Ya escribí</button></div></form>`,'message-circle'),350)});
 </script></body></html>
