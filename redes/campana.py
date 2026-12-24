@@ -407,9 +407,10 @@ def carrusel_crece():
         x = g[c % len(g)]
         if x is h and len(g) > 1: x = g[(c + 1) % len(g)]
         if x is not h: X.append(x)
-    S = [dict(v='guia', ey='Santiago crece', titulo='Lo que está pasando en Santiago', texto='Obras, inversión y crecimiento en la ciudad.', sw='Deslice', oscuro=True)]
-    S += [dict(v='cifra', ey=f'Santiago crece · {d["tema"]}', cifra=d['cifra'], texto=d['texto'], pie='Fuente: ' + d['fuente']) for d in X]
-    S.append(dict(v='cta', titulo='Invierta en la ciudad que crece.', texto='Apartamentos, casas y solares en venta en las zonas de mayor desarrollo de Santiago.'))
+    F = fotos_premium(catalogo(), len(X) + 2, c)
+    S = [dict(v='guia', ey='Santiago crece', titulo='Lo que está pasando en Santiago', oro='Santiago', texto='Obras, inversión y crecimiento en la ciudad.', sw='Deslice', oscuro=True, foto=F[0])]
+    S += [dict(v='cifra', ey=f'Santiago crece · {d["tema"]}', cifra=d['cifra'], texto=d['texto'], pie='Fuente: ' + d['fuente'], foto=F[i + 1], nx=f'{i + 1:02d} / {len(X):02d}') for i, d in enumerate(X)]
+    S.append(dict(v='cta', titulo='Invierta en la ciudad que crece.', texto='Apartamentos, casas y solares en venta en las zonas de mayor desarrollo de Santiago.', foto=F[-1]))
     cap = ('Santiago no se detiene.\n\n' + '\n'.join(f'• {d["cifra"]}: {d["texto"]}' for d in X) +
            '\n\nFuentes: ' + ', '.join(dict.fromkeys(d['fuente'] for d in X)) + '.'
            '\n\nConozca las propiedades en venta en Santiago en soydueno.com (enlace en la biografía).'
@@ -423,6 +424,12 @@ def valor(p):
     if p.get('pso'): return None
     return float(p['price']) if p.get('price') else None
 
+def fotos_premium(L, n, sem=0):
+    """Fotos de portada de propiedades verticales (torres y fachadas), rotando por día, para los fondos premium."""
+    P = [p['fotos'][0] for p in L if p.get('fotos') and p.get('type') in ('Apartamento', 'Penthouse', 'Casa')] or [p['fotos'][0] for p in L if p.get('fotos')]
+    P = list(dict.fromkeys(P))
+    return [P[(sem * 3 + i) % len(P)] for i in range(n)] if P else [None] * n
+
 def carrusel_zonas(L):
     Z = {}
     for p in L:
@@ -432,7 +439,8 @@ def carrusel_zonas(L):
     if len(zonas) < 2: return None
     n = len(zonas); a = (k_dia() // 2 * 5) % n
     sel = [zonas[(a + i) % n] for i in range(min(5, n))]
-    S = [dict(v='guia', ey='Zonas en desarrollo', titulo='Dónde comprar hoy', texto='Zonas de alta demanda y en crecimiento, con lo que hay disponible y desde cuánto.', sw='Deslice', oscuro=True)]
+    F = fotos_premium(L, 2, k_dia())
+    S = [dict(v='guia', ey='Zonas en desarrollo', titulo='Dónde comprar hoy', oro='hoy', texto='Zonas de alta demanda y en crecimiento, con lo que hay disponible y desde cuánto.', sw='Deslice', oscuro=True, foto=F[0])]
     lineas = []
     for (sec, ciu), P in sel:
         vals = [(valor(p), p) for p in P if valor(p)]
@@ -445,9 +453,11 @@ def carrusel_zonas(L):
             m2 = [round(float(p['price']) / float(p['m2'])) for p in P if p.get('pso') and p.get('price') and float(p.get('m2') or 0) > 0]
             if not m2: continue
             desde = f'{usd(min(m2))} el m²'
-        S.append(dict(v='zona', foto=foto, ey=ey, titulo=sec, lugar=ciu, n=str(nu), nt='Disponible' if nu == 1 else 'Disponibles', desde=desde))
+        S.append(dict(v='zona', lux=True, foto=foto, ey=ey, titulo=sec, lugar=ciu, n=str(nu), nt='Disponible' if nu == 1 else 'Disponibles', desde=desde))
         lineas.append(f'• {sec}, {ciu}: {nu} disponible{"" if nu == 1 else "s"}, desde {desde}. {ey}.')
-    S.append(dict(v='cta', titulo='¿Cuál es su zona?', texto='Le mostramos las opciones disponibles en la zona que prefiera.'))
+    Z = [x for x in S if x['v'] == 'zona']
+    for i, x in enumerate(Z): x['nx'] = f'{i + 1:02d} / {len(Z):02d}'
+    S.append(dict(v='cta', titulo='¿Cuál es su zona?', texto='Le mostramos las opciones disponibles en la zona que prefiera.', foto=F[1]))
     cap = ('Zonas en desarrollo: dónde comprar hoy y desde cuánto.\n\n' + '\n'.join(lineas) +
            '\n\nVea todas las propiedades en soydueno.com (enlace en la biografía).'
            f'\nEscríbanos por WhatsApp al {WA} para coordinar su visita.' + TAGS)
@@ -567,6 +577,8 @@ def mejorar_fotos(S):
 def fotos(S, historia, firma=False, banda=None):
     from playwright.sync_api import sync_playwright
     os.makedirs(SAL, exist_ok=True); rutas = []
+    FS = [x['foto'] for x in S if x.get('foto')]
+    S = [dict(x, foto=FS[-1]) if x.get('v') == 'cta' and not x.get('foto') and FS else x for x in S]  # cierre premium con foto
     S = mejorar_fotos(S)
     with sync_playwright() as pw:
         b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 1080, 'height': 1920 if historia else 1350})
