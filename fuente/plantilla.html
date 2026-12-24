@@ -1109,13 +1109,13 @@ function ruta(){if($('#dg').open)$('#dg').close();va0();if(/^\/guias(\/|$)/.test
 {const n=String(D.whatsapp||'').replace(/\D/g,'');if(n.length===11){const w=document.createElement('a');w.id='waf';w.target='_blank';w.rel='noopener';w.setAttribute('aria-label','Escribir por WhatsApp');w.title='WhatsApp';w.href=wa('Buenas. Deseo información sobre Soy Dueño.');w.innerHTML=WA;document.body.append(w);let t=0;// Al detenerse, vuelve solo si no queda encima de un botón de las tarjetas (guardar, compartir).
 const tapa=()=>{const r=w.getBoundingClientRect(),m=10;return[...document.querySelectorAll('#v .gu,#v .shb,#v [data-a="cmp"],#v [data-a="sel"]')].some(e=>{const q=e.getBoundingClientRect();return q.width&&q.right>r.left-m&&q.left<r.right+m&&q.bottom>r.top-m&&q.top<r.bottom+m})};addEventListener('scroll',()=>{w.classList.add('esc');clearTimeout(t);t=setTimeout(()=>{if(!tapa())w.classList.remove('esc')},900)},{passive:true})}}
 addEventListener('hashchange',ruta);addEventListener('popstate',()=>{if(mapaCierra())return;if(history.state?.mapa)return;if(location.hash)return;if(P)yV=yL;ruta()});history.scrollRestoration='manual';quien();anzBoot();ruta();{const n=String(D.whatsapp||'').replace(/\D/g,''),a=$('#pw');if(n.length===11)a.href=wa('Buenas. Deseo información sobre Soy Dueño.');else a.hidden=true;$('#ano').textContent=new Date().getFullYear()}{const cq=/[?&]cuenta=1/.test(location.search);if(cq)history.replaceState({},'',location.pathname);if(hayS())sincroniza().then(r=>{if(r==='equipo'){location.href='/panel/';return}if(cq&&r===true)rutaCuenta()}).catch(()=>{})}
-// Puente para el asistente (asistente.js): solo lo necesario para mostrar propiedades y enviar la solicitud.
-window.SDX={by,manda,cuP,enM,usd,esc,act:()=>P};
-}
-
 // Rescate: quien toca WhatsApp y vuelve sin escribir puede dejar su número para que le escribamos nosotros.
 let WAT=null,WAV=0;
 document.addEventListener('click',e=>{const a=e.target.closest('a[href*="wa.me/"]');if(!a)return;const id=a.closest('[data-id]')?.dataset.id;WAT={t:Date.now(),p:(id&&by(id)?.title)||P?.title||''}},true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!WAT||WAV)return;const d=Date.now()-WAT.t,p=WAT.p;WAT=null;if(d<4000||d>600000)return;WAV=1;
  setTimeout(()=>open('¿Pudo enviarnos el mensaje?',`<form class="fo" id="frw" data-p="${esc(p)}" novalidate><p class="mut al" style="margin:0 0 4px">Si WhatsApp no se abrió o prefiere no escribir, déjenos su número y le escribimos nosotros.</p>${CU?`<input type="hidden" name="nombre" value="${esc(CU.nombre)}"><input type="hidden" name="tel" value="${esc(CU.tel)}"><input type="hidden" name="ok" value="1"><p class="er al" role="alert" hidden></p>`:`${F('w-nombre','Nombre','autocomplete="name" autocapitalize="words"')}${F('w-tel','WhatsApp',TEL)}${ck}`}<div class="bo al"><button class="b p">${WA}Que me escriban</button><button type="button" class="b" data-a="x">Ya escribí</button></div></form>`,'message-circle'),350)});
+// Puente para el asistente (asistente.js): solo lo necesario para mostrar propiedades y enviar la solicitud.
+window.SDX={by,manda,cuP,enM,usd,esc,act:()=>P};
+}
+
 </script></body></html>
