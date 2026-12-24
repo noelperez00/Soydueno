@@ -339,7 +339,7 @@ def razones(p):
     for b in beneficios(p): R.append(('', b, ''))
     if amplio(p): R.append(('', amplio(p), ''))
     if p.get('estado') == 'Lista': R.append(('', 'Lista para entregar', ': se muda sin esperar la obra'))
-    elif p.get('entrega'): R.append(('Entrega ', str(p['entrega']), ''))
+    elif entrega(p): R.append(('Entrega prevista para ', entrega(p), ''))
     if urgencia(p): R.append(('', urgencia(p), ''))
     for a in (p.get('amen') or [])[:6]:
         if isinstance(a, str) and a.strip() and len(R) < 6: R.append(('', a.strip(), ''))
@@ -768,13 +768,13 @@ def datos_anuncio(p):
                 pre='RD$' if p.get('prd') else 'US$', cifra=mon(p, ini), puntos=P, lugar=f'{p["title"]} · {lugar(p)}',
                 nota=f'Cuota estimada {cuota_txt(p)} al mes, referencial. No es una oferta de crédito.' if cuota_txt(p) else '')
 
-def anuncio(p, seg=8, fps=24):
+def anuncio(p, seg=8, fps=24, extra=None):
     """Video corto con efectos (acercamiento, títulos que entran, sello que gira y la inicial que cuenta), 1080×1350."""
     from playwright.sync_api import sync_playwright
     d = os.path.join(SAL, 'anuncio'); os.makedirs(d, exist_ok=True)
-    D = datos_anuncio(p); D['foto'] = mejorar_fotos([dict(v='foto', foto=D['foto'])])[0]['foto']
+    D = {**datos_anuncio(p), **(extra or {})}; D['foto'] = mejorar_fotos([dict(v='foto', foto=D['foto'])])[0]['foto']
     with sync_playwright() as pw:
-        b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 1080, 'height': 1350})
+        b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 1080, 'height': D.get('alto', 1350)})
         pg.add_init_script(f'window.DATOS = {json.dumps(D)};')
         pg.goto('file://' + os.path.join(PL, 'anuncio.html')); pg.wait_for_load_state('networkidle')
         pg.evaluate('document.fonts.ready'); pg.wait_for_timeout(500)
