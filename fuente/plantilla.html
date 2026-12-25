@@ -607,6 +607,19 @@ body:has(#mb:not([hidden])) #asb{display:none}
 @media(min-width:900px){.kse #hqk.kfe{display:grid!important;grid-template-columns:1fr 1fr;column-gap:32px;padding:24px 28px!important}.kse #hqk .kh{grid-column:1/-1}.kse #hqk .kre{grid-column:2;grid-row:2/5;margin-top:12px;border-top:0;border-left:1px solid #ffffff26;padding:0 0 0 28px}.kse #hqk .ktr{grid-column:1/-1}}
 .hxt .hxk{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;padding:0 6px!important;white-space:nowrap}
 @media(min-width:900px){.kse #hqk.kfe{max-width:none}}
+
+/* Línea premium (igual que Instagram): foto en la portada, acentos dorados y etiquetas sobrias */
+.hxf.hxn{background:linear-gradient(180deg,rgba(6,24,38,.62) 0%,rgba(6,24,38,.5) 40%,rgba(6,24,38,.9) 100%),url(/img/hero-m.jpg) center 40%/cover no-repeat!important}
+@media(min-width:760px){.hxf.hxn{background:linear-gradient(90deg,rgba(6,24,38,.9) 0%,rgba(6,24,38,.6) 55%,rgba(6,24,38,.35) 100%),url(/img/hero.jpg) center 45%/cover no-repeat!important}}
+.hxe{display:flex;align-items:center;gap:10px;color:#d9b56a;font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase}
+.hxe:before{content:'';width:28px;height:1.5px;background:#d9b56a}
+.hx h1 em{font-style:normal;color:#f0cf86}
+.et{background:rgba(6,24,38,.8)!important;color:#f0cf86!important;box-shadow:inset 0 0 0 1px #c9a45c!important;backdrop-filter:blur(6px);font-weight:600;letter-spacing:.02em}
+.et svg{color:#f0cf86}
+.et.eu{background:#c9a45c!important;color:#061826!important}
+.cuo2{background:#f7f1e3;color:#7a5c22;box-shadow:inset 0 0 0 1px #ead9b0}
+.cuo2 b{color:#0c2f48}
+.neg{color:#7a5c22}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="logo">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><a href="/guias">Guías</a><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
@@ -910,7 +923,7 @@ document.addEventListener('focusout',e=>{if(e.target.id==='rA'||e.target.id==='r
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MPo)history.back()});
 // Portada: una entrada amplia, búsqueda al centro, lo destacado, provincias y cómo vender.
 function portada(){const D=ORD.slice(0,8),T=[...new Set(V.map(p=>p.city).filter(Boolean))].slice(0,5),CP=PR.map(([p,n])=>[p,n,ORD.find(x=>x.prov===p&&x.foto)?.foto]).slice(0,6);
- return`<section class="hx"><div class="hxf hxn"></div><div class="hxc"><h1>Defina su cuota. Nosotros hacemos el resto.</h1>
+ return`<section class="hx"><div class="hxf hxn"></div><div class="hxc"><div class="hxe">Propiedades en República Dominicana</div><h1>Defina su cuota. <em>Nosotros hacemos el resto.</em></h1>
  <div class="hxb"><div class="hxt" role="tablist"><button role="tab" aria-selected="true" data-a="hxT" data-x="c">Comprar</button><button role="tab" aria-selected="false" data-a="hxT" data-x="v">Vender</button><button class="hxk" data-a="kIr">${ic('calculator')}Calcular cuota</button></div>
  <div class="hxq" id="hqc"><div class="hxr"><div class="q">${ic('search')}<input id="bq" type="search" aria-label="Buscar por provincia, ciudad o sector" placeholder="Provincia, ciudad o sector" autocomplete="off"></div><button class="b p hxg" data-a="hxB" aria-label="Buscar">${ic('search')}<span>Buscar</span></button></div>
  <div class="hxs2"><select id="hT" aria-label="Tipo de propiedad"><option value="">Tipo</option>${TI.map(x=>`<option>${esc(x)}</option>`).join('')}</select><select id="hM" aria-label="Precio máximo"><option value="">Precio</option>${PRE.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select><select id="hH" aria-label="Habitaciones"><option value="">Hab.</option>${[1,2,3,4].map(n=>`<option value="${n}">${n} o más</option>`).join('')}</select></div></div>
