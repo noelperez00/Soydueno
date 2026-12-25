@@ -410,6 +410,14 @@ def foco(p):
     if a and p.get('beds') and t in ('Apartamento', 'Penthouse', 'Casa', 'Villa'): cifra = f"{a:,.0f} m² · {p['beds']} hab."
     return dict(v='foco', foto=p['fotos'][0], titulo=tt, cifra=cifra, cerca1=cc[0], cerca2=cc[1], lugar=lugar(p))
 
+def pieza_navidad(L, G):
+    """Saludo de Navidad (una imagen en el muro y una historia)."""
+    foto = next((p['fotos'][0] for p in L if p['id'] == 'gurabo-paradise'), L[0]['fotos'][0])
+    d = dict(v='saludo', foto=foto, texto='Que esta Navidad llene su hogar de paz, unión y alegría. Gracias por confiar en nosotros; le deseamos lo mejor a usted y a su familia.', pie='Equipo de Soy Dueño')
+    cap = ('¡Feliz Navidad!\n\nQue esta Navidad llene su hogar de paz, unión y alegría. Gracias por confiar en nosotros; '
+           'le deseamos lo mejor a usted y a su familia.\n\nEquipo de Soy Dueño\n\n#FelizNavidad #SoyDueño #SantiagoRD')
+    return 'imagen', [d], cap, dict(historia=[d], sello='navidad-2026', marca='marcas/navidad-2026.txt')
+
 def pieza_carrusel_propiedad(L, G):
     p = prop_de('carrusel_propiedad', L)
     S = carrusel_de(p); f = foco(p)
@@ -719,6 +727,9 @@ def publicar_pieza(tipo, rutas, archivo, cap, sello, portada_ms='1500'):
     if tipo == 'reel':
         url = subir(open(archivo, 'rb').read(), f'ig/{sello}.mp4')
         cid = contenedor(media_type='REELS', video_url=url, caption=cap, share_to_feed='true', thumb_offset=portada_ms); esperar(cid)
+    elif tipo == 'imagen':
+        url = subir(open(rutas[0], 'rb').read(), f'ig/{sello}.jpg')
+        cid = contenedor(image_url=url, caption=cap); esperar(cid)
     elif tipo == 'historia':
         url = subir(open(rutas[0], 'rb').read(), f'ig/{sello}.jpg')
         cid = contenedor(media_type='STORIES', image_url=url); esperar(cid)

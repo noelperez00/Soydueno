@@ -285,6 +285,14 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .fcx small{font-size:38px;font-weight:600;color:#9a7630;margin-top:6px}
 .fcz{position:absolute;left:0;right:0;bottom:84px;text-align:center;font-size:30px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6);z-index:3}
 .h .fcz{bottom:290px}
+
+.sa .sai{justify-content:space-between}
+.sa .saw{margin-top:auto;margin-bottom:150px}
+.h.sa .saw{margin-bottom:340px}
+.sa .sat{font-size:150px!important;line-height:.95!important;letter-spacing:-.04em}
+.sa .sat em{background:linear-gradient(180deg,#f8e6b4,#d9b56a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sa .ld{font-size:38px!important;max-width:860px}
+.sap{margin-top:34px;font-size:26px;letter-spacing:.2em;text-transform:uppercase;color:#d9b56a;font-weight:600}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -302,6 +310,7 @@ const V = {
     <div class="fct"><span class="fc1">${e(p.titulo)}</span><span class="fc2">${e(p.cifra)}</span></div>
     <div class="fcb"><span class="fcp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="fcx"><b>${e(p.cerca1)}</b><small>${e(p.cerca2)}</small></span></div>
     <div class="fcz">${e(p.lugar)}</div></div>`,
+  saludo: (p, h) => `<div class="${cls(h)} lx sa"><img class="cv" src="${e(p.foto)}"><div class="vl fu"></div><div class="mc"></div><div class="in sai"><img class="lgx" src="logo_blanco.svg"><div class="saw"><div class="eg">Soy Dueño les desea</div><h2 class="sat">Feliz<br><em>Navidad</em></h2><div class="ln2"></div><div class="ld">${e(p.texto)}</div><div class="sap">${e(p.pie)}</div></div></div></div>`,
   portada: (p, h) => `<div class="${cls(h)} pz"><img class="cv" src="${e(p.foto)}"><div class="gr"></div><img class="lg" src="logo_blanco.svg"><span class="wb2">soydueno.com</span>
     ${p.nueva || p.chip || p.urg ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.urg && !(p.gancho || '').startsWith(p.urg) ? `<span class="ur">${e(p.urg)}</span>` : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
     <div class="bx">${p.gancho ? `<div class="gc">${e(p.gancho)}</div>` : ''}<div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>${sp(p)}
