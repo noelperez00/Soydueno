@@ -5,4 +5,5 @@ const f=()=>pg.evaluate(()=>{const c=document.querySelector('#kC'),i=document.qu
 console.log('R inicio',JSON.stringify(await f()));
 await pg.evaluate(()=>{const r=document.querySelector('#kI2');r.value=400000;r.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(800);
 console.log('R tras inicial',JSON.stringify(await f()));
+for(const v of [5000,60000,150000]){await pg.evaluate(x=>{const r=document.querySelector('#kI2');r.value=x;r.dispatchEvent(new Event('input',{bubbles:true}))},v);await pg.waitForTimeout(800);console.log('R inicial',v,JSON.stringify(await f()),await pg.evaluate(()=>[document.querySelector('#hqk').offsetHeight,scrollY,document.querySelector('#kMx').innerText]))}
 await b.close();
