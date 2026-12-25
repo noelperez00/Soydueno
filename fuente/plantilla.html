@@ -682,6 +682,27 @@ body:has(#mb:not([hidden])) #asb{display:none}
 .sim .sx_{border-color:#c9a45c!important;color:#7a5c22!important;background:#f7f1e3!important}
 .sbr{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 6px;border:0;background:none;color:#9a7630;font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .sbr svg{width:14px;height:14px}
+
+/* Inicio premium: zonas como etiquetas y «Cómo compra» como línea de tiempo en tarjeta azul */
+.ezl{display:flex!important;flex-wrap:wrap;gap:8px;border:0!important;background:none!important;border-radius:0!important;margin-top:12px}
+.ezw{grid-template-columns:1fr!important}
+.ezi{border:1px solid #e9e2d0!important;border-radius:999px;min-height:38px!important;padding:0 6px 0 14px!important;background:#fff;gap:8px!important}
+.ezi:hover{background:#faf6ec!important}
+.ezi small{display:none}
+.ezi b{font-size:14px;font-weight:600}
+.ezi i{background:#f7f1e3!important;color:#9a7630!important;min-width:26px!important;height:26px!important}
+.pq{background:radial-gradient(120% 80% at 100% 0,rgba(217,181,106,.16),transparent 55%),linear-gradient(160deg,#0c2f48,#061826);border:1px solid rgba(217,181,106,.35);border-radius:14px;padding:22px 18px!important;color:#fff}
+.pq h2{color:#fff!important}
+.gcl{border:0!important;background:none!important;position:relative;border-radius:0!important;overflow:visible!important}
+.gcl:before{content:'';position:absolute;left:13px;top:20px;bottom:20px;width:1px;background:rgba(217,181,106,.5)}
+.gcl li{grid-template-columns:28px minmax(0,1fr) 22px!important;grid-template-areas:"n t i";padding:9px 0!important;border:0!important}
+.gcl .gcn{grid-area:n;background:#0a2438!important;border:1px solid #d9b56a;color:#f0cf86!important;z-index:1}
+.gcl li>div{grid-area:t}
+.gcl .gci{grid-area:i;background:none!important;color:#d9b56a!important;width:22px!important;height:22px!important}
+.gcl .gci .i{width:18px!important;height:18px!important}
+.gcl b{color:#fff!important;font-weight:500!important;font-size:15px}
+.gcb{background:#d9b56a!important;color:#061826!important;border-color:#d9b56a!important;font-weight:700}
+.gcb .i{color:#061826}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="logo">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><a href="/guias">Guías</a><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
