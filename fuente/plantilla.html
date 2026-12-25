@@ -826,6 +826,11 @@ footer .pb{font-size:12px!important;color:#7f97ab!important;border-top-color:rgb
 .kpd summary svg{width:14px;height:14px;transition:transform .2s}
 .kpd[open] summary svg{transform:rotate(180deg)}
 .kpd .kpz{margin-top:8px!important}
+
+/* Evita que el iPhone amplíe la página al tocar un campo y que la página se corra de lado */
+input,select,textarea{font-size:max(16px,1em)}
+.ra .cf input,.cal .cf input:not([type=range]){font-size:16px!important}
+html,body{overflow-x:clip}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg><a id="waf" href="https://wa.me/18098576995?text=Buenas.%20Deseo%20informaci%C3%B3n%20sobre%20Soy%20Due%C3%B1o." target="_blank" rel="noopener" aria-label="Escribir por WhatsApp" title="WhatsApp"><svg class="i f" aria-hidden="true"><use href="#i-wa"/></svg></a>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="logo">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><a href="/guias">Guías</a><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
@@ -1120,7 +1125,7 @@ function bancos(K,n,tu){const e=$('#cb');if(!e)return;Promise.all([tbs(),ttp(),t
 let TZ=null;const tz=()=>TZ||(TZ=fetch('/api/tasa').then(r=>r.ok?r.json():null).catch(()=>null));
 const anima=(e,v,F=usd)=>{const de=+e.dataset.v||0;e.dataset.v=v;cancelAnimationFrame(e._r);if(matchMedia('(prefers-reduced-motion:reduce)').matches||!de){e.textContent=F(v);return}const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/320),q=1-Math.pow(1-k,3);e.textContent=F(de+(v-de)*q);if(k<1)e._r=requestAnimationFrame(f)};e._r=requestAnimationFrame(f)};
 // Cuota = K·r / (1 − (1 + r)^−n), con K = precio − inicial, r = tasa anual / 12 y n = años × 12.
-function calcula(){const s=$('#cal');if(!s)return;const P0=+String($('#cP').value).replace(/[^\d.]/g,'')||0,ini=+$('#cI').value,a=+(s.querySelector('[data-a=cPl][aria-pressed=true]')?.dataset.u||20),t=+String($('#cT').value).replace(',','.').replace(/[^\d.]/g,''),ok=P0>0&&t>=0&&t<=40,K=P0*(1-ini/100),r=t/100/12,n=a*12,c=!ok||!K?0:cuo(K,t,n),I=Math.max(0,c*n-K);
+function calcula(){const s=$('#cal');if(!s)return;const P0r=+String($('#cP').value).replace(/[^\d.]/g,'')||0,P0=(P&&+P.prd>0&&FX>0&&Math.abs(Math.round(+P.prd/FX)-P0r)<1)?+P.prd/FX:P0r,ini=+$('#cI').value,a=+(s.querySelector('[data-a=cPl][aria-pressed=true]')?.dataset.u||20),t=+String($('#cT').value).replace(',','.').replace(/[^\d.]/g,''),ok=P0>0&&t>=0&&t<=40,K=P0*(1-ini/100),r=t/100/12,n=a*12,c=!ok||!K?0:cuo(K,t,n),I=Math.max(0,c*n-K);
  $('#cIo').textContent=`${usd(P0-K)} · ${ini} %`;const pinta=()=>{const pz=(TBm||(enRD()?'DOP':'USD'))!=='USD'&&FX>0,F=pz?v=>'RD$'+Math.round(v*FX).toLocaleString('en-US'):usd;anima($('#cC'),c,F);$('#cK').textContent=F(K);$('#cN').textContent=F(I);$('#cIn').textContent=F(P0-K);const e=$('#cRD');if(e)e.textContent=c&&FX>0?(pz?'≈ '+usd(c):'≈ RD$'+Math.round(c*FX).toLocaleString('en-US'))+' al mes':'';const x=$('#cFx');if(x)x.textContent=FX>0?`Dólar a RD$${FX.toFixed(2)}, tasa de referencia.`:''};pinta();$('#cBk').style.width=(K+I?K/(K+I)*100:100)+'%';
  CAL={c,n,K,P0,ini:P0-K,t};document.querySelectorAll('a[data-wp]').forEach(a=>a.href=wa(msj(P)));raFicha();if($('#amt')&&!$('#amt').hidden)amort();
  bancos(K,n,t);tz().then(d=>{const x=+(d&&(D.tasaTipo==='compra'?d.compra:d.venta));if(x>0&&x!==FX){FX=x;LS('fx',FX)}pinta()})}
