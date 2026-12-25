@@ -841,6 +841,36 @@ html,body{overflow-x:clip}
 .tbr.on{background:#faf6ec!important;box-shadow:inset 3px 0 0 #d9b56a}
 .tbr.on .tbk{background:#d9b56a!important;color:#061826!important;box-shadow:none}
 .tbr.on .tbt{color:#9a7630!important}
+
+/* Menú premium: panel azul profundo, íconos dorados, botones discretos */
+.mnd{background:#061826!important;color:#fff!important;border-left:1px solid rgba(217,181,106,.35)!important}
+.mnd .mnh{background:transparent!important;border-bottom:1px solid rgba(217,181,106,.3)!important}
+.mnd .mnh b{color:#fff;letter-spacing:.18em;text-transform:uppercase;font-size:13px!important;color:#d9b56a!important}
+.mnd .mnx{color:#c3d2de!important;background:none!important;border:0!important}
+.mnd .mnl{background:transparent!important}
+.mnd .mnl a,.mnd .mnl button{color:#fff!important;background:transparent!important;border-bottom:1px solid rgba(255,255,255,.07)!important;font-size:16px!important;font-weight:500!important;min-height:52px!important}
+.mnd .mnl svg{color:#d9b56a!important}
+.mnd .mnl a:active,.mnd .mnl button:active{background:rgba(217,181,106,.08)!important}
+.mnd .mnc{background:transparent!important;border-top:1px solid rgba(255,255,255,.08)!important;gap:8px!important}
+.mnd .mnc .b{min-height:42px!important;font-size:15px!important;border-radius:10px!important}
+.mnd .mnc .b.p{background:#d9b56a!important;border-color:#d9b56a!important;color:#061826!important}
+.mnd .mnc .b.p svg{color:#061826}
+.mnd .mnc .b:not(.p):not(.mnw){background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important}
+.mnd .mnw{background:transparent!important;color:#f0cf86!important;border:1px solid rgba(217,181,106,.5)!important;min-height:36px!important;font-size:14px!important;width:auto!important;align-self:center;padding:0 16px!important}
+.mnd .mnw svg{color:#25d366!important;width:16px!important;height:16px!important}
+/* Ventanas (formularios) premium */
+#dg .dh{background:#061826!important;border-bottom:2px solid #d9b56a!important}
+#dg .dh h3{color:#fff!important}
+#dg .dh button{color:#c3d2de!important}
+#dg .fo label>span:first-child,#dg .fo .lb{font-size:12px!important;letter-spacing:.06em;text-transform:uppercase;color:#4b5563!important;font-weight:600}
+#dg .fo input,#dg .fo select,#dg .fo textarea{border-color:#e3dccb!important;border-radius:8px!important;min-height:44px}
+#dg .fo input:focus,#dg .fo select:focus,#dg .fo textarea:focus{outline:2px solid #d9b56a;outline-offset:0;border-color:#d9b56a!important}
+#dg .fo select{width:100%!important}
+#dg .fo .b.p{background:#0c2f48!important;border-color:#0c2f48!important;color:#fff!important;min-height:46px;font-weight:700}
+.ase{background:#faf6ec;border:1px solid #e9e2d0;border-radius:10px;padding:12px 14px}
+.ase-e{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#9a7630}
+.ase-e:before{content:'';width:22px;height:1.5px;background:#d9b56a}
+.ase p{margin:6px 0 0;font-size:14px;color:#374151;line-height:1.5}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg><a id="waf" href="https://wa.me/18098576995?text=Buenas.%20Deseo%20informaci%C3%B3n%20sobre%20Soy%20Due%C3%B1o." target="_blank" rel="noopener" aria-label="Escribir por WhatsApp" title="WhatsApp"><svg class="i f" aria-hidden="true"><use href="#i-wa"/></svg></a>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="logo">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><a href="/guias">Guías</a><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
@@ -1235,7 +1265,7 @@ verS:()=>{const p=P;if(!p)return;open('Constructora verificada',`<div class="vsh
 todas:()=>{$('#mn')?.close();const v=()=>{const e=$('#todas')?.hidden?$('.sx'):$('#todas');if(e){const y=e.getBoundingClientRect().top+scrollY-70;window.scrollTo({top:y,behavior:'smooth'})}};if(P||location.pathname!=='/'||!$('#todas')){Q={q:'',c:'',t:'',m:'',h:''};gQ();PV='';history.pushState({},'','/');ruta();setTimeout(v,60)}else v()},
 mapaT:()=>{$('#mn')?.close();if(P||!$('#ls')){Q={q:'',c:'',t:'',m:'',h:''};gQ();PV='';history.pushState({},'','/');ruta()}setTimeout(mapaAbre,30)},
 comoV:()=>{$('#mn')?.close();const v=()=>{const e=$('.vnp');if(e)window.scrollTo({top:e.getBoundingClientRect().top+scrollY-70,behavior:'smooth'})};if(P||location.pathname!=='/'){Q={q:'',c:'',t:'',m:'',h:''};gQ();PV='';history.pushState({},'','/');ruta();setTimeout(v,60)}else v()},
-asesor:()=>{$('#mn')?.close();open('Trabaje como asesor',`<form class="fo" id="fs_" novalidate><p class="al mut">Gane comisión captando y vendiendo propiedades con Soy Dueño. Déjenos sus datos y le contactamos.</p><div class="al">${F('s-nombre','Nombre completo','autocomplete="name" autocapitalize="words"')}</div>${F('s-tel','WhatsApp',TEL)}${F('s-correo','Correo',MAI)}<div class="al">${F('s-zona','Zona donde trabaja','placeholder="Ejemplo: Santiago, Puerto Plata"')}</div>${S('s-exp','Experiencia en bienes raíces',['Ninguna','Menos de 1 año','De 1 a 3 años','Más de 3 años'])}${ck}<button class="b p al">Enviar</button></form>`)},nueva:b=>alta(b?.dataset?.u||'',luego),olvido:()=>open('Cambiar contraseña',`<form class="fo" id="fol" data-k="olvido" novalidate><p class="al mut">Le enviaremos un código a su correo.</p><div class="al">${F('o-correo','Correo',MAI+` value="${esc($('#i-correo')?.value||CU?.correo||'')}"`)}</div><p class="er al" role="alert" hidden></p><button class="b p al">Enviar código</button></form>`),
+asesor:()=>{$('#mn')?.close();open('Trabaje como asesor',`<form class="fo" id="fs_" novalidate><div class="al ase"><span class="ase-e">Únase a Soy Dueño</span><p>Gane comisión captando y vendiendo propiedades con Soy Dueño. Déjenos sus datos y le contactamos.</p></div><div class="al">${F('s-nombre','Nombre completo','autocomplete="name" autocapitalize="words"')}</div>${F('s-tel','WhatsApp',TEL)}${F('s-correo','Correo',MAI)}<div class="al">${F('s-zona','Zona donde trabaja','placeholder="Ejemplo: Santiago, Puerto Plata"')}</div>${S('s-exp','Experiencia en bienes raíces',['Ninguna','Menos de 1 año','De 1 a 3 años','Más de 3 años'])}${ck}<button class="b p al">Enviar</button></form>`)},nueva:b=>alta(b?.dataset?.u||'',luego),olvido:()=>open('Cambiar contraseña',`<form class="fo" id="fol" data-k="olvido" novalidate><p class="al mut">Le enviaremos un código a su correo.</p><div class="al">${F('o-correo','Correo',MAI+` value="${esc($('#i-correo')?.value||CU?.correo||'')}"`)}</div><p class="er al" role="alert" hidden></p><button class="b p al">Enviar código</button></form>`),
 ojo:b=>{const i=$('#'+b.dataset.u),v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'Ocultar':'Ver';b.setAttribute('aria-label',v?'Ocultar la contraseña':'Ver la contraseña')},
 verG:b=>{$('#dg').close();if(P?.id!==b.dataset.id)irP(b.dataset.id)},sale:()=>{CU=null;GU=[];PE=[];MIS=[];ACT.borra();try{SB?SB.auth.signOut({scope:'local'}):localStorage.removeItem('sd-cliente')}catch{}for(const k of['cuenta','guardadas','precios'])pon(k,null);quien();$('#dg').close();document.querySelectorAll('.gu').forEach(b=>b.setAttribute('aria-pressed',false))},inicio,ver:b=>irP(b.dataset.id),prov:b=>{Q.ex='';if(b.closest('.pv')||P){Q.q='';Q.c=''}const i=$('#bq');if(i)i.value='';const y=$('#ls')&&!b.closest('.pv');irL(b.dataset.p);if(y)va(0)},masL:()=>{VE+=24;cuerpo()},fT:b=>{FO=!FO;b.setAttribute('aria-expanded',FO?'true':'false');b.nextElementSibling?.classList.toggle('fio',!!FO)},limpia:()=>{Q={q:'',c:'',t:'',m:'',h:'',ex:'',e:'',a:''};if(/cuota=/.test(location.search))history.replaceState({},'','/');const s=scrollY;irL('');if(!P)lista()},vwA:b=>vwAbre(+b.dataset.u),vidF:b=>vidFull(b.parentElement.querySelector('video')),vwX:()=>vwCierra(),vwM:b=>{const t=$('#vwt');t.scrollBy({left:+b.dataset.u*t.clientWidth,behavior:'smooth'})},
  mueve:b=>{const t=$('#ti');t.scrollBy({left:+b.dataset.u*t.clientWidth,behavior:'smooth'})},foto:b=>{const t=$('#ti');t.scrollTo({left:+b.dataset.u*t.clientWidth,behavior:'smooth'})},uni:b=>{UN[P.id]=UN[P.id]===b.dataset.u?'':b.dataset.u;const y=scrollY;ficha(P,V.length===1);va(y)},
