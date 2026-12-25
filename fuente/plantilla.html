@@ -703,6 +703,16 @@ body:has(#mb:not([hidden])) #asb{display:none}
 .gcl b{color:#fff!important;font-weight:500!important;font-size:15px}
 .gcb{background:#d9b56a!important;color:#061826!important;border-color:#d9b56a!important;font-weight:700}
 .gcb .i{color:#061826}
+
+/* Guías en carrusel de tarjetas compactas con íconos dorados */
+.gdg{display:flex!important;gap:10px!important;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 0 6px;grid-template-columns:none!important}
+.gdg::-webkit-scrollbar{display:none}
+.gdc{flex:0 0 158px;scroll-snap-align:start;display:flex!important;flex-direction:column;align-items:flex-start;gap:10px!important;padding:14px!important;border:1px solid #e9e2d0!important;border-radius:10px!important;background:#fff!important;min-height:0!important;box-shadow:none!important}
+.gdc .gci{width:36px!important;height:36px!important;background:transparent!important;color:#a8823a!important;border:1px solid #e3cf9f;border-radius:50%!important}
+.gdc .gci .i{width:17px!important;height:17px!important}
+.gdc b{font-size:14px!important;font-weight:600;line-height:1.25;color:#0c2f48;min-height:2.5em}
+.gdc small{display:inline-flex!important;align-items:center;gap:3px;font-size:12px!important;font-weight:600;color:#9a7630!important;margin-top:auto}
+.gdc small svg{width:13px!important;height:13px!important;color:#9a7630}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="logo">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><a href="/guias">Guías</a><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
