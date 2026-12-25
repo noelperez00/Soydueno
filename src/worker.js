@@ -218,6 +218,8 @@ export default{async fetch(req,env,ctx){
   if(p.startsWith('/og/'))return og(req,url,ctx);
   if(p==='/api/propiedad')return propiedad(url);
   if(p==='/sitemap.xml')return mapa(url);
+  // La propiedad del día de Instagram (para el sticker de enlace de las historias): soydueno.com/hoy
+  if(p==='/hoy'||p==='/hoy/'){const d=n=>new Date(Date.now()-4*36e5-n*864e5).toISOString().slice(0,10);for(const n of [0,1,2]){try{const r=await fetch(`${SUPA}/storage/v1/object/public/redes/hoy/${d(n)}.json`,{cf:{cacheTtl:300}});if(r.ok){const j=await r.json();if(/^[a-z0-9-]+$/.test(j.id||''))return new Response(null,{status:302,headers:{Location:url.origin+'/propiedad/'+j.id+'?de=instagram','Cache-Control':'no-store'}})}}catch{}}return new Response(null,{status:302,headers:{Location:url.origin+'/?de=instagram','Cache-Control':'no-store'}})}
   // Direcciones generales que la gente escribe a mano: van a la portada en vez de una página en blanco.
   if(/^\/(propiedades|propiedad|zonas|seleccion|comparar|buscar|inicio|index\.html)\/?$/.test(p))return Response.redirect(url.origin+'/'+url.search,301);
   if(p==='/'||/^\/(propiedad|propiedades)\/[a-z0-9-]+\/?$/.test(p)||/^\/propiedades\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(p)||/^\/zonas\/[a-z0-9-]+\/?$/.test(p)||/^\/guias(\/[a-z0-9-]+)?\/?$/.test(p)||/^\/(seleccion|comparar)\/[a-z0-9~-]+\/?$/.test(p))return pagina(req,env,url);

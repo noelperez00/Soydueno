@@ -286,8 +286,16 @@ def caption(p):
         t += ('\n\nFacilidades de pago' + (' (unidad de menor precio)' if len(U) > 1 else '') + ':\n' + '\n'.join('• ' + x for x in F)
               + f'\nTasa promedio de la Superintendencia de Bancos ({TASA_MES}). No es una oferta de crédito.')
     t += '\n\n' + llamado(p)
-    t += f'\n\nInformación y visitas:\nWhatsApp {WA}\nsoydueno.com (enlace en la biografía)'
+    t += '\n\n' + a_la_web(p) + f'\nVisitas privadas por WhatsApp: {WA}'
     return t + TAGS
+
+def a_la_web(p):
+    """Una razón concreta para entrar a la página (cambia cada día y por propiedad)."""
+    ciu = p.get('city') or 'Santiago'
+    R = ['Calcule su cuota exacta con su propia inicial en soydueno.com · enlace en la biografía.',
+         'Todas las fotos, los planos y las unidades disponibles con su precio, en soydueno.com · enlace en la biografía.',
+         f'Compare esta propiedad con otras opciones en {ciu} en soydueno.com · enlace en la biografía.']
+    return R[(k_dia() + sum(map(ord, p['id']))) % len(R)]
 
 def llamado(p):
     """Invitación directa al público; cambia cada día para que no suene a plantilla."""
@@ -328,7 +336,7 @@ def prop_de(pieza, L):
 
 def pieza_historia_propiedad(L, G):
     p = prop_de('historia_propiedad', L)
-    return 'historia', [portada(p)], None
+    return 'historia', [portada(p)], None, dict(hoy=p['id'])
 
 def razones(p):
     """Razones verdaderas para ver la propiedad, cada una con la parte clave aparte para resaltarla."""
@@ -412,7 +420,7 @@ def carrusel_crece():
     S.append(dict(v='cta', titulo='Invierta en la ciudad que crece.', texto='Apartamentos, casas y solares en venta en las zonas de mayor desarrollo de Santiago.', foto=F[-1]))
     cap = ('Santiago no se detiene.\n\n' + '\n'.join(f'• {d["cifra"]}: {d["texto"]}' for d in X) +
            '\n\nFuentes: ' + ', '.join(dict.fromkeys(d['fuente'] for d in X)) + '.'
-           '\n\nConozca las propiedades en venta en Santiago en soydueno.com (enlace en la biografía).'
+           '\n\nVea las propiedades disponibles en Santiago y calcule su cuota en soydueno.com · enlace en la biografía.'
            f'\nEscríbanos por WhatsApp al {WA} para coordinar su visita.' + TAGS)
     return 'carrusel', S, cap
 
@@ -458,7 +466,7 @@ def carrusel_zonas(L):
     for i, x in enumerate(Z): x['nx'] = f'{i + 1:02d} / {len(Z):02d}'
     S.append(dict(v='cta', titulo='¿Cuál es su zona?', texto='Le mostramos las opciones disponibles en la zona que prefiera.', foto=F[1]))
     cap = ('Zonas en desarrollo: dónde comprar hoy y desde cuánto.\n\n' + '\n'.join(lineas) +
-           '\n\nVea todas las propiedades en soydueno.com (enlace en la biografía).'
+           '\n\nCada zona, con sus unidades, precios y su cuota calculada, en soydueno.com · enlace en la biografía.'
            f'\nEscríbanos por WhatsApp al {WA} para coordinar su visita.' + TAGS)
     return 'carrusel', S, cap
 
@@ -755,6 +763,9 @@ def main():
         print('Armado sin publicar.'); return
     if tipo == 'anuncio': publicar_pieza('reel', rutas, archivo, cap, sello, portada_ms='4000')
     else: publicar_pieza(tipo, rutas, archivo, cap, sello)
+    if extra.get('hoy'):  # la propiedad del día: soydueno.com/hoy lleva a ella (para el sticker de enlace de las historias)
+        try: subir(json.dumps({'id': extra['hoy']}).encode(), f'hoy/{f}.json')
+        except Exception as e: print('No se guardó la propiedad del día:', str(e)[:200])
     # Lo que sigue no debe repetir el carrusel si falla: cada parte se intenta una vez y la marca se pone igual.
     if extra.get('reel'):
         try:
