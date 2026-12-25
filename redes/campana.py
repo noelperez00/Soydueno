@@ -306,7 +306,7 @@ def carrusel_de(p):
     A = ([amplio(p)] if amplio(p) else []) + beneficios(p) + (['Precio negociable'] if p.get('neg') else [])
     A = (A + [a for a in (p.get('amen') or []) if isinstance(a, str) and a.strip()])[:5]
     if len(A) >= 3 and len(p['fotos']) > 1:
-        S.append(dict(v='puntos', foto=p['fotos'][1], ey='Lo que más gusta', titulo=p['title'], puntos=A))
+        S.append(dict(v='puntos', foto=p['fotos'][1], ey='Lo más destacado', titulo=p['title'], puntos=A))
     for i, f in enumerate(p['fotos'][2 if len(S) > 2 else 1:6 if len(S) == 1 else 5]):
         S.append(dict(v='foto', foto=f))
     S.append(dict(v='datos', k=p.get('type') or 'Ficha', titulo=p['title'], lugar=lugar(p), datos=datos(p),
