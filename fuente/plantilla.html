@@ -671,6 +671,17 @@ body:has(#mb:not([hidden])) #asb{display:none}
 .tbr:first-child .tbt{color:#9a7630!important}
 .tbm{background:#f5f1e6!important}
 .tbv{color:#9a7630!important;border-color:#e9e2d0!important}
+
+/* Resultados premium: portada con foto, acciones discretas y filtros ordenados */
+.bu.po{background:linear-gradient(180deg,rgba(6,24,38,.7) 0%,rgba(6,24,38,.88) 100%),url(/img/hero-m.jpg) center 40%/cover no-repeat!important}
+@media(min-width:760px){.bu.po{background:linear-gradient(90deg,rgba(6,24,38,.92),rgba(6,24,38,.6)),url(/img/hero.jpg) center 45%/cover no-repeat!important}}
+.po h1{font-size:clamp(24px,6vw,40px)!important;line-height:1.12}
+.po .sli{min-height:32px!important;padding:0 12px!important;font-size:13px!important;background:rgba(255,255,255,.08)!important;color:#f0cf86!important;border:1px solid rgba(217,181,106,.55)!important}
+.po .sli svg{color:#f0cf86}
+.sim{display:flex!important;flex-wrap:wrap!important;gap:8px!important;overflow:visible!important}
+.sim .sx_{border-color:#c9a45c!important;color:#7a5c22!important;background:#f7f1e3!important}
+.sbr{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 6px;border:0;background:none;color:#9a7630;font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sbr svg{width:14px;height:14px}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="logo">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><a href="/guias">Guías</a><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
@@ -835,7 +846,7 @@ const cuR=(toca)=>{const s=$('#kC');if(!s)return null;const v=+s.value,u=enRD()?
 const vaCuota=(u,lugar)=>{Q.cu=String(Math.round(u*100)/100);LS('cu',+Q.cu);const n=V.filter(p=>+val(p)>0&&!p.rent&&cuP(p)<=u+.005).length;ev('cuota_filtro_usado',{cuota:Math.round(enRD()?u*FX:u),moneda:SIM.mon,inicial:SIM.mi||SIM.ini,plazo:SIM.pl,resultados:n,lugar},'');history.pushState({},'',`/?cuota=${Q.cu}&inicial=${SIM.mi?'m'+SIM.mi:SIM.ini}&plazo=${SIM.pl}${enRD()?'&moneda=rd':''}`);ruta();va(0)};
 const leeCuota=()=>{const q=new URLSearchParams(location.search),c=+q.get('cuota')||0;Q.cu=location.pathname==='/'&&c>=50&&c<=100000?String(Math.round(c*100)/100):'';if(!Q.cu)return;const i=q.get('inicial')||'',pl=+q.get('plazo');if(/^m\d{3,9}$/.test(i))SIM.mi=+i.slice(1);else if(/^\d{1,2}$/.test(i)&&+i>=5&&+i<=90){SIM.ini=+i;SIM.mi=0}if(PLO.includes(pl))SIM.pl=pl;if(q.get('moneda')==='rd'&&FX)SIM.mon='RD';gS()};
 // Barra del simulador en los resultados.
-const simB=()=>document.body.classList.contains('inicio')?'':`<div class="sim" role="group" aria-label="Cálculo de la cuota">${selI('sI')}${selP('sP')}${Q.cu?`<button class="sx_" data-a="cuX" aria-label="Quitar el límite de cuota">Hasta ${enM(+Q.cu)}${ic('x')}</button><button class="sg" data-a="lead" data-x="busca" aria-label="Guardar búsqueda">${ic('bell')}Guardar</button>`:''}</div>`;
+const simB=()=>document.body.classList.contains('inicio')?'':`<div class="sim" role="group" aria-label="Cálculo de la cuota">${selI('sI')}${selP('sP')}${Q.cu?`<button class="sx_" data-a="cuX" aria-label="Quitar el límite de cuota">Hasta ${enM(+Q.cu)}${ic('x')}</button><button class="sg" data-a="lead" data-x="busca" aria-label="Guardar búsqueda">${ic('bell')}Guardar</button>`:''}${(Q.cu||Q.q||Q.c||Q.t||Q.m||Q.h||Q.ex)?`<button class="sbr" data-a="hxL">${ic('x')}Borrar filtros</button>`:''}</div>`;
 const sinc=()=>{document.querySelectorAll('select.siI').forEach(s=>{s.outerHTML=selI(s.classList[0])});document.querySelectorAll('select.siP').forEach(s=>{s.value=String(SIM.pl)})};
 const simC=lugar=>{gS();evD('simulador_inicial_cambio',{inicial:SIM.mi||SIM.ini,plazo:SIM.pl,moneda:SIM.mon,lugar},P?.id||'');sinc();if(!P&&Q.cu&&!document.body.classList.contains('inicio'))cuerpo();else repinta()};
 const pideM=s=>{open('Su inicial',`<form class="fo" id="fim" novalidate><div class="al">${F('m-monto','Monto del inicial en US$','inputmode="numeric" autocomplete="off" placeholder="0"'+(SIM.mi?` value="${SIM.mi.toLocaleString('en-US')}"`:''))}</div><button class="b p al">Usar este inicial</button></form>`);$('#dg').addEventListener('close',sinc,{once:true})};
