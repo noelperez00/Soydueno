@@ -1,5 +1,6 @@
 name: Competencia en Instagram
 
+# Requiere que la app de Meta tenga el permiso de «business discovery» (hoy no lo tiene).
 # Solo lectura de cuentas públicas de la competencia (seguidores, ritmo, formatos y publicaciones con más interacción).
 on:
   workflow_dispatch:
@@ -7,8 +8,6 @@ on:
       cuentas:
         description: Cuentas separadas por coma
         default: novartedr
-  schedule:
-    - cron: '17 13 * * 1'
 
 permissions:
   contents: read
