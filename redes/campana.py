@@ -10,7 +10,7 @@ Uso: python redes/campana.py <pieza>
 Cada pieza sale una sola vez al día (FORZAR=1 para repetir). SOLO_ARMAR=1 arma sin publicar.
 Las propiedades rotan cada día; una misma propiedad no se repite en dos piezas del mismo día.
 """
-import datetime, json, os, subprocess, sys, time, urllib.parse, urllib.request, zoneinfo
+import re, datetime, json, os, subprocess, sys, time, urllib.parse, urllib.request, zoneinfo
 
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.dirname(AQUI)
 SAL = os.path.join(AQUI, 'salida'); PL = os.path.join(AQUI, 'plantilla')
@@ -735,6 +735,10 @@ def main():
         pieza = 'nueva' if hay_nueva else toca_ahora()
         if not pieza: print('Ahora no toca ninguna pieza o ya salió.'); return
         print('Toca:', pieza)
+    if pieza == 'marcar':  # solo deja la marca de una pieza como ya publicada hoy (para no repetirla)
+        q = os.environ.get('PROPIEDAD', '').strip().replace('_', '-')
+        if not re.fullmatch(r'[a-z-]+', q): sys.exit('Falta la pieza a marcar')
+        subir(b'ok', f'marcas/{hoy().isoformat()}-{q}.txt'); print('Marcada como publicada hoy:', q); return
     if pieza not in PIEZAS: sys.exit(f'Pieza desconocida: {pieza}. Opciones: {", ".join(PIEZAS)}')
     f = hoy().isoformat(); marca = f'marcas/{f}-{pieza.replace("_", "-")}.txt'
     armar = os.environ.get('SOLO_ARMAR') == '1'
@@ -763,9 +767,10 @@ def main():
         print('Armado sin publicar.'); return
     if tipo == 'anuncio': publicar_pieza('reel', rutas, archivo, cap, sello, portada_ms='4000')
     else: publicar_pieza(tipo, rutas, archivo, cap, sello)
+    subir(b'ok', marca)  # la marca va enseguida: si algo de lo que sigue falla, la pieza no se repite
     if extra.get('hoy'):  # la propiedad del día: soydueno.com/hoy lleva a ella (para el sticker de enlace de las historias)
-        try: subir(json.dumps({'id': extra['hoy']}).encode(), f'hoy/{f}.json')
-        except Exception as e: print('No se guardó la propiedad del día:', str(e)[:200])
+        try: subir(extra['hoy'].encode(), f'marcas/hoy-{f}.txt')
+        except BaseException as e: print('No se guardó la propiedad del día:', str(e)[:200])
     # Lo que sigue no debe repetir el carrusel si falla: cada parte se intenta una vez y la marca se pone igual.
     if extra.get('reel'):
         try:
@@ -775,7 +780,6 @@ def main():
     for i, h in enumerate(extra.get('historia') or []):
         try: publicar_pieza('historia', fotos_en(f'historia{i}', [h], True), None, None, sello + ('-h' if i == 0 else f'-h{i}'))
         except Exception as e: print('La historia no salió:', str(e)[:300])
-    subir(b'ok', marca)
 
 def datos_anuncio(p):
     """Textos y cifras del anuncio animado. Solo datos reales de la propiedad."""
