@@ -43,7 +43,7 @@ def pedir(url, data=None, headers=None, metodo=None, salir=True):
 
 # ───────── Datos ─────────
 def catalogo():
-    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at,plan,amen,desc,neg,ben'
+    campos = 'id,title,type,price,prd,beds,baths,park,m2,city,sector,fotos,estado,entrega,unidades,status,rev,pso,exc,cats,at,plan,amen,desc,neg,ben,cer'
     L = pedir(f'{SB}/rest/v1/catalogo?select={campos}&order=id', headers={'apikey': CLAVE, 'Authorization': 'Bearer ' + CLAVE})
     fuera = json.load(open(os.path.join(RAIZ, 'redes', 'fuera.json'))).get('ids', {})  # sin fotos buenas todavía
     L = [p for p in L if p.get('fotos') and p.get('status') != 'Vendida' and p['id'] not in fuera]
@@ -387,9 +387,34 @@ def pieza_carrusel_gancho(L, G):
     p = prop_de('carrusel_gancho', L)
     return 'carrusel', carrusel_relato(p) if len(razones(p)) >= 3 else carrusel_de(p), caption(p)
 
+def cercania(p):
+    """El lugar cercano más atractivo (aeropuerto, plaza, universidad…) con sus minutos en carro; solo datos ya calculados del sector."""
+    C = [c for c in (p.get('cer') or []) if isinstance(c, dict) and c.get('min') and c.get('n')]
+    if not C: return None
+    pri = {'cc': 1, 'uni': 2, 'sup': 3, 'hos': 4, 'col': 5, 'aer': 6}
+    A = [c for c in C if c.get('k') == 'aer' and c['min'] <= 12]
+    pri = {'cc': 1, 'sup': 2, 'uni': 3, 'hos': 4, 'col': 5, 'aer': 6}
+    Cer = [c for c in C if c['min'] <= 6]
+    c = A[0] if A else (sorted(Cer, key=lambda c: (pri.get(c.get('k'), 9), c['min']))[0] if Cer else sorted(C, key=lambda c: c['min'])[0])
+    m = int(c['min']); n = c['n']
+    return ((f'A solo {m} minuto' if m <= 10 else f'A {m} minuto') + ('' if m == 1 else 's'), ('del ' + n[3:] if n.startswith('El ') else ('de la ' + n[3:] if n.startswith('La ') else ('del ' + n if n.split()[0] in ('Aeropuerto', 'Hospital', 'Centro', 'Supermercado', 'Mall', 'Politécnico', 'Colegio', 'Instituto') else 'de ' + n))))
+
+def foco(p):
+    """Portada directa tipo anuncio: «Penthouse en venta», cifra grande y la cercanía más fuerte."""
+    cc = cercania(p)
+    if not cc: return None
+    t = 'Penthouse' if 'penthouse' in (p.get('title') or '').lower() else (p.get('type') or 'Propiedad')
+    tt = {'Solar': 'Solar en venta', 'Terreno': 'Terreno en venta', 'Casa': 'Casa en venta', 'Penthouse': 'Penthouse en venta', 'Apartamento': 'Apartamento en venta', 'Villa': 'Villa en venta'}.get(t, t + ' en venta')
+    a = float(p.get('m2') or 0)
+    cifra = (f'{a:,.0f} m²' if a else precio(p).replace('Desde ', ''))
+    if a and p.get('beds') and t in ('Apartamento', 'Penthouse', 'Casa', 'Villa'): cifra = f"{a:,.0f} m² · {p['beds']} hab."
+    return dict(v='foco', foto=p['fotos'][0], titulo=tt, cifra=cifra, cerca1=cc[0], cerca2=cc[1], lugar=lugar(p))
+
 def pieza_carrusel_propiedad(L, G):
     p = prop_de('carrusel_propiedad', L)
-    return 'carrusel', carrusel_de(p), caption(p)
+    S = carrusel_de(p); f = foco(p)
+    if f and k_dia() % 2 == 0: S = [f] + S  # un día sí y otro no, abre con la portada directa
+    return 'carrusel', S[:10], caption(p)
 
 def crece():
     return json.load(open(os.path.join(AQUI, 'crece.json'), encoding='utf-8'))

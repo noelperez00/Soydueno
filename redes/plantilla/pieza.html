@@ -267,6 +267,24 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .fb2 .ey{color:#d9b56a;letter-spacing:.24em}
 .fb2 .big{background:linear-gradient(180deg,#fff 0%,#f6e2ad 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .fb2 .ls{gap:0;border-top:1px solid rgba(217,181,106,.45)}.fb2 .ls div{padding:24px 0;border-bottom:1px solid rgba(217,181,106,.28);font-weight:500}.fb2 .ls svg{color:#d9b56a}
+
+/* Foco: estilo de anuncio directo (título, cifra grande y cercanía), en la línea premium */
+.fc .cv{position:absolute!important;inset:0!important;top:0!important;width:100%!important;height:100%!important;object-fit:cover;filter:saturate(1.08) contrast(1.04)}
+.fcg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,24,38,.55) 0%,rgba(6,24,38,0) 30%,rgba(6,24,38,0) 55%,rgba(6,24,38,.7) 100%)}
+.fc .lg{position:absolute;left:72px;top:72px;height:64px;z-index:3}
+.fct{position:absolute;left:0;right:0;top:300px;display:flex;flex-direction:column;align-items:center;gap:0;z-index:3}
+.h .fct{top:560px}
+.fc1{background:#0c2f48;color:#f0cf86;font-size:64px;font-weight:700;letter-spacing:-.01em;padding:14px 44px;border-radius:22px 22px 0 0;box-shadow:0 10px 30px rgba(0,0,0,.35);border:2px solid #d9b56a;border-bottom:0}
+.fc2{background:#fff;color:#0c2f48;font-size:118px;font-weight:800;letter-spacing:-.04em;line-height:1;padding:16px 52px 22px;border-radius:26px;box-shadow:0 14px 36px rgba(0,0,0,.35);margin-top:-4px}
+.fcb{position:absolute;left:70px;right:70px;bottom:150px;display:flex;align-items:center;gap:26px;background:#fff;border-radius:999px;padding:22px 40px 22px 26px;box-shadow:0 14px 36px rgba(0,0,0,.35);z-index:3;border:3px solid #d9b56a}
+.h .fcb{bottom:360px}
+.fcp{flex:none;width:96px;height:96px;border-radius:50%;background:#0c2f48;color:#f0cf86;display:grid;place-items:center}
+.fcp svg{width:54px;height:54px}
+.fcx{display:flex;flex-direction:column;line-height:1.05}
+.fcx b{font-size:58px;font-weight:800;color:#0c2f48;letter-spacing:-.02em}
+.fcx small{font-size:38px;font-weight:600;color:#9a7630;margin-top:6px}
+.fcz{position:absolute;left:0;right:0;bottom:84px;text-align:center;font-size:30px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6);z-index:3}
+.h .fcz{bottom:290px}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -280,6 +298,10 @@ const FI = () => (D.banda ? `<div class="fb">${D.bandaLogo ? `<img src="${e(D.ba
 const cls = h => 's ' + (h ? 'h' : 'f') + (h && D.firma ? ' fm' : '') + (h && D.banda ? ' fbm' : '');
 const sp = p => (p.specs || []).length ? `<div class="sp">${p.specs.map(([v, t]) => `<div><b>${e(v)}</b>${e(t)}</div>`).join('')}</div>` : '<div></div>';
 const V = {
+  foco: (p, h) => `<div class="${cls(h)} fc"><img class="cv" src="${e(p.foto)}"><div class="fcg"></div><img class="lg" src="logo_blanco.svg">
+    <div class="fct"><span class="fc1">${e(p.titulo)}</span><span class="fc2">${e(p.cifra)}</span></div>
+    <div class="fcb"><span class="fcp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="fcx"><b>${e(p.cerca1)}</b><small>${e(p.cerca2)}</small></span></div>
+    <div class="fcz">${e(p.lugar)}</div></div>`,
   portada: (p, h) => `<div class="${cls(h)} pz"><img class="cv" src="${e(p.foto)}"><div class="gr"></div><img class="lg" src="logo_blanco.svg"><span class="wb2">soydueno.com</span>
     ${p.nueva || p.chip || p.urg ? `<div class="tg">${p.nueva ? '<span class="nv">Nueva propiedad</span>' : ''}${p.urg && !(p.gancho || '').startsWith(p.urg) ? `<span class="ur">${e(p.urg)}</span>` : ''}${p.chip ? `<span class="${p.chipc || ''}">${e(p.chip)}</span>` : ''}</div>` : ''}
     <div class="bx">${p.gancho ? `<div class="gc">${e(p.gancho)}</div>` : ''}<div class="ey">${e(p.ey || 'En venta')}</div><h1>${e(p.titulo)}</h1><div class="lu">${e(p.lugar)}</div>${sp(p)}
