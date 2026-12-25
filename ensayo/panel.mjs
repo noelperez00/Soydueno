@@ -5,5 +5,5 @@ const y=await pg.evaluate(()=>document.querySelector('#hqk').getBoundingClientRe
 await pg.screenshot({path:'cap/pl1.jpg',quality:65});
 await pg.click('.kpd summary');await pg.waitForTimeout(400);await pg.screenshot({path:'cap/pl2.jpg',quality:65});
 await pg.click('.kpz button[data-x="30"]');await pg.waitForTimeout(800);
-console.log('R',await pg.evaluate(()=>[document.querySelector('#kPzT').innerText,document.querySelector('.kpd').open,document.querySelector('#kMx').innerText,document.querySelector('#kD').innerText]));
+console.log('R '+JSON.stringify(await pg.evaluate(()=>[document.querySelector('#kPzT').innerText,document.querySelector('.kpd').open,document.querySelector('#kMx').innerText,document.querySelector('#kD').innerText])));
 console.log('R errores',err.length,err.join('/'));await b.close();
