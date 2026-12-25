@@ -1,10 +1,7 @@
 import {chromium,devices} from 'playwright';import fs from 'fs';
 const b=await chromium.launch();fs.mkdirSync('cap',{recursive:true});const m=await b.newContext({...devices['iPhone 13']});const pg=await m.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const err=[];pg.on('pageerror',e=>err.push(e.message));
-await pg.goto('https://soydueno.com/propiedad/vivalty-luxury-tower?v='+Date.now(),{waitUntil:'networkidle'});await pg.waitForTimeout(3000);
-const st=()=>pg.evaluate(()=>[document.querySelector('#cTb')?.innerText.replace(/\s+/g,' '),document.querySelector('#cT').value,document.querySelector('#cC').innerText,document.querySelector('.tbr.on b')?.innerText||'-']);
-console.log('R inicio '+JSON.stringify(await st()));
-const y=await pg.evaluate(()=>document.querySelector('#cT').getBoundingClientRect().top+scrollY-200);await pg.evaluate(v=>scrollTo(0,v),y);await pg.waitForTimeout(500);await pg.screenshot({path:'cap/b0.jpg',quality:65});
-await pg.click('.tbr:nth-child(2)');await pg.waitForTimeout(1200);console.log('R banco '+JSON.stringify(await st()));
-await pg.evaluate(v=>scrollTo(0,v),y);await pg.waitForTimeout(500);await pg.screenshot({path:'cap/b1.jpg',quality:65});
-await pg.click('#cTb button');await pg.waitForTimeout(1200);console.log('R promedio '+JSON.stringify(await st()));
-console.log('R errores',err.length,err.join('/'));await b.close();
+await pg.goto('https://soydueno.com/?v='+Date.now(),{waitUntil:'networkidle'});await pg.waitForTimeout(1500);
+await pg.click('[data-a="menu"]');await pg.waitForTimeout(700);await pg.screenshot({path:'cap/mn.jpg',quality:65});
+await pg.click('#mn [data-a="asesor"]');await pg.waitForTimeout(900);await pg.screenshot({path:'cap/as.jpg',quality:65});
+const r=await pg.evaluate(()=>{const d=document.querySelector('dialog[open]');return d?d.outerHTML.slice(0,700):'none'});console.log('R '+r.replace(/\n/g,' '));
+console.log('R errores',err.length);await b.close();
