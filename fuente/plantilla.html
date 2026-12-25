@@ -755,6 +755,20 @@ body:has(#mb:not([hidden])) #asb{display:none}
 .ra .cfx{width:150px!important;flex:none}
 .ra .cf input{min-height:38px!important;height:38px;font-size:15px!important;padding:0 40px 0 12px!important;border-radius:8px!important}
 .ra .cfx i{font-size:12px!important}
+
+/* Resultado del alquiler en línea premium */
+.ra .rad{background:#fff!important;border:1px solid #e9e2d0;border-radius:10px;padding:0 14px!important;gap:0!important;margin-top:12px}
+.ra .rad>div{background:none!important;padding:10px 0!important;border-radius:0!important;border-top:1px solid #f0ead9}
+.ra .rad>div:first-child{border-top:0}
+.ra .rad dt{font-size:13px;color:#4b5563}
+.ra .rad dd{color:#0c2f48!important;font-size:16px!important}
+.ra .rad .rap{color:#9a7630!important}
+.ra .rfd{font-size:14px;color:#4b5563;margin:12px 0 0}
+.ra .rbo{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ra .rbo .b.p{background:#0c2f48!important;border-color:#0c2f48!important;min-height:40px!important;font-size:14px}
+.ra .rbo .wa{min-height:40px!important;font-size:14px;border-color:#e3cf9f!important}
+.ra details summary{color:#9a7630!important}
+.ra details summary svg{color:#9a7630}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="logo">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><a href="/guias">Guías</a><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
@@ -934,7 +948,7 @@ const alqE=(id,ms)=>{clearTimeout(alqT);alqT=setTimeout(()=>{const s='#'+id;if(!
  else{ancla(s,raFicha);if(v)evD('alquiler_comparado',{alquiler:Math.round(v),moneda:SIM.mon,lugar:'ficha'},P?.id||'')}},ms)};
 const raH=()=>`<section class="sx ap ra rac" id="ra"><h2>Compare su alquiler con una cuota</h2><div class="rab"><label class="cf"><span>Su alquiler al mes</span><span class="cfx"><input id="rA" class="num" inputmode="numeric" autocomplete="off" placeholder="0" value="${aVal()}"><i>${enRD()?'RD$':'US$'}</i></span></label><div id="rR" class="rar" aria-live="polite"></div></div></section>`;
 const raSup=x=>`<details class="rsu"><summary>${ic('info')}Cómo lo calculamos</summary>${x}<p>Supuestos: tasa ${tasaT()} (promedio ponderado de ${TP.n} bancos y asociaciones, ${mes(TP.pe)}, Superintendencia de Bancos). No incluye seguros, impuestos, mantenimiento ni gastos de cierre, y el alquiler se toma sin aumentos. Es una estimación, no una oferta de crédito.</p></details>`;
-let RAX='',RAM=0;function raCasa(){const e=$('#rR');if(!e)return;const a=ALQ,n=SIM.pl*12;if(!a){e.innerHTML='';return}const K=kMax(a,n),Pm=SIM.mi>0?K+SIM.mi:K/(1-SIM.ini/100),m=V.filter(p=>+val(p)>0&&!p.rent&&cuP(p)<=a+.005).length;RAM=m;
+let RAX='',RAM=0;function raCasa(){const e=$('#rR');if(!e)return;const a=ALQ,n=SIM.pl*12;if(!a){e.innerHTML='';return}const K=kMax(a,n),Pm=SIM.mi>0?K+SIM.mi:K/(1-SIM.ini/100),m=V.filter(p=>+val(p)>0&&!p.rent&&cuP(p)>0&&cuP(p)<=a+.005).length;RAM=m;
  e.innerHTML=`<dl class="rad num"><div><dt>Préstamo que cubre ese pago</dt><dd>${enM(K)}</dd></div><div><dt>Propiedad de hasta</dt><dd class="rap">${enM(Pm)}</dd></div><div><dt>Inicial de ${iniT()}</dt><dd>${enM(Pm-K)}</dd></div></dl>${(x=>{RAX=x?.id||'';return x?`<p class="rfd">La más cercana es ${esc(x.title)}: ${enM(cuP(x))} al mes, ${Math.abs(cuP(x)-a)<=a*.05?'similar a su alquiler':cuP(x)>a?`${enM(cuP(x)-a)} más que su alquiler`:`${enM(a-cuP(x))} menos que su alquiler`}.</p>`:''})(V.filter(p=>cuP(p)>0&&!p.rent).sort((p,q)=>Math.abs(cuP(p)-a)-Math.abs(cuP(q)-a))[0])}<div class="rbo">${m||RAX?`<button class="b p" data-a="raV">${m?`Ver ${m} ${m===1?'propiedad':'propiedades'} con esa cuota`:'Ver la más cercana'}</button>`:''}${phone?`<a class="b wa wsm" data-wq="1" target="_blank" rel="noopener" href="${wa(`Buenas. Pago ${enM(a)} de alquiler al mes y quiero comprar con una cuota parecida (inicial ${iniT()}, ${SIM.pl} años, tasa referencial ${tasaT()}). ¿Me ayudan a precalificar?`)}">${WA}Precalificar</a>`:''}</div>${raSup(`<p>Préstamo = pago × (1 − (1 + r)<sup>−n</sup>) ÷ r, con r = ${tasaT()} ÷ 12 y n = ${n} meses (${SIM.pl} años). Precio = préstamo + inicial.</p>`)}`}
 const raF=p=>!+val(p)||p.rent?'':`<section class="ra" id="raf"><h2>Su alquiler contra esta cuota</h2><div class="rab rfb"><label class="cf"><span>Su alquiler al mes</span><span class="cfx"><input id="rF" class="num" inputmode="numeric" autocomplete="off" placeholder="0" value="${aVal()}"><i>${enRD()?'RD$':'US$'}</i></span></label><div id="rFR" class="rar" aria-live="polite"></div></div></section>`;
 function raFicha(){const e=$('#rFR');if(!e||!CAL)return;const a=ALQ,{c}=CAL;if(!c){e.innerHTML='';return}if(!a){e.innerHTML=`<div class="rfx"><b class="num">${enM(c)}</b><small>Cuota al mes</small></div>`;return}const d=c-a;
