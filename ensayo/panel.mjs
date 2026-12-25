@@ -1,9 +1,8 @@
-import {chromium,devices} from 'playwright';import fs from 'fs';
-const b=await chromium.launch();fs.mkdirSync('cap',{recursive:true});const m=await b.newContext({...devices['iPhone 13']});const pg=await m.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const err=[];pg.on('pageerror',e=>err.push(e.message));
-await pg.goto('https://soydueno.com/?v='+Date.now(),{waitUntil:'networkidle'});await pg.waitForTimeout(1500);
-const y=await pg.evaluate(()=>document.querySelector('#hqk').getBoundingClientRect().top+scrollY-90);await pg.evaluate(v=>scrollTo(0,v),y);await pg.waitForTimeout(600);
-await pg.screenshot({path:'cap/pl1.jpg',quality:65});
-await pg.click('.kpd summary');await pg.waitForTimeout(400);await pg.screenshot({path:'cap/pl2.jpg',quality:65});
-await pg.click('.kpz button[data-x="30"]');await pg.waitForTimeout(800);
-console.log('R '+JSON.stringify(await pg.evaluate(()=>[document.querySelector('#kPzT').innerText,document.querySelector('.kpd').open,document.querySelector('#kMx').innerText,document.querySelector('#kD').innerText])));
-console.log('R errores',err.length,err.join('/'));await b.close();
+import {chromium,devices} from 'playwright';
+const b=await chromium.launch();const m=await b.newContext({...devices['iPhone 13']});const pg=await m.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
+await pg.goto('https://soydueno.com/propiedad/penthouse-cerro-alto?v='+Date.now(),{waitUntil:'networkidle'});await pg.waitForTimeout(2500);
+for(const sel of ['body']){}
+const r=await pg.evaluate(()=>{const W=document.documentElement.clientWidth;const o=[];document.querySelectorAll('body *').forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.right>W+1){let p=e.parentElement,clip=false;while(p&&p!==document.body){const cs=getComputedStyle(p);if(/(auto|scroll|hidden|clip)/.test(cs.overflowX)){clip=true;break}p=p.parentElement}if(!clip)o.push(e.tagName+'.'+String(e.className).slice(0,40)+' r='+Math.round(q.right)+' w='+Math.round(q.width))}});return [W,document.documentElement.scrollWidth,o.slice(0,12)]});
+console.log('R '+JSON.stringify(r));
+const s=await pg.evaluate(()=>{const s=[...document.querySelectorAll('script')].map(x=>x.textContent).join('\n');const i=s.indexOf('const calcula');return s.slice(i,i+1200)});console.log('R CAL '+s.replace(/\n/g,' '));
+await b.close();
