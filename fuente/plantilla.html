@@ -713,6 +713,22 @@ body:has(#mb:not([hidden])) #asb{display:none}
 .gdc b{font-size:14px!important;font-weight:600;line-height:1.25;color:#0c2f48;min-height:2.5em}
 .gdc small{display:inline-flex!important;align-items:center;gap:3px;font-size:12px!important;font-weight:600;color:#9a7630!important;margin-top:auto}
 .gdc small svg{width:13px!important;height:13px!important;color:#9a7630}
+
+/* Alquiler y Vender con línea premium */
+.ra{background:#faf6ec;border:1px solid #e9e2d0;border-radius:14px;padding:18px!important}
+.ra h2{font-size:18px!important;position:relative;padding-left:14px}
+.ra h2:before{content:'';position:absolute;left:0;top:15%;bottom:15%;width:3px;border-radius:2px;background:linear-gradient(#d9b56a,#b08a3e)}
+.ra .rab{border:0!important;background:none!important;padding:0!important;box-shadow:none!important}
+.ra .cf>span:first-child{color:#9a7630!important;font-size:11px!important;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.ra .cf input{background:#fff!important;border:1px solid #e3cf9f!important;font-weight:600}
+.ra .cf input:focus{outline:2px solid #d9b56a;outline-offset:0}
+.vnp{background:radial-gradient(120% 90% at 100% 0,rgba(217,181,106,.18),transparent 55%),linear-gradient(160deg,#0c2f48,#061826)!important;border:1px solid rgba(217,181,106,.35)!important;border-radius:14px!important}
+.vnp h2{font-size:22px!important}
+.vnp .vnh p{color:#c3d2de!important}
+.vnl{color:#f0cf86!important;text-decoration-color:rgba(240,207,134,.5)!important}
+.vnl svg{color:#f0cf86}
+.vnb{background:#d9b56a!important;color:#061826!important;border-color:#d9b56a!important;font-weight:700}
+.vnb .i,.vnb svg{color:#061826}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="logo">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><a href="/guias">Guías</a><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
