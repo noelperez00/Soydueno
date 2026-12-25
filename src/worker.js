@@ -192,7 +192,7 @@ ${D.P||'Sin propiedades publicadas.'}
 
 Tasas hipotecarias (Superintendencia de Bancos, promedio ponderado): préstamos en dólares ${D.tU} %, en pesos ${D.tD} %. Las más bajas: ${D.top}
 Cooperativas (tasas que publican o aproximadas): ${D.coop||'sin datos'}.
-${D.fx?`Tasa del dólar de referencia (Panora Exchange): RD$${D.fx.toFixed(2)}.`:''}
+${D.fx?`Tasa del dólar de referencia: RD$${D.fx.toFixed(2)}.`:''}
 ${pid?`El cliente está viendo la propiedad con id ${pid}.`:''}`;
   try{
     const r=await env.AI.run(AIM,{messages:[{role:'system',content:S},...M],max_tokens:450,temperature:.2});
