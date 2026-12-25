@@ -641,6 +641,36 @@ body:has(#mb:not([hidden])) #asb{display:none}
 .cel .cen b{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13px;line-height:1.25;min-height:2.5em}
 .cel .cen small{margin-top:2px}
 .cel .ce0{flex:0 0 152px;height:112px;border:0!important;border-radius:10px}
+
+/* Calculadora de la ficha premium: tarjeta azul profundo, cifra en dorado, compacta */
+.cal .clg{background:radial-gradient(120% 80% at 100% 0,rgba(217,181,106,.16),transparent 55%),linear-gradient(160deg,#0c2f48,#061826)!important;border:1px solid rgba(217,181,106,.35)!important;color:#fff;padding:18px!important;gap:16px!important;border-radius:14px!important}
+.cal .clf{gap:12px!important}
+.cal .cf>span:first-child{color:#c3d2de!important;font-size:11px!important;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.cal .cf>span:first-child output{color:#fff;letter-spacing:0;text-transform:none;font-size:15px;font-weight:700}
+.cal .cf input:not([type=range]){background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important;min-height:42px!important;font-size:16px!important;font-weight:600}
+.cal .cfx i{color:#9fb6c9!important}
+.cal .chs button{background:transparent!important;border:1px solid rgba(255,255,255,.2)!important;color:#dbe7f1!important;min-height:34px!important;font-size:12px!important}
+.cal .chs button[aria-pressed=true]{background:#fff!important;color:#0c2f48!important;border-color:#fff!important}
+.cal input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:30px}
+.cal input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#d9b56a,#f6e2ad)}
+.cal input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #d9b56a;margin-top:-9px;box-shadow:0 2px 8px #0006}
+.cal input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:#d9b56a}
+.cal input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #d9b56a}
+.cal .tip{color:#c3d2de}.cal .tpx{color:#dbe7f1}
+.cal .clr{background:rgba(255,255,255,.04)!important;border:1px solid rgba(217,181,106,.35)!important;padding:14px 16px!important}
+.cal .clr>span{color:#d9b56a!important;letter-spacing:.14em;text-transform:uppercase;font-size:11px!important;font-weight:600}
+.cal #cC{background:linear-gradient(180deg,#f8e6b4,#d9b56a);-webkit-background-clip:text;background-clip:text;color:transparent!important;font-size:36px!important}
+.cal .clr small,.cal .cfxr{color:#9fb6c9!important}
+.cal .clr dl{border-top-color:rgba(255,255,255,.12)!important}
+.cal .clr dt{color:#9fb6c9!important}.cal .clr dd{color:#fff!important}
+/* Mejores tasas: filas limpias, sin círculos, la mejor tasa en dorado */
+.tbl{border-color:#e9e2d0!important;border-radius:10px!important}
+.tbr{min-height:52px!important;border-bottom-color:#f0ead9!important}
+.tbk{background:transparent!important;color:#a8823a!important;box-shadow:inset 0 0 0 1px #e3cf9f;font-weight:600!important}
+.tbt{color:#0c2f48!important}
+.tbr:first-child .tbt{color:#9a7630!important}
+.tbm{background:#f5f1e6!important}
+.tbv{color:#9a7630!important;border-color:#e9e2d0!important}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ICO}}</svg>
 <header><div class="w"><a href="/" aria-label="Soy Dueño, inicio" data-a="logo">{{LOGO}}</a><nav class="nv" aria-label="Menú principal"><button data-a="todas">Comprar</button><button data-a="vender">Vender</button><button data-a="mapaT">Mapa</button><button data-a="comoV">Cómo funciona</button><a href="/guias">Guías</a><button data-a="asesor">Asesores</button></nav><span class="hb"><button class="hin" data-a="entrarB">Iniciar sesión</button><button class="hre" data-a="registro">Regístrese</button><button class="cu" id="cu" data-a="cuenta" aria-label="Mi cuenta" hidden></button><button class="mn" data-a="menu" aria-label="Abrir el menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button></span></div></header>
 <main><div class="w" id="v"></div></main><div id="mb" hidden></div>
