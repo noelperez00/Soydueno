@@ -501,7 +501,7 @@ def pieza_historia_noche(L, G):
     p = prop_de('historia_noche', L)
     if disp(p):
         return 'historia', [dict(v='datos', k='Disponibles hoy', titulo=p['title'], lugar=lugar(p), datos=[],
-                                 unidades=[dict(n=u['n'], p=usd(u['p'])) for u in disp(p)[:9]], nota=nota(p))], None
+                                 unidades=[dict(n=u['n'], p=usd(u['p'])) for u in disp(p)[:6]], nota=nota(p), foto=p['fotos'][0])], None
     return 'historia', [portada(p)], None
 
 

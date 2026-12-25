@@ -230,6 +230,21 @@ img.cv{position:absolute;left:0;top:0;width:100%;object-fit:cover}
 .dx .tb{background:rgba(255,255,255,.05);border:1px solid rgba(217,181,106,.4);border-radius:6px}
 .dx .tb .r{border-top-color:rgba(217,181,106,.22);color:#fff}.dx .tb .r span{color:#c3d2de}.dx .tb .hd{color:#d9b56a}
 .dx .nt{color:#a9bccc}
+
+/* Historia premium de disponibilidad: foto arriba, unidades en vidrio, precios en dorado */
+.h.dx .vlb{background:linear-gradient(180deg,rgba(6,24,38,.35) 0%,rgba(6,24,38,.35) 22%,rgba(6,24,38,.88) 46%,#061826 64%)}
+.h.dx .pl{position:absolute;left:0;right:0;bottom:300px;padding:0 84px}
+.h.dx .ey{font-size:28px}
+.h.dx .pl h2{font-size:100px;letter-spacing:-.03em;text-shadow:0 4px 30px rgba(0,0,0,.4)}
+.h.dx .pl .lu{font-size:38px;margin-top:16px}
+.h.dx .tb{margin-top:60px;backdrop-filter:blur(8px)}
+.h.dx .tb .r{padding:36px 40px;font-size:40px}
+.h.dx .tb .r b{color:#f0cf86;font-size:48px;font-weight:700}
+.h.dx .tb .hd{font-size:24px;padding:26px 40px}
+.h.dx .lgp{left:84px;right:auto;top:230px;bottom:auto;height:80px}
+.h.dx .nt{left:84px;right:84px;bottom:200px;font-size:22px;text-align:center}
+.wa3{display:inline-flex;align-items:center;gap:16px;margin-top:48px;height:84px;padding:0 34px;border-radius:12px;background:#157347;color:#fff;font-size:34px;font-weight:700}
+.wa3 svg{width:38px;height:38px}
 </style></head>
 <body><div id="r"></div>
 <script>
@@ -257,7 +272,7 @@ const V = {
   datos: (p, h) => `<div class="${cls(h)} ${p.foto ? 'dk dx' : 'wb'}">${p.foto ? `<img class="cv lxb" src="${e(p.foto)}"><div class="vlb"></div>` : ''}<div class="pl"><div class="ey">${e(p.k || 'Ficha')}</div><h2>${e(p.titulo)}</h2><div class="lu">${e(p.lugar)}</div>
     ${p.datos?.length ? `<div class="tb">${p.datos.map(([a, b]) => `<div class="r"><span>${e(a)}</span><b>${e(b)}</b></div>`).join('')}</div>` : ''}
     ${p.unidades?.length ? `<div class="tb"><div class="hd r"><span>Unidades disponibles</span><span>Precio</span></div>${p.unidades.map(u => `<div class="r"><span>${e(u.n)}</span><b>${e(u.p)}</b></div>`).join('')}</div>` : ''}
-    </div>${p.nota ? `<div class="nt">${e(p.nota)}</div>` : ''}<img class="lgp" src="${p.foto ? 'logo_blanco.svg' : 'logo_azul.svg'}"></div>`,
+    ${p.foto && h ? `<div class="wa3">${WA}<span>Escríbanos · 809-857-6995</span></div>` : ''}</div>${p.nota ? `<div class="nt">${e(p.nota)}</div>` : ''}<img class="lgp" src="${p.foto ? 'logo_blanco.svg' : 'logo_azul.svg'}"></div>`,
   cta: (p, h) => p.foto ? `<div class="${cls(h)} lx"><img class="cv" src="${e(p.foto)}"><div class="vl"></div><div class="mc"></div><div class="in"><img class="lgx" src="logo_blanco.svg"><div class="ctw"><div class="eg">Soy Dueño</div><h2>${e(p.titulo || 'Agende su visita hoy.')}</h2><div class="ld">${e(p.texto || 'Le acompañamos con el banco, el abogado y hasta la firma.')}</div><div style="margin-top:56px"><span class="wa2">${WA}809-857-6995</span></div><div class="web">Fotos, planos y su cuota en <b>soydueno.com</b></div></div></div></div>` : `<div class="${cls(h)}"><div class="ct"><img class="lgc" src="logo_azul.svg"><h2>${e(p.titulo || 'Agende su visita hoy.')}</h2><p>${e(p.texto || 'Le acompañamos con el banco, el abogado y hasta la firma.')}</p>
     <div class="wa">${WA}Escríbanos: 809-857-6995</div><div class="bt"><div>${WEB}<span><small>Fotos, planos y su cuota</small>soydueno.com</span></div></div></div></div>`,
   guia: (p, h) => p.foto ? `<div class="${cls(h)} lx"><img class="cv" src="${e(p.foto)}"><div class="vl"></div><div class="mc"></div><div class="in"><div class="eg">${e(p.ey)}</div><h2>${p.oro ? e(p.titulo).replace(e(p.oro), `<em>${e(p.oro)}</em>`) : e(p.titulo)}</h2><div class="ln2"></div><div class="ld">${e(p.texto)}</div><div class="pie"><span class="sw2">${e(p.sw || 'Deslice')} →</span><img src="logo_blanco.svg"></div></div></div>` : `<div class="${cls(h)} ${p.oscuro ? 'dk' : 'wb'}"><div class="gp"><div class="ey">${e(p.ey || 'Guía del comprador')}</div><h2>${e(p.titulo)}</h2><div class="ln"></div><p>${e(p.texto)}</p><div class="sw">${e(p.sw || 'Deslice para ver lo esencial')}</div></div><img class="lgb" src="${p.oscuro ? 'logo_blanco.svg' : 'logo_azul.svg'}"></div>`,
