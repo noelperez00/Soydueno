@@ -348,8 +348,7 @@ def razones(p):
     if p.get('estado') == 'Lista': R.append(('', 'Lista para entregar', ': se muda sin esperar la obra'))
     elif entrega(p): R.append(('Entrega prevista para ', entrega(p), ''))
     if urgencia(p): R.append(('', urgencia(p), ''))
-    for a in (p.get('amen') or [])[:6]:
-        if isinstance(a, str) and a.strip() and len(R) < 6: R.append(('', a.strip(), ''))
+    # Las amenidades no van una por foto: no sabemos qué muestra cada foto. Van juntas en su propia lámina.
     if p.get('neg'): R.append(('Precio ', 'negociable', ''))
     vis, out = set(), []
     for x in R:
@@ -379,13 +378,19 @@ def carrusel_relato(p):
     R = razones(p)
     for i, r in enumerate(R):
         S.append(dict(v='razon', foto=F[i % len(F)], n=i + 1, total=len(R), pre=r[0], hl=r[1], post=r[2]))
+    A = amenidades(p)
+    if len(A) >= 2: S.append(dict(v='puntos', foto=p['fotos'][0], ey='Amenidades', titulo=p['title'], puntos=A))
+    for f in F[len(R):len(R) + 2]: S.append(dict(v='foto', foto=f))
     if plan_slide(p): S.append(plan_slide(p))
     S.append(dict(v='cta'))
     return S[:10]
 
+def amenidades(p):
+    return [a.strip() for a in (p.get('amen') or []) if isinstance(a, str) and a.strip()][:6]
+
 def pieza_carrusel_gancho(L, G):
     p = prop_de('carrusel_gancho', L)
-    return 'carrusel', carrusel_relato(p) if len(razones(p)) >= 3 else carrusel_de(p), caption(p)
+    return 'carrusel', carrusel_relato(p) if len(razones(p)) + (len(amenidades(p)) >= 2) >= 3 else carrusel_de(p), caption(p)
 
 def cercania(p):
     """El lugar cercano más atractivo (aeropuerto, plaza, universidad…) con sus minutos en carro; solo datos ya calculados del sector."""
