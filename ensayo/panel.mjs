@@ -1,6 +1,6 @@
 import {chromium,devices} from 'playwright';
 const b=await chromium.launch();const m=await b.newContext({...devices['iPhone 13']});const pg=await m.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});const err=[];pg.on('pageerror',e=>err.push(e.message));
-const busca=async q=>{await pg.click('#bq');await pg.fill('#bq','');await pg.keyboard.type(q,{delay:50});await pg.waitForTimeout(700);const s=await pg.evaluate(()=>[...document.querySelectorAll('[role=option]')].length);await pg.keyboard.press('Enter');await pg.waitForTimeout(1500);return [q,s,location.pathname,await pg.evaluate(()=>[location.pathname,document.body.className,document.querySelector('#lh')?.innerText])]};
+const busca=async q=>{await pg.click('#bq');await pg.fill('#bq','');await pg.keyboard.type(q,{delay:50});await pg.waitForTimeout(700);const s=await pg.evaluate(()=>[...document.querySelectorAll('[role=option]')].length);await pg.keyboard.press('Enter');await pg.waitForTimeout(1500);return [q,s,await pg.evaluate(()=>[location.pathname,document.body.className,document.querySelector('#lh')?.innerText])]};
 await pg.goto('https://soydueno.com/',{waitUntil:'networkidle'});await pg.waitForTimeout(1200);
 console.log('R1 '+JSON.stringify(await busca('Cerro Alto')));
 await pg.goBack();await pg.waitForTimeout(1500);console.log('R atras '+JSON.stringify(await pg.evaluate(()=>[location.pathname,document.body.className,document.querySelector('#bq')?.value])));
