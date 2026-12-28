@@ -419,7 +419,7 @@ Deno.serve(async (req) => {
       if (d.accion !== 'ver') throw new Aviso('Complete primero los datos de su propiedad.');
       if (!al.abierto) { await sb.from('altas').update({ abierto: new Date().toISOString() }).eq('id', al.id); }
       const { data: e } = await sb.from('ajustes_internos').select('doc').eq('id', 1).single(), { data: w } = await sb.from('ajustes').select('whatsapp').eq('id', 1).single();
-      return out({ estado: 'Alta', prueba: !!al.prueba, cuenta: !!al.usuario, correoCuenta: al.correo ?? '', propietario: al.nombre, tipo: al.tipo, dias: al.dias, comision: +al.comision, empresa: { legal: e?.doc?.legal ?? 'Soy Dueño', whatsapp: w?.whatsapp ?? '' }, ficha: await ficha() });
+      return out({ estado: 'Alta', prueba: !!al.prueba, cuenta: !!al.usuario, correoCuenta: al.correo ?? '', propietario: al.nombre, razon: al.razon ?? '', tipo: al.tipo, dias: al.dias, comision: +al.comision, empresa: { legal: e?.doc?.legal ?? 'Soy Dueño', whatsapp: w?.whatsapp ?? '' }, ficha: await ficha() });
     }
     if (c.estado === 'Anulado') throw new Aviso('Este contrato fue anulado. Pida uno nuevo a Soy Dueño.', 410);
     const abierto = ['Enviado', 'Por firmar'].includes(c.estado);
@@ -427,7 +427,7 @@ Deno.serve(async (req) => {
     const vista = async (k = c) => {
       const { data: f } = await sb.from('contrato_firmas').select('orden,nombre,papel,documento,trazo,huella,creado,ip,telefono').eq('contrato_id', k.id).order('orden');
       const { data: p } = k.propiedad_id ? await sb.from('propiedades').select('fotos').eq('id', k.propiedad_id).maybeSingle() : { data: null };
-      return { ...(al ? { cuenta: !!al.usuario, correoCuenta: al.correo ?? '' } : {}), numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, moneda: k.moneda ?? 'USD', prueba: !!k.prueba, propietario: k.propietario, propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
+      return { ...(al ? { cuenta: !!al.usuario, correoCuenta: al.correo ?? '' } : {}), numero: numero(k), id: k.propiedad_id, tipo: k.tipo, estado: k.estado, dias: k.dias, comision: +k.comision, precio: +k.precio, moneda: k.moneda ?? 'USD', prueba: !!k.prueba, propietario: k.propietario, razon: k.razon ?? '', propiedad: k.propiedad, foto: p?.fotos?.[0] ?? '', empresa: { legal: k.empresa.legal, rep: k.empresa.rep, whatsapp: k.empresa.whatsapp },
         texto: k.texto, huella: k.huella, datos: abierto ? k.datos : undefined, correo: abierto ? al?.correo || undefined : undefined, conSms: abierto && !!(await exige()), sms: !!k.datos?.sms, firmantes: k.firmantes.map((x: { nombre: string; papel: string; telefono?: string }) => ({ nombre: x.nombre, papel: x.papel, tel: String(x.telefono ?? '').slice(-4) })), ficha: al && abierto && !(f ?? []).length ? await ficha() : undefined, firmas: (f ?? []).map((x) => ({ ...x, telefono: x.telefono.slice(-4) })), creado: k.creado, firmado: k.firmado, inicio: k.inicio, fin: k.fin,
         informe: ['Firmado', 'Terminado'].includes(k.estado) ? await rpc('informe_propietario', { p_contrato: k.id }) : null };
     };
@@ -442,11 +442,13 @@ Deno.serve(async (req) => {
     if (d.accion === 'datos') {
       if (!abierto) throw new Aviso('Este contrato ya no se puede completar.');
       const x = d.datos ?? {}, uno = (v: unknown, l: string[], m: string) => { if (!l.includes(String(v))) throw new Aviso(m); return String(v); }, req_ = (v: unknown, m: string, n = 3, k = 160) => { const t = tx(v, k); if (t.length < n) throw new Aviso(m); return may(t); };
-      const t: Record<string, unknown> & { civil: string; calidad: string; copropietario?: Record<string, string> } = { nombre: nom(req_(x.nombre, 'Escriba su nombre completo.', 5, 80)), tipoDoc: uno(x.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', civil: uno(x.civil, CIVIL, 'Elija su estado civil.'), calidad: uno(x.calidad, CAL, 'Elija en qué calidad firma.'), domicilio: req_(x.domicilio, 'Escriba su domicilio.', 5), direccion: req_(x.direccion, 'Escriba la dirección del inmueble.', 5), matricula: tx(x.matricula, 40), cargas: tx(x.cargas, 300), correo: mail(x.correo), sms: !!(await exige()) };
+      const rz = String(c.razon ?? '').trim(), rnc = String(x.rnc ?? '').replace(/\D/g, '');
+      if (rz && !/^\d{9}$/.test(rnc) && !/^\d{11}$/.test(rnc)) throw new Aviso('Revise el RNC de la empresa: son 9 dígitos.');
+      const t: Record<string, unknown> & { civil: string; calidad: string; copropietario?: Record<string, string> } = { nombre: nom(req_(x.nombre, rz ? 'Escriba el nombre completo del representante.' : 'Escriba su nombre completo.', 5, 80)), tipoDoc: uno(x.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', civil: rz ? '' : uno(x.civil, CIVIL, 'Elija su estado civil.'), calidad: rz ? CAL[3] : uno(x.calidad, CAL, 'Elija en qué calidad firma.'), ...(rz ? { razon: rz, rnc: rnc.length === 9 ? rnc.replace(/(\d)(\d{2})(\d{5})(\d)/, '$1-$2-$3-$4') : rnc.replace(/(\d{3})(\d{7})(\d)/, '$1-$2-$3') } : {}), domicilio: req_(x.domicilio, rz ? 'Escriba la dirección de la empresa.' : 'Escriba su domicilio.', 5), direccion: req_(x.direccion, 'Escriba la dirección del inmueble.', 5), matricula: tx(x.matricula, 40), cargas: tx(x.cargas, 300), correo: mail(x.correo), sms: !!(await exige()) };
       t.documento = doc(t.tipoDoc as string, String(x.documento ?? ''));
       const F: Record<string, unknown>[] = [{ nombre: t.nombre, documento: t.documento, papel: t.calidad, telefono: c.telefono }];
       const par = t.civil === CIVIL[1], cop = t.calidad === CAL[1];
-      if ((par && t.calidad !== CAL[2] && t.calidad !== CAL[3]) || cop) {
+      if (!rz && ((par && t.calidad !== CAL[2] && t.calidad !== CAL[3]) || cop)) {
         const y = x.copropietario ?? {}, q = par ? 'su cónyuge' : 'el copropietario';
         t.copropietario = { nombre: nom(req_(y.nombre, `Escriba el nombre completo de ${q}.`, 5, 80)), tipoDoc: uno(y.tipoDoc, ['Cédula', 'Pasaporte'], 'Elija el tipo de documento.'), documento: '', calidad: par ? 'Cónyuge' : 'Copropietario(a)' };
         t.copropietario.documento = doc(t.copropietario.tipoDoc, String(y.documento ?? ''));
