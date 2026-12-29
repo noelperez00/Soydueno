@@ -453,6 +453,11 @@ def pieza_navidad(L, G):
            'le deseamos lo mejor a usted y a su familia.\n\nEquipo de Soy Dueño\n\n#FelizNavidad #SoyDueño #SantiagoRD')
     return 'imagen', [d], cap, dict(historia=[d], sello='navidad-2026', marca='marcas/navidad-2026.txt')
 
+def pieza_colinas(L, G):
+    """Publicación especial del local en Colinas Mall (láminas diseñadas; el mall en ilustración de referencia)."""
+    import colinas as K
+    return 'carrusel', K.carrusel(), K.CAPTION, dict(historia=K.historias(), sello='colinas-mall', marca='marcas/colinas-mall.txt')
+
 def pieza_carrusel_propiedad(L, G):
     p = prop_de('carrusel_propiedad', L)
     S = carrusel_de(p); f = foco(p)

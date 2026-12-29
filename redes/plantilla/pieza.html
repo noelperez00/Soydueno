@@ -306,6 +306,7 @@ const FI = () => (D.banda ? `<div class="fb">${D.bandaLogo ? `<img src="${e(D.ba
 const cls = h => 's ' + (h ? 'h' : 'f') + (h && D.firma ? ' fm' : '') + (h && D.banda ? ' fbm' : '');
 const sp = p => (p.specs || []).length ? `<div class="sp">${p.specs.map(([v, t]) => `<div><b>${e(v)}</b>${e(t)}</div>`).join('')}</div>` : '<div></div>';
 const V = {
+  libre: (p, h) => `<div class="${cls(h)}">${p.html}</div>`,
   foco: (p, h) => `<div class="${cls(h)} fc"><img class="cv" src="${e(p.foto)}"><div class="fcg"></div><img class="lg" src="logo_blanco.svg">
     <div class="fct"><span class="fc1">${e(p.titulo)}</span><span class="fc2">${e(p.cifra)}</span></div>
     <div class="fcb"><span class="fcp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="fcx"><b>${e(p.cerca1)}</b><small>${e(p.cerca2)}</small></span></div>
