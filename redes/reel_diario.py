@@ -255,13 +255,16 @@ def grabar_cierres():
 
 def elegir(L):
     L = [p for p in L if C.cuota(p) and len(p.get('fotos') or []) >= 3]
-    return C.elegir(L, 9) if L else None
+    return C.menos_reciente(L) if L else None
 
 def main():
     modo = sys.argv[1] if len(sys.argv) > 1 else 'armar'
     hoy = C.hoy().isoformat(); marca = f'marcas/{hoy}-reel-presentadora.txt'
     if modo == 'publicar' and os.environ.get('FORZAR') != '1' and C.ya_publicada(marca):
         print('El reel de hoy ya salió.'); return
+    # GitHub a veces corre su horario con horas de atraso: de noche o de madrugada no se publica otro.
+    if modo == 'publicar' and os.environ.get('FORZAR') != '1' and not (C.datetime.datetime.now(C.RD).weekday() in C.DIAS_PRESENTADORA and 18 <= C.datetime.datetime.now(C.RD).hour <= 20):
+        print('Fuera de horario: el reel con presentadora sale lunes, miércoles y viernes de 6:00 a 8:59 p. m.'); return
     if not KEY: sys.exit('Falta la clave de Google (GEMINI_KEY). No se grabó nada.')
     if modo == 'cierres': return grabar_cierres()
     p = elegir(C.catalogo())
@@ -283,7 +286,7 @@ def main():
         print('Armado sin publicar. Para verlo:', C.subir(open(reel, 'rb').read(), f'ig/prueba-{hoy}-reel-presentadora-{int(time.time())}.mp4')); return
     if not C.UID or not C.TOK: sys.exit('Instagram no está conectado a Soy Dueño. No se publicó nada.')
     C.publicar_pieza('reel', None, reel, cap, f'{hoy}-reel-presentadora')
-    C.subir(b'ok', marca)
+    C.subir(b'ok', marca); C.anotar(p)
 
 if __name__ == '__main__':
     main()

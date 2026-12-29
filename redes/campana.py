@@ -322,12 +322,42 @@ def carrusel_de(p):
     S.append(dict(v='cta'))
     return S[:10]
 
+# ───────── Que nada se repita ─────────
+# Cada vez que una propiedad sale en el feed queda anotada. Siempre sale la que lleva más tiempo sin salir,
+# y las unidades de un mismo proyecto (con las mismas fotos) cuentan como una sola.
+ELEGIDA = None  # propiedad de la pieza que se está armando
+
+def clave(p): return p['fotos'][0]
+
+def historial():
+    H = json.load(open(os.path.join(RAIZ, 'redes', 'historial_base.json')))['ultima']
+    try:
+        r = urllib.request.Request(f'{PUBLICO}marcas/historial.txt?t={int(time.time())}', headers={'Cache-Control': 'no-cache'})
+        for k, v in json.load(urllib.request.urlopen(r, timeout=20)).items(): H[k] = max(v, H.get(k, ''))
+    except urllib.error.HTTPError as e:
+        if e.code not in (400, 404): raise
+    return H
+
+def menos_reciente(L):
+    H = historial(); return min(L, key=lambda p: (H.get(clave(p), ''), p['id']))
+
+def anotar(p):
+    try:
+        H = historial(); H[clave(p)] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M')
+        subir(json.dumps(H).encode(), 'marcas/historial.txt')
+    except BaseException as e: print('No se guardó el historial:', str(e)[:200])
+
 # ───────── Piezas ─────────
 USADAS = {'carrusel_propiedad': 0, 'historia_propiedad': 0, 'carrusel_gancho': 3, 'post_tarde': 5, 'reel_propiedad': 9, 'historia_noche': 13}
 
 def prop_de(pieza, L):
+    global ELEGIDA
+    ELEGIDA = _prop_de(pieza, L); return ELEGIDA
+
+def _prop_de(pieza, L):
     fija = os.environ.get('PROPIEDAD', '').strip()  # para repetir una pieza de una propiedad concreta
     if fija and any(p['id'] == fija for p in L): return next(p for p in L if p['id'] == fija)
+    if pieza != 'historia_noche': return menos_reciente(L)
     usadas = set()
     for otra, s in USADAS.items():
         if otra != pieza and s != USADAS[pieza] and s < USADAS[pieza]:
@@ -520,8 +550,9 @@ def pieza_post_tarde(L, G):
 NUEVAS_DESDE = '2026-12-23T14:00'  # UTC: las anteriores ya tuvieron su publicación; desde aquí, cada propiedad nueva sale en grande
 
 def pieza_nueva(L, G):
-    """Bienvenida a cada propiedad nueva, en grande: carrusel con el sello «Nueva propiedad», un reel con sus fotos
-    y dos historias (portada y plan de pagos). Una propiedad por vez, en cuanto se publica en la página."""
+    """Bienvenida a cada propiedad nueva: un carrusel con el sello «Nueva propiedad» y dos historias (portada y plan
+    de pagos). Sin reel: con las mismas fotos se veía la misma publicación dos veces. Una propiedad por vez, en cuanto se publica en la página."""
+    global ELEGIDA
     fija = os.environ.get('PROPIEDAD', '').strip()
     for p in sorted(L, key=lambda x: x.get('at') or ''):
         if fija and p['id'] != fija: continue
@@ -530,10 +561,9 @@ def pieza_nueva(L, G):
         if os.environ.get('FORZAR') != '1' and ya_publicada(marca): continue
         S = carrusel_de(p); S[0] = dict(S[0], nueva=True)
         cap = 'Nueva propiedad en Soy Dueño.\n\n' + caption(p)
-        R = [dict(portada(p), nueva=True)] + [dict(v='foto', foto=f) for f in p['fotos'][1:7]]
-        if plan_slide(p): R.append(plan_slide(p))
         H = [dict(portada(p), nueva=True)] + ([plan_slide(p)] if plan_slide(p) else [])
-        return 'carrusel', S, cap, dict(marca=marca, historia=H, reel=R + [dict(v='cta')], sello=f'nueva-{p["id"][:60]}')
+        ELEGIDA = p
+        return 'carrusel', S, cap, dict(marca=marca, historia=H, sello=f'nueva-{p["id"][:60]}')
     return None
 
 def pieza_reel_propiedad(L, G):
@@ -809,6 +839,7 @@ def main():
     if tipo == 'anuncio': publicar_pieza('reel', rutas, archivo, cap, sello, portada_ms='4000')
     else: publicar_pieza(tipo, rutas, archivo, cap, sello)
     subir(b'ok', marca)  # la marca va enseguida: si algo de lo que sigue falla, la pieza no se repite
+    if ELEGIDA and tipo in ('carrusel', 'reel', 'anuncio'): anotar(ELEGIDA)
     if extra.get('hoy'):  # la propiedad del día: soydueno.com/hoy lleva a ella (para el sticker de enlace de las historias)
         try: subir(extra['hoy'].encode(), f'marcas/hoy-{f}.txt')
         except BaseException as e: print('No se guardó la propiedad del día:', str(e)[:200])

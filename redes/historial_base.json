@@ -1,0 +1,21 @@
+{
+ "nota": "Última vez que salió cada propiedad en el feed (UTC). Punto de partida; lo nuevo se guarda en marcas/historial.txt.",
+ "ultima": {
+  "https://soydueno.com/img/elevare/1.jpg": "2026-12-23T16:00",
+  "https://iupuqxexefuypcypdpil.supabase.co/storage/v1/object/public/fotos/911e4154-c383-49ff-986d-0778f534d735.jpg": "2026-12-24T22:00",
+  "https://soydueno.com/img/gardeno/1.jpg": "2026-12-25T14:15",
+  "https://soydueno.com/img/ri-residences/4.jpg": "2026-12-25T22:30",
+  "https://soydueno.com/img/rbf/1.jpg": "2026-12-26T14:15",
+  "https://soydueno.com/img/paseo-framboyan/1.jpg": "2026-12-26T16:37",
+  "https://soydueno.com/img/riviera-golf/1.jpg": "2026-12-26T22:00",
+  "https://soydueno.com/img/gurabo-paradise/1.jpg": "2026-12-27T14:15",
+  "https://soydueno.com/img/cerro-alto/1.jpg": "2026-12-27T16:30",
+  "https://soydueno.com/img/celeste/1.jpg": "2026-12-27T20:15",
+  "https://iupuqxexefuypcypdpil.supabase.co/storage/v1/object/public/fotos/b4c83184-95da-4e45-891b-e2d3845ccbaf.jpg": "2026-12-27T22:15",
+  "https://iupuqxexefuypcypdpil.supabase.co/storage/v1/object/public/fotos/fcd24afe-141f-447f-a5a4-723a9036cc98.jpg": "2026-12-28T14:15",
+  "https://soydueno.com/img/siloe-ii/12.jpg": "2026-12-28T16:30",
+  "https://iupuqxexefuypcypdpil.supabase.co/storage/v1/object/public/fotos/c57846dc-2101-47e8-814d-a26898aa40d9.jpg": "2026-12-28T22:30",
+  "https://iupuqxexefuypcypdpil.supabase.co/storage/v1/object/public/fotos/10ca1000-0000-4000-8000-202612280001.jpg": "2026-12-29T00:15",
+  "https://soydueno.com/img/torre-zorzal/1.jpg": "2026-12-29T04:10"
+ }
+}
