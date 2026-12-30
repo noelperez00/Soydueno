@@ -7,7 +7,7 @@ const TASA='https://app.panorard.com/api/public/reference-rates';
 const SEG={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY'};
 const SUPA='https://iupuqxexefuypcypdpil.supabase.co';
 // Socios con pantallas de publicidad: quien llega por su pantalla ve el WhatsApp del socio (?socio=clave).
-const SOCIOS={ariel:{n:'Ariel Pérez',wa:'12036481821'}};
+const SOCIOS={ariel:{n:'Ariel Pérez',wa:'12036481821'},arnaldo:{n:'Arnaldo Luciano',wa:'14759885714'}};
 const CSP=`default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' ${SUPA} data: blob:; media-src 'self' ${SUPA} blob:; connect-src 'self' ${SUPA} ${SUPA.replace('https','wss')} https://tiles.openfreemap.org https://photon.komoot.io; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 // Visitas que no son personas: centros de datos (programas automáticos y pruebas). La IP del visitante viaja solo como huella cifrada.
 const ASN_DC=new Set([16509,14618,8987,396982,19527,8075,8068,14061,16276,24940,63949,31898,45102,132203,20473]);
@@ -256,6 +256,8 @@ export default{async fetch(req,env,ctx){
   if(p==='/api/tasa')return tasa(req);
   if(p==='/api/feria')return feria();
   if(p==='/api/pantallas')return pantallas(url);
+  // Dirección corta por socio: soydueno.com/pantalla/arnaldo (pantalla) y soydueno.com/api/pantallas/arnaldo (datos).
+  {const m=/^\/(api\/pantallas|pantalla)\/([a-z]+)\/?$/.exec(p);if(m&&SOCIOS[m[2]]){if(m[1]==='pantalla')return env.ASSETS.fetch(new Request(url.origin+'/pantalla/',req));url.searchParams.set('socio',m[2]);return pantallas(url)}}
   if(p==='/api/mapa')return enlaceMapa(url);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);
   if(r.status===404&&req.method==='GET'&&(req.headers.get('Accept')||'').includes('text/html')&&!/\.[a-z0-9]{2,5}$/i.test(p)&&!p.startsWith('/api/')){const x=await env.ASSETS.fetch(new Request(url.origin+'/')),hx=new Headers(x.headers);for(const k in SEG)hx.set(k,SEG[k]);hx.set('Cache-Control','no-cache');hx.set('X-Robots-Tag','noindex');return new Response(x.body,{status:404,headers:hx})}for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');
