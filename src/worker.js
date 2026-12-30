@@ -218,7 +218,7 @@ async function feria(){
 // Solo datos públicos (los mismos de la página). Sin ubicación exacta ni datos internos.
 async function pantallas(url){
   try{
-    const L=await catalogo(),h=Date.now(),n=Math.min(Math.max(+url.searchParams.get('limite')||30,1),60),sk=(url.searchParams.get('socio')||'').toLowerCase(),so=SOCIOS[sk],tel=so?so.wa:'18098576995',telT='+1 '+tel.slice(1,4)+'-'+tel.slice(4,7)+'-'+tel.slice(7);
+    const [L,VE]=await Promise.all([catalogo(),sb('/vendidas_pantalla?select=id,title,type,zone,city,foto,vendida&order=vendida.desc&limit=10').then(r=>r.ok?r.json():[]).catch(()=>[])]),h=Date.now(),n=Math.min(Math.max(+url.searchParams.get('limite')||30,1),60),sk=(url.searchParams.get('socio')||'').toLowerCase(),so=SOCIOS[sk],tel=so?so.wa:'18098576995',telT='+1 '+tel.slice(1,4)+'-'+tel.slice(4,7)+'-'+tel.slice(7);
     const usd=v=>'US$'+Math.round(v).toLocaleString('en-US'),rd=v=>'RD$'+Math.round(v).toLocaleString('en-US');
     const P=L.filter(p=>p.status!=='Vendida'&&p.foto).map(p=>{
       const u=(p.unidades||[]).filter(x=>x&&+x.price>0),desde=u.length>1;
@@ -230,6 +230,8 @@ async function pantallas(url){
         nueva:dias<=10,foto:p.foto,fotos:(p.fotos||[p.foto]).slice(0,5),publicada:p.at||null,
         enlace:`${url.origin}/propiedad/${p.id}?de=pantalla${so?'&socio='+sk:''}`};
     }).sort((a,b)=>(b.publicada||'').localeCompare(a.publicada||'')).slice(0,n);
+    // Vendidas de los últimos 30 días: salen con su sello, después de las disponibles (solo si la lista pública existe).
+    for(const v of (Array.isArray(VE)?VE:[]))if(v&&v.foto)P.push({id:v.id,titulo:v.title,tipo:v.type,zona:v.zone||'',ciudad:v.city||'',precio:null,moneda:null,precioTexto:'Vendida',negociable:false,metros:null,habitaciones:null,banos:null,parqueos:null,estado:'',disponibilidad:'Vendida',nueva:false,foto:v.foto,fotos:[v.foto],publicada:v.vendida,enlace:`${url.origin}/?de=pantalla${so?'&socio='+sk:''}`});
     return new Response(JSON.stringify({marca:'Soy Dueño',web:url.origin,whatsapp:telT,socio:so?so.n:null,actualizado:new Date().toISOString(),total:P.length,propiedades:P}),{headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=300','Access-Control-Allow-Origin':'*'}});
   }catch{return json({error:'No disponible ahora. Intente en unos minutos.'},502)}
 }
