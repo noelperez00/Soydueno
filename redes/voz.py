@@ -4,7 +4,7 @@ Lee la clave del secreto GEMINI_KEY. Escribe salida_dir/<voz>/<n>.wav (24 kHz, m
 import base64, json, os, sys, time, urllib.request, urllib.error, wave
 
 API = 'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent'
-MODELOS = ['gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts']
+MODELOS = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts']
 KEY = os.environ['GEMINI_KEY']
 
 def decir(texto, voz, estilo):
@@ -13,7 +13,7 @@ def decir(texto, voz, estilo):
                                    'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': voz}}}}}
     err = ''
     for m in MODELOS:
-        for intento in range(5):
+        for intento in range(3):
             r = urllib.request.Request(API.format(m=m), data=json.dumps(cuerpo).encode(),
                                        headers={'x-goog-api-key': KEY, 'Content-Type': 'application/json'})
             try:
@@ -28,14 +28,18 @@ def decir(texto, voz, estilo):
                 err = f'{m}: {e}'; time.sleep(3)
     raise SystemExit('No se pudo grabar la voz. ' + err)
 
+def una_voz(g, voz, sal):
+    os.makedirs(f'{sal}/{voz}', exist_ok=True)
+    for n, fr in enumerate(g['frases'], 1):
+        try: pcm, m = decir(fr, voz, g['estilo'])
+        except SystemExit as e: print(voz, n, e); continue
+        with wave.open(f'{sal}/{voz}/{n}.wav', 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)
+        print(voz, n, m, round(len(pcm) / 48000, 2), 's', flush=True)
+
 def main():
+    from concurrent.futures import ThreadPoolExecutor
     g = json.load(open(sys.argv[1])); sal = sys.argv[2]
-    for voz in g['voces']:
-        os.makedirs(f'{sal}/{voz}', exist_ok=True)
-        for n, fr in enumerate(g['frases'], 1):
-            pcm, m = decir(fr, voz, g['estilo'])
-            with wave.open(f'{sal}/{voz}/{n}.wav', 'wb') as w:
-                w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)
-            print(voz, n, m, round(len(pcm) / 48000, 2), 's')
+    with ThreadPoolExecutor(len(g['voces'])) as ex: list(ex.map(lambda v: una_voz(g, v, sal), g['voces']))
 
 if __name__ == '__main__': main()
