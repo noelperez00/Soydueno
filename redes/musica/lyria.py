@@ -1,9 +1,10 @@
 """Banco de música para los reels de Soy Dueño con Google Lyria (Gemini API, Lyria RealTime).
 Genera pistas instrumentales distintas (sin voces) para no repetir siempre la misma.
-Uso: python redes/musica/lyria.py salida_dir [segundos]   Lee GEMINI_KEY."""
-import asyncio, os, sys, wave
-from google import genai
-from google.genai import types
+Uso: python redes/musica/lyria.py salida_dir   (clips de 30 s)   Lee GEMINI_KEY."""
+import base64, json, os, sys, time, urllib.request, urllib.error
+API = 'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent'
+MODELOS = ['lyria-3-clip-preview']
+KEY = os.environ['GEMINI_KEY']
 
 ESTILOS = {
     'bachata-suave': ('Instrumental bachata with soft requinto guitar, gentle bongos and bass, warm, elegant, Caribbean, no vocals', 128),
@@ -18,28 +19,28 @@ ESTILOS = {
     'afro-moderno': ('Modern afrobeat groove with clean guitars and light percussion, positive energy, no vocals', 106),
 }
 
-async def una(cliente, nombre, texto, bpm, seg, sal):
-    datos = bytearray(); objetivo = seg * 48000 * 2 * 2
-    async with cliente.aio.live.music.connect(model='models/lyria-realtime-exp') as s:
-        await s.set_weighted_prompts(prompts=[types.WeightedPrompt(text=texto, weight=1.0)])
-        await s.set_music_generation_config(config=types.LiveMusicGenerationConfig(bpm=bpm, temperature=1.0))
-        await s.play()
-        async for m in s.receive():
-            sc = getattr(m, 'server_content', None)
-            if sc and sc.audio_chunks:
-                for c in sc.audio_chunks: datos += c.data
-            if len(datos) >= objetivo: break
-        try: await s.stop()
-        except Exception: pass
-    with wave.open(f'{sal}/{nombre}.wav', 'wb') as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000); w.writeframes(bytes(datos[:objetivo]))
-    print(nombre, round(len(datos) / 192000, 1), 's')
+def una(nombre, texto, sal):
+    cuerpo = {'contents': [{'parts': [{'text': texto + '. Instrumental only, no vocals, no singing, no lyrics. Clean mix for a real estate video.'}]}]}
+    err = ''
+    for m in MODELOS:
+        for intento in range(3):
+            r = urllib.request.Request(API.format(m=m), data=json.dumps(cuerpo).encode(), headers={'x-goog-api-key': KEY, 'Content-Type': 'application/json'})
+            try:
+                with urllib.request.urlopen(r, timeout=300) as x: d = json.load(x)
+                for prt in d['candidates'][0]['content']['parts']:
+                    if 'inlineData' in prt:
+                        ext = 'wav' if 'wav' in prt['inlineData'].get('mimeType', '') else 'mp3'
+                        open(f'{sal}/{nombre}.{ext}', 'wb').write(base64.b64decode(prt['inlineData']['data']))
+                        print(nombre, m, ext); return
+                err = f'{m}: sin audio'
+            except urllib.error.HTTPError as e:
+                err = f'{m}: HTTP {e.code} {e.read()[:200]!r}'; time.sleep(5 * (intento + 1))
+            except Exception as e:
+                err = f'{m}: {e}'; time.sleep(4)
+    print('No salió', nombre, err)
 
-async def main():
-    sal = sys.argv[1]; seg = int(sys.argv[2]) if len(sys.argv) > 2 else 45; os.makedirs(sal, exist_ok=True)
-    cliente = genai.Client(api_key=os.environ['GEMINI_KEY'], http_options={'api_version': 'v1alpha'})
-    for n, (t, b) in ESTILOS.items():
-        try: await asyncio.wait_for(una(cliente, n, t, b, seg, sal), timeout=seg * 4 + 60)
-        except Exception as e: print('No salió', n, str(e)[:200])
+def main():
+    sal = sys.argv[1]; os.makedirs(sal, exist_ok=True)
+    for n, (t, b) in ESTILOS.items(): una(n, f'{t}, around {b} BPM', sal)
 
-asyncio.run(main())
+main()

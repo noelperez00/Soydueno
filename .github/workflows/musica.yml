@@ -18,13 +18,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q google-genai && sudo apt-get -qq install -y ffmpeg >/dev/null
+      - run: sudo apt-get -qq install -y ffmpeg >/dev/null
       - name: Componer
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY || secrets.GEMINY_KEY }}
         run: |
           python redes/musica/lyria.py salida-musica "${{ inputs.segundos }}"
-          cd salida-musica && for f in *.wav; do ffmpeg -v error -y -i "$f" -af "afade=t=in:d=1.5,loudnorm=I=-16:TP=-1.5" -c:a aac -b:a 160k "${f%.wav}.m4a" && rm "$f"; done; ls -la
+          cd salida-musica && for f in *.mp3 *.wav; do [ -f "$f" ] || continue; ffmpeg -v error -y -i "$f" -af "afade=t=in:d=1.2,loudnorm=I=-16:TP=-1.5" -c:a aac -b:a 160k "${f%.*}.m4a" && rm "$f"; done; ls -la
       - if: always()
         name: Guardar en la rama musica-salida
         run: |
