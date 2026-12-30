@@ -1,0 +1,26 @@
+name: Voz digital
+
+# Graba la voz de un guion (redes/voz/<guion>.json) con Gemini TTS. Se lanza a mano; el audio queda en Artifacts.
+on:
+  workflow_dispatch:
+    inputs:
+      guion: { description: 'Nombre del guion en redes/voz (sin .json)', required: true }
+
+permissions:
+  contents: read
+
+jobs:
+  voz:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Grabar
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || secrets.GEMINY_KEY }}
+        run: python redes/voz.py "redes/voz/${{ inputs.guion }}.json" salida-voz
+      - uses: actions/upload-artifact@v4
+        with: { name: voz, path: salida-voz, retention-days: 7 }

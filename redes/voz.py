@@ -1,0 +1,39 @@
+"""Voz digital para los videos de Soy Dueño (Gemini TTS). Una frase por archivo, para poner cada texto en su momento.
+Uso: python redes/voz.py guion.json salida_dir   (guion: {"voces": ["Charon", ...], "estilo": "...", "frases": ["...", ...]})
+Lee la clave del secreto GEMINI_KEY. Escribe salida_dir/<voz>/<n>.wav (24 kHz, mono)."""
+import base64, json, os, sys, time, urllib.request, urllib.error, wave
+
+API = 'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent'
+MODELOS = ['gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts']
+KEY = os.environ['GEMINI_KEY']
+
+def decir(texto, voz, estilo):
+    cuerpo = {'contents': [{'parts': [{'text': f'{estilo}\n\n{texto}'}]}],
+              'generationConfig': {'responseModalities': ['AUDIO'],
+                                   'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': voz}}}}}
+    err = ''
+    for m in MODELOS:
+        for intento in range(3):
+            r = urllib.request.Request(API.format(m=m), data=json.dumps(cuerpo).encode(),
+                                       headers={'x-goog-api-key': KEY, 'Content-Type': 'application/json'})
+            try:
+                with urllib.request.urlopen(r, timeout=180) as x: d = json.load(x)
+                p = d['candidates'][0]['content']['parts'][0]['inlineData']['data']
+                return base64.b64decode(p), m
+            except urllib.error.HTTPError as e:
+                err = f'{m}: HTTP {e.code} {e.read()[:200]!r}'; time.sleep(4 * (intento + 1))
+            except Exception as e:
+                err = f'{m}: {e}'; time.sleep(3)
+    raise SystemExit('No se pudo grabar la voz. ' + err)
+
+def main():
+    g = json.load(open(sys.argv[1])); sal = sys.argv[2]
+    for voz in g['voces']:
+        os.makedirs(f'{sal}/{voz}', exist_ok=True)
+        for n, fr in enumerate(g['frases'], 1):
+            pcm, m = decir(fr, voz, g['estilo'])
+            with wave.open(f'{sal}/{voz}/{n}.wav', 'wb') as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)
+            print(voz, n, m, round(len(pcm) / 48000, 2), 's')
+
+if __name__ == '__main__': main()
