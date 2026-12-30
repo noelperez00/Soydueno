@@ -345,4 +345,22 @@ const V = {
     <div class="ft">${e(p.pie)}</div></div><img class="lgb" src="logo_blanco.svg"></div>`,
 };
 document.getElementById('r').innerHTML = (D.diapositivas || []).map(p => `<div class="d">${V[p.v](p, D.historia)}</div>`).join('');
+// Zona libre para el contador de vistas de Instagram (abajo a la izquierda de la cuadrícula, que recorta a 3:4).
+// Si un texto cae ahí, sube su bloque lo justo; no toca fondos ni fotos.
+window.zonaLibre = (s, H, W) => {
+  const r0 = s.getBoundingClientRect(), cw = H * 3 / 4, cx = (W - cw) / 2, ch = Math.min(H, W * 4 / 3), cy = (H - ch) / 2;
+  const zx = cx + cw * 0.34, zy = cy + ch - ch * 0.115;  // esquina: 34 % del ancho y 11.5 % del alto
+  const tx = [...s.querySelectorAll('*')].filter(n => n.childNodes && [...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && n.offsetParent !== null);
+  let d = 0; const mover = new Set();
+  for (const n of tx) {
+    const r = n.getBoundingClientRect(), x = r.left - r0.left, b = r.bottom - r0.top;
+    if (x < zx && b > zy && r.width > 0) {
+      d = Math.max(d, b - zy + 8);
+      let a = n; while (a.parentElement && a.parentElement !== s) { const p = a.parentElement; if (p.getBoundingClientRect().height > H * 0.6) break; a = p; }
+      mover.add(a);
+    }
+  }
+  if (d > 0 && d < H * 0.2) for (const a of mover) a.style.transform = (a.style.transform || '') + ` translateY(-${Math.ceil(d)}px)`;
+};
+if (!D.historia) { const s0 = document.querySelector('#r .d .s'); if (s0) document.fonts.ready.then(() => zonaLibre(s0, s0.offsetHeight, s0.offsetWidth)); }
 </script></body></html>
