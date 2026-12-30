@@ -572,7 +572,8 @@ def pieza_nueva(L, G):
     return None
 
 def pieza_reel_propiedad(L, G):
-    p = prop_de('reel_propiedad', L)
+    global ELEGIDA
+    p = prop_de('reel_propiedad', L); ELEGIDA = p
     if cuota(p): return 'anuncio', p, caption(p)  # anuncio animado de 8 s (títulos que entran, sello que gira y la inicial que cuenta)
     S = [portada(p)] + [dict(v='foto', foto=f) for f in p['fotos'][1:5]]
     if plan_slide(p): S.append(plan_slide(p))
@@ -831,11 +832,14 @@ def main():
     marca = extra.get('marca', marca); sello = extra.get('sello', f'{f}-{pieza.replace("_", "-")}')
     print(json.dumps({'pieza': pieza, 'tipo': tipo, 'diapositivas': 1 if tipo == 'anuncio' else len(S)}, ensure_ascii=False))
     if cap: print(cap)
+    import narrar
     if tipo == 'anuncio':
         rutas, archivo = [], anuncio(S)
+        archivo = narrar.con_voz(archivo, S, base(S), bool(disp(S)))  # voz digital (Aoede) sobre la música
     else:
         rutas = fotos(S, historia=tipo in ('historia', 'reel'))
         archivo = video(rutas) if tipo == 'reel' else None
+        if archivo and ELEGIDA and pieza != 'nueva': archivo = narrar.con_voz(archivo, ELEGIDA, base(ELEGIDA), bool(disp(ELEGIDA)))
     if cap: open(os.path.join(SAL, 'texto.txt'), 'w').write(cap)
     if armar:
         for i, h in enumerate(extra.get('historia') or []): fotos_en(f'historia{i}', [h], True)

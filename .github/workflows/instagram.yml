@@ -58,12 +58,13 @@ jobs:
       - name: Herramientas
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
-          python -m pip install -q playwright opencv-python-headless numpy
+          python -m pip install -q playwright opencv-python-headless numpy num2words
           python -m playwright install --with-deps chromium
       - name: Armar y publicar
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || secrets.GEMINY_KEY }}
           SOLO_ARMAR: ${{ github.event.inputs.solo_armar }}
           FORZAR: ${{ github.event.inputs.forzar }}
           PROPIEDAD: ${{ github.event.inputs.propiedad }}
