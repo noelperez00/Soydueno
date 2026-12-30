@@ -13,12 +13,14 @@ def decir(texto, voz, estilo):
                                    'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': voz}}}}}
     err = ''
     for m in MODELOS:
-        for intento in range(3):
+        for intento in range(5):
             r = urllib.request.Request(API.format(m=m), data=json.dumps(cuerpo).encode(),
                                        headers={'x-goog-api-key': KEY, 'Content-Type': 'application/json'})
             try:
                 with urllib.request.urlopen(r, timeout=180) as x: d = json.load(x)
-                p = d['candidates'][0]['content']['parts'][0]['inlineData']['data']
+                c = (d.get('candidates') or [{}])[0]
+                if 'content' not in c: raise ValueError(f"sin audio ({c.get('finishReason')}, {str(d.get('promptFeedback'))[:120]})")
+                p = c['content']['parts'][0]['inlineData']['data']
                 return base64.b64decode(p), m
             except urllib.error.HTTPError as e:
                 err = f'{m}: HTTP {e.code} {e.read()[:200]!r}'; time.sleep(4 * (intento + 1))

@@ -7,7 +7,7 @@ on:
       guion: { description: 'Nombre del guion en redes/voz (sin .json)', required: true }
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   voz:
@@ -25,3 +25,9 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: voz, path: salida-voz, retention-days: 7 }
+      - if: always()
+        name: Guardar en la rama voz-salida
+        run: |
+          cd salida-voz && git init -q && git checkout -q -b voz-salida && git add -A
+          git -c user.name=soydueno -c user.email=bot@soydueno.com commit -qm "Voz ${{ inputs.guion }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voz-salida
