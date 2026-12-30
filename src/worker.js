@@ -7,7 +7,7 @@ const TASA='https://app.panorard.com/api/public/reference-rates';
 const SEG={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY'};
 const SUPA='https://iupuqxexefuypcypdpil.supabase.co';
 // Socios con pantallas de publicidad: quien llega por su pantalla ve el WhatsApp del socio (?socio=clave).
-const SOCIOS={ariel:{n:'Ariel Pérez',wa:'12036481821'}};
+const SOCIOS={ariel:{n:'Ariel Pérez',wa:'12036481821'},arnaldo:{n:'Arnaldo Luciano',wa:'14759885714'}};
 const CSP=`default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' ${SUPA} data: blob:; media-src 'self' ${SUPA} blob:; connect-src 'self' ${SUPA} ${SUPA.replace('https','wss')} https://tiles.openfreemap.org https://photon.komoot.io; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 // Visitas que no son personas: centros de datos (programas automáticos y pruebas). La IP del visitante viaja solo como huella cifrada.
 const ASN_DC=new Set([16509,14618,8987,396982,19527,8075,8068,14061,16276,24940,63949,31898,45102,132203,20473]);
@@ -218,7 +218,7 @@ async function feria(){
 // Solo datos públicos (los mismos de la página). Sin ubicación exacta ni datos internos.
 async function pantallas(url){
   try{
-    const L=await catalogo(),h=Date.now(),n=Math.min(Math.max(+url.searchParams.get('limite')||30,1),60),sk=(url.searchParams.get('socio')||'').toLowerCase(),so=SOCIOS[sk],tel=so?so.wa:'18098576995',telT='+1 '+tel.slice(1,4)+'-'+tel.slice(4,7)+'-'+tel.slice(7);
+    const [L,VE]=await Promise.all([catalogo(),sb('/vendidas_pantalla?select=id,title,type,zone,city,foto,vendida&order=vendida.desc&limit=10').then(r=>r.ok?r.json():[]).catch(()=>[])]),h=Date.now(),n=Math.min(Math.max(+url.searchParams.get('limite')||30,1),60),sk=(url.searchParams.get('socio')||'').toLowerCase(),so=SOCIOS[sk],tel=so?so.wa:'18098576995',telT='+1 '+tel.slice(1,4)+'-'+tel.slice(4,7)+'-'+tel.slice(7);
     const usd=v=>'US$'+Math.round(v).toLocaleString('en-US'),rd=v=>'RD$'+Math.round(v).toLocaleString('en-US');
     const P=L.filter(p=>p.status!=='Vendida'&&p.foto).map(p=>{
       const u=(p.unidades||[]).filter(x=>x&&+x.price>0),desde=u.length>1;
@@ -226,10 +226,12 @@ async function pantallas(url){
       const dias=p.at?(h-Date.parse(p.at))/864e5:99;
       return{id:p.id,titulo:p.title,tipo:p.type,zona:p.sector||p.zone||'',ciudad:p.city||p.prov||'',
         precio:+p.prd?+p.prd:+p.price||null,moneda:+p.prd?'DOP':'USD',precioTexto:precio?(desde?'Desde ':'')+precio:'Precio a consultar',negociable:!!p.neg,
-        metros:+p.m2||null,habitaciones:+p.beds||null,banos:+p.baths||null,parqueos:+p.park||null,estado:p.estado||'',
+        metros:+p.m2||null,habitaciones:+p.beds||null,banos:+p.baths||null,parqueos:+p.park||null,estado:p.estado||'',disponibilidad:p.status||'Disponible',
         nueva:dias<=10,foto:p.foto,fotos:(p.fotos||[p.foto]).slice(0,5),publicada:p.at||null,
         enlace:`${url.origin}/propiedad/${p.id}?de=pantalla${so?'&socio='+sk:''}`};
     }).sort((a,b)=>(b.publicada||'').localeCompare(a.publicada||'')).slice(0,n);
+    // Vendidas de los últimos 30 días: salen con su sello, después de las disponibles (solo si la lista pública existe).
+    for(const v of (Array.isArray(VE)?VE:[]))if(v&&v.foto)P.push({id:v.id,titulo:v.title,tipo:v.type,zona:v.zone||'',ciudad:v.city||'',precio:null,moneda:null,precioTexto:'Vendida',negociable:false,metros:null,habitaciones:null,banos:null,parqueos:null,estado:'',disponibilidad:'Vendida',nueva:false,foto:v.foto,fotos:[v.foto],publicada:v.vendida,enlace:`${url.origin}/?de=pantalla${so?'&socio='+sk:''}`});
     return new Response(JSON.stringify({marca:'Soy Dueño',web:url.origin,whatsapp:telT,socio:so?so.n:null,actualizado:new Date().toISOString(),total:P.length,propiedades:P}),{headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=300','Access-Control-Allow-Origin':'*'}});
   }catch{return json({error:'No disponible ahora. Intente en unos minutos.'},502)}
 }
@@ -254,6 +256,8 @@ export default{async fetch(req,env,ctx){
   if(p==='/api/tasa')return tasa(req);
   if(p==='/api/feria')return feria();
   if(p==='/api/pantallas')return pantallas(url);
+  // Dirección corta por socio: soydueno.com/pantalla/arnaldo (pantalla) y soydueno.com/api/pantallas/arnaldo (datos).
+  {const m=/^\/(api\/pantallas|pantalla)\/([a-z]+)\/?$/.exec(p);if(m&&SOCIOS[m[2]]){if(m[1]==='pantalla')return env.ASSETS.fetch(new Request(url.origin+'/pantalla/',req));url.searchParams.set('socio',m[2]);return pantallas(url)}}
   if(p==='/api/mapa')return enlaceMapa(url);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);
   if(r.status===404&&req.method==='GET'&&(req.headers.get('Accept')||'').includes('text/html')&&!/\.[a-z0-9]{2,5}$/i.test(p)&&!p.startsWith('/api/')){const x=await env.ASSETS.fetch(new Request(url.origin+'/')),hx=new Headers(x.headers);for(const k in SEG)hx.set(k,SEG[k]);hx.set('Cache-Control','no-cache');hx.set('X-Robots-Tag','noindex');return new Response(x.body,{status:404,headers:hx})}for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');

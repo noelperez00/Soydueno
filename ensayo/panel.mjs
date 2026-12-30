@@ -1,13 +1,7 @@
 import {chromium} from 'playwright';
-const d=await (await fetch('https://soydueno.com/api/pantallas?limite=2&socio=ariel')).json();console.log('R api',d.whatsapp,d.socio,d.propiedades[0].enlace);
+for(const k of ['arnaldo','ariel']){const d=await (await fetch('https://soydueno.com/api/pantallas/'+k+'?limite=1')).json();console.log('R api',k,d.whatsapp,d.socio,d.propiedades?.[0]?.enlace);}
 const b=await chromium.launch();
-let pg=await b.newPage({viewport:{width:1920,height:1080}});await pg.goto('https://soydueno.com/pantalla/?socio=ariel',{waitUntil:'domcontentloaded',timeout:60000});await pg.waitForTimeout(6000);
-console.log('R pantalla',await pg.evaluate(()=>document.querySelector('.sl.on .w')?.innerText.replace(/\n/g,' | ')));
-const c=await b.newContext({viewport:{width:390,height:844}});pg=await c.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});
-await pg.goto(d.propiedades[0].enlace,{waitUntil:'domcontentloaded',timeout:60000});await pg.waitForTimeout(5000);
-const ws=await pg.evaluate(()=>[...new Set([...document.querySelectorAll('a[href*="wa.me"]')].map(a=>a.href.match(/wa\.me\/(\d+)/)?.[1]))]);console.log('R ficha socio',JSON.stringify(ws));
-await pg.goto('https://soydueno.com/',{waitUntil:'domcontentloaded'});await pg.waitForTimeout(4000);
-console.log('R luego portada',JSON.stringify(await pg.evaluate(()=>[...new Set([...document.querySelectorAll('a[href*="wa.me"]')].map(a=>a.href.match(/wa\.me\/(\d+)/)?.[1]))])));
-const c2=await b.newContext();const p2=await c2.newPage().then(async p=>{await p.addInitScript(()=>{try{localStorage.setItem('sd-equipo','1')}catch{}});return p});await p2.goto('https://soydueno.com/',{waitUntil:'domcontentloaded'});await p2.waitForTimeout(4000);
-console.log('R directo',JSON.stringify(await p2.evaluate(()=>[...new Set([...document.querySelectorAll('a[href*="wa.me"]')].map(a=>a.href.match(/wa\.me\/(\d+)/)?.[1]))])));
+for(const u of ['https://soydueno.com/pantalla/arnaldo','https://soydueno.com/pantalla/ariel','https://soydueno.com/pantalla']){const pg=await b.newPage({viewport:{width:1920,height:1080}});const er=[];pg.on('pageerror',e=>er.push(e.message));
+const r=await pg.goto(u,{waitUntil:'domcontentloaded',timeout:60000});await pg.waitForTimeout(6000);
+console.log('R',u,r.status(),pg.url(),await pg.evaluate(()=>document.querySelector('.sl.on .w')?.innerText.replace(/\n/g,' | ')),!!(await pg.$('.sl.on .qr svg')),'err',er.length);await pg.close()}
 await b.close();
