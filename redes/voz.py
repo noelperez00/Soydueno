@@ -13,7 +13,7 @@ def decir(texto, voz, estilo):
                                    'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': voz}}}}}
     err = ''
     for m in MODELOS:
-        for intento in range(6):
+        for intento in range(4):
             r = urllib.request.Request(API.format(m=m), data=json.dumps(cuerpo).encode(),
                                        headers={'x-goog-api-key': KEY, 'Content-Type': 'application/json'})
             try:
