@@ -874,7 +874,11 @@ def datos_anuncio(p):
                 nota=f'Cuota estimada {cuota_txt(p)} al mes, referencial. No es una oferta de crédito.' if cuota_txt(p) else '')
 
 def musica(estilo):
-    """Pista original de Soy Dueño (compuesta por código en redes/musica, sin derechos de terceros)."""
+    """Música de fondo: rota por el banco de pistas (Google Lyria, redes/musica/banco) para no repetir siempre la misma.
+    Cambia cada día y según la pieza; si el banco no está, usa las pistas originales compuestas por código."""
+    import glob, zlib
+    B = sorted(glob.glob(os.path.join(AQUI, 'musica', 'banco', '*.m4a')))
+    if B: return B[(k_dia() * 7 + zlib.crc32(f'{estilo}-{sys.argv[1] if len(sys.argv) > 1 else ""}'.encode())) % len(B)]
     return os.path.join(AQUI, 'musica', estilo + '.m4a')
 
 def anuncio(p, seg=8, fps=24, extra=None):
