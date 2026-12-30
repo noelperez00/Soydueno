@@ -1,6 +1,7 @@
-import {chromium} from 'playwright';const b=await chromium.launch();const pg=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});const er=[];pg.on('pageerror',e=>er.push(e.message));
-await pg.goto('https://soydueno.com/?x='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});await pg.waitForTimeout(5000);
-const h=await pg.evaluate(()=>{const c=[...document.querySelector('.hca')?.querySelectorAll('.pc')||[]].slice(0,4);return c.map(x=>Math.round(x.getBoundingClientRect().height)+':'+(x.querySelector('img')?.currentSrc||'').split('/').slice(-2).join('/'))});
-console.log('R',JSON.stringify(h),'err',er.length);
-const el=await pg.$('.hca');if(el){await el.scrollIntoViewIfNeeded();await pg.waitForTimeout(800);await el.screenshot({path:'capturas/hca.png'})}
+import {chromium} from 'playwright';
+const r=await fetch('https://soydueno.com/api/pantallas?limite=5');const d=await r.json();
+console.log('R api',r.status,r.headers.get('access-control-allow-origin'),d.total,JSON.stringify(d.propiedades.map(p=>[p.titulo,p.precioTexto,p.nueva])).slice(0,400));
+const b=await chromium.launch();const pg=await b.newPage({viewport:{width:1920,height:1080}});const er=[];pg.on('pageerror',e=>er.push(e.message));
+await pg.goto('https://soydueno.com/pantalla/',{waitUntil:'domcontentloaded',timeout:60000});await pg.waitForTimeout(6000);
+console.log('R pagina',await pg.evaluate(()=>document.querySelector('.sl.on .ti')?.textContent),!!(await pg.$('.sl.on .qr svg')),'err',er.length);
 await b.close();

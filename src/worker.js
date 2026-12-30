@@ -212,6 +212,25 @@ async function feria(){
     return json({tasaUsd:w('USD')||8.78,tasaDop:w('DOP')||11.71,whatsapp:a?.[0]?.whatsapp||'',propiedades:P,resenas:(R||[]).filter(x=>x&&x.texto&&+x.estrellas>=4).map(x=>({n:x.nombre,t:x.texto,e:+x.estrellas}))},200,'public, max-age=120');
   }catch{return json({error:'No disponible ahora.'},502)}
 }
+// Pantallas de publicidad en negocios aliados: lo publicado en soydueno.com, listo para mostrar.
+// Solo datos públicos (los mismos de la página). Sin ubicación exacta ni datos internos.
+async function pantallas(url){
+  try{
+    const L=await catalogo(),h=Date.now(),n=Math.min(Math.max(+url.searchParams.get('limite')||30,1),60);
+    const usd=v=>'US$'+Math.round(v).toLocaleString('en-US'),rd=v=>'RD$'+Math.round(v).toLocaleString('en-US');
+    const P=L.filter(p=>p.status!=='Vendida'&&p.foto).map(p=>{
+      const u=(p.unidades||[]).filter(x=>x&&+x.price>0),desde=u.length>1;
+      const precio=+p.prd?rd(+p.prd):+p.price?(p.pso&&+p.m2?usd(p.price/p.m2)+' el m²':usd(+p.price)):'';
+      const dias=p.at?(h-Date.parse(p.at))/864e5:99;
+      return{id:p.id,titulo:p.title,tipo:p.type,zona:p.sector||p.zone||'',ciudad:p.city||p.prov||'',
+        precio:+p.prd?+p.prd:+p.price||null,moneda:+p.prd?'DOP':'USD',precioTexto:precio?(desde?'Desde ':'')+precio:'Precio a consultar',negociable:!!p.neg,
+        metros:+p.m2||null,habitaciones:+p.beds||null,banos:+p.baths||null,parqueos:+p.park||null,estado:p.estado||'',
+        nueva:dias<=10,foto:p.foto,fotos:(p.fotos||[p.foto]).slice(0,5),publicada:p.at||null,
+        enlace:`${url.origin}/propiedad/${p.id}?de=pantalla`};
+    }).sort((a,b)=>(b.publicada||'').localeCompare(a.publicada||'')).slice(0,n);
+    return new Response(JSON.stringify({marca:'Soy Dueño',web:url.origin,whatsapp:'+1 809-857-6995',actualizado:new Date().toISOString(),total:P.length,propiedades:P}),{headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=300','Access-Control-Allow-Origin':'*'}});
+  }catch{return json({error:'No disponible ahora. Intente en unos minutos.'},502)}
+}
 export default{async fetch(req,env,ctx){
   const url=new URL(req.url),p=url.pathname;
   if(p==='/datos.js')return datos(req,env);
@@ -232,6 +251,7 @@ export default{async fetch(req,env,ctx){
   if(p==='/api/asistente')return asistente(req,env);
   if(p==='/api/tasa')return tasa(req);
   if(p==='/api/feria')return feria();
+  if(p==='/api/pantallas')return pantallas(url);
   if(p==='/api/mapa')return enlaceMapa(url);
   const r=await env.ASSETS.fetch(req),h=new Headers(r.headers);
   if(r.status===404&&req.method==='GET'&&(req.headers.get('Accept')||'').includes('text/html')&&!/\.[a-z0-9]{2,5}$/i.test(p)&&!p.startsWith('/api/')){const x=await env.ASSETS.fetch(new Request(url.origin+'/')),hx=new Headers(x.headers);for(const k in SEG)hx.set(k,SEG[k]);hx.set('Cache-Control','no-cache');hx.set('X-Robots-Tag','noindex');return new Response(x.body,{status:404,headers:hx})}for(const k in SEG)h.set(k,SEG[k]);if((h.get('Content-Type')||'').includes('text/html'))h.set('Cache-Control','no-cache');
