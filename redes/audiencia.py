@@ -28,7 +28,7 @@ for x in L:
     ms = 'reach,saved,shares,views,total_interactions' if tipo != 'STORY' else 'reach,views,replies,navigation'
     r = get(f"{G}/{x['id']}/insights?metric={ms}&access_token={q}")
     d = {i['name']: (i.get('values') or [{}])[0].get('value') for i in r.get('data', [])} if 'error' not in r else {'err': str(r['error'].get('message', ''))[:60]}
-    print('R POST', x['timestamp'][:16], tipo, x.get('media_type'), 'likes', x.get('like_count'), 'coment', x.get('comments_count'), json.dumps(d), '|', (x.get('caption') or '').split('\n')[0][:60], '|', x.get('permalink'))
+    print('R POST', x['timestamp'][:16], tipo, x.get('media_type'), 'likes', x.get('like_count'), 'coment', x.get('comments_count'), json.dumps(d), '|', (x.get('caption') or '').replace('\n', ' ')[:170], '|', x.get('permalink'))
 S = get(f'{G}/{uid}/stories?fields=id,timestamp&access_token={q}').get('data', [])
 for x in S:
     r = get(f"{G}/{x['id']}/insights?metric=reach,views,replies,navigation,follows,profile_visits&access_token={q}")
