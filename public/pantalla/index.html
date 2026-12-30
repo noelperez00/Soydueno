@@ -56,7 +56,7 @@ html,body{height:100%;background:#061826;color:#fff;font-family:Inter,system-ui,
     var mostrar=function(){v.appendChild(s);requestAnimationFrame(function(){s.classList.add('on');br.classList.remove('go');void br.offsetWidth;br.classList.add('go')});var vie=v.querySelectorAll('.sl');for(var k=0;k<vie.length-1;k++)(function(x){setTimeout(function(){x.remove()},1400)})(vie[k])};
     if(im.complete)mostrar();else{im.onload=mostrar;im.onerror=mostrar}
     var sig=L[(i+1)%L.length];if(sig){var pre=new Image();pre.src=sig.foto}}
-  function cargar(){fetch('/api/pantallas?limite='+N,{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+  function cargar(){fetch('/api/pantallas?limite='+N+(Q.get('socio')?'&socio='+encodeURIComponent(Q.get('socio')):''),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
       var P=(d.propiedades||[]).filter(function(p){return!TIPO||(p.tipo||'').toLowerCase().indexOf(TIPO)===0});
       if(P.length){L=P;W=d.whatsapp||'';document.getElementById('vac').style.display='none'}
       if(i<0)paso()}).catch(function(){})}

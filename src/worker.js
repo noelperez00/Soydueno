@@ -6,6 +6,8 @@ const BASE='https://iupuqxexefuypcypdpil.supabase.co/rest/v1',CLAVE='sb_publisha
 const TASA='https://app.panorard.com/api/public/reference-rates';
 const SEG={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY'};
 const SUPA='https://iupuqxexefuypcypdpil.supabase.co';
+// Socios con pantallas de publicidad: quien llega por su pantalla ve el WhatsApp del socio (?socio=clave).
+const SOCIOS={ariel:{n:'Ariel Pérez',wa:'12036481821'}};
 const CSP=`default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' ${SUPA} data: blob:; media-src 'self' ${SUPA} blob:; connect-src 'self' ${SUPA} ${SUPA.replace('https','wss')} https://tiles.openfreemap.org https://photon.komoot.io; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 // Visitas que no son personas: centros de datos (programas automáticos y pruebas). La IP del visitante viaja solo como huella cifrada.
 const ASN_DC=new Set([16509,14618,8987,396982,19527,8075,8068,14061,16276,24940,63949,31898,45102,132203,20473]);
@@ -30,7 +32,7 @@ async function datos(req,env){
     const [a,L,R]=await Promise.all([sb('/ajustes?select=whatsapp,correo,tasa_tipo,resena_url&id=eq.1'),catalogo(),sb('/resenas_publicas?select=nombre,texto,estrellas,fecha&limit=30').then(r=>r.ok?r.json():[]).catch(()=>[])]);
     if(!a.ok)throw 0;
     const [aj]=await a.json(),det=L.length===1?await una(L[0].id):undefined;
-    const o={whatsapp:aj?.whatsapp||'',correo:aj?.correo||'',muestra:false,tasaTipo:aj?.tasa_tipo||'venta',resenaUrl:aj?.resena_url||'',resenas:R,propiedades:L,det};
+    const o={socios:SOCIOS,whatsapp:aj?.whatsapp||'',correo:aj?.correo||'',muestra:false,tasaTipo:aj?.tasa_tipo||'venta',resenaUrl:aj?.resena_url||'',resenas:R,propiedades:L,det};
     return new Response('window.SITIO='+JSON.stringify(o).replace(/</g,'\\u003c')+';\n',{headers:{...SEG,'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=30'}});
   }catch{return env.ASSETS.fetch(req)}
 }
@@ -216,7 +218,7 @@ async function feria(){
 // Solo datos públicos (los mismos de la página). Sin ubicación exacta ni datos internos.
 async function pantallas(url){
   try{
-    const L=await catalogo(),h=Date.now(),n=Math.min(Math.max(+url.searchParams.get('limite')||30,1),60);
+    const L=await catalogo(),h=Date.now(),n=Math.min(Math.max(+url.searchParams.get('limite')||30,1),60),sk=(url.searchParams.get('socio')||'').toLowerCase(),so=SOCIOS[sk],tel=so?so.wa:'18098576995',telT='+1 '+tel.slice(1,4)+'-'+tel.slice(4,7)+'-'+tel.slice(7);
     const usd=v=>'US$'+Math.round(v).toLocaleString('en-US'),rd=v=>'RD$'+Math.round(v).toLocaleString('en-US');
     const P=L.filter(p=>p.status!=='Vendida'&&p.foto).map(p=>{
       const u=(p.unidades||[]).filter(x=>x&&+x.price>0),desde=u.length>1;
@@ -226,9 +228,9 @@ async function pantallas(url){
         precio:+p.prd?+p.prd:+p.price||null,moneda:+p.prd?'DOP':'USD',precioTexto:precio?(desde?'Desde ':'')+precio:'Precio a consultar',negociable:!!p.neg,
         metros:+p.m2||null,habitaciones:+p.beds||null,banos:+p.baths||null,parqueos:+p.park||null,estado:p.estado||'',
         nueva:dias<=10,foto:p.foto,fotos:(p.fotos||[p.foto]).slice(0,5),publicada:p.at||null,
-        enlace:`${url.origin}/propiedad/${p.id}?de=pantalla`};
+        enlace:`${url.origin}/propiedad/${p.id}?de=pantalla${so?'&socio='+sk:''}`};
     }).sort((a,b)=>(b.publicada||'').localeCompare(a.publicada||'')).slice(0,n);
-    return new Response(JSON.stringify({marca:'Soy Dueño',web:url.origin,whatsapp:'+1 809-857-6995',actualizado:new Date().toISOString(),total:P.length,propiedades:P}),{headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=300','Access-Control-Allow-Origin':'*'}});
+    return new Response(JSON.stringify({marca:'Soy Dueño',web:url.origin,whatsapp:telT,socio:so?so.n:null,actualizado:new Date().toISOString(),total:P.length,propiedades:P}),{headers:{...SEG,'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=300','Access-Control-Allow-Origin':'*'}});
   }catch{return json({error:'No disponible ahora. Intente en unos minutos.'},502)}
 }
 export default{async fetch(req,env,ctx){
