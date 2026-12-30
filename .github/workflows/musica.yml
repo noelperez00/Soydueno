@@ -1,0 +1,32 @@
+name: Banco de música
+
+# Genera pistas instrumentales con Google Lyria para variar la música de los reels. Se lanza a mano.
+on:
+  workflow_dispatch:
+    inputs:
+      segundos: { description: 'Duración de cada pista', required: false, default: '45' }
+
+permissions:
+  contents: write
+
+jobs:
+  musica:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q google-genai && sudo apt-get -qq install -y ffmpeg >/dev/null
+      - name: Componer
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY || secrets.GEMINY_KEY }}
+        run: |
+          python redes/musica/lyria.py salida-musica "${{ inputs.segundos }}"
+          cd salida-musica && for f in *.wav; do ffmpeg -v error -y -i "$f" -af "afade=t=in:d=1.5,loudnorm=I=-16:TP=-1.5" -c:a aac -b:a 160k "${f%.wav}.m4a" && rm "$f"; done; ls -la
+      - if: always()
+        name: Guardar en la rama musica-salida
+        run: |
+          cd salida-musica && git init -q && git checkout -q -b musica-salida && git add -A
+          git -c user.name=soydueno -c user.email=bot@soydueno.com commit -qm "Banco de música" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" musica-salida
