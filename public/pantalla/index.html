@@ -48,7 +48,7 @@ html,body{height:100%;background:#061826;color:#fff;font-family:Inter,system-ui,
 <script>
 (function(){
   var Q=new URLSearchParams(location.search),SOC=(location.pathname.match(/^\/pantalla\/([a-z]+)\/?$/)||[])[1]||Q.get('socio')||'',T=Math.max(6,Math.min(60,+Q.get('segundos')||12))*1000,N=+Q.get('limite')||30,
-      TIPO=(Q.get('tipo')||'').toLowerCase(),VID=Q.get('videos')!=='0',SON=Q.get('sonido')==='1',tm=0,L=[],i=-1,v=document.getElementById('v'),br=document.getElementById('br');
+      TIPO=(Q.get('tipo')||'').toLowerCase(),VID=Q.get('videos')!=='0',SON=Q.get('sonido')!=='0',ACT=false,tm=0,L=[],i=-1,v=document.getElementById('v'),br=document.getElementById('br');
   document.documentElement.style.setProperty('--t',T/1000+'s');
   function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function qr(u){var q=qrcode(0,'M');q.addData(u);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
@@ -59,7 +59,7 @@ html,body{height:100%;background:#061826;color:#fff;font-family:Inter,system-ui,
   function paso(){if(!L.length)return;i=(i+1)%L.length;var p=L[i],d=document.createElement('div');d.innerHTML=ficha(p,W);var s=d.firstChild,im=s.querySelector('.ph img');
     var vd=s.querySelector('video');clearTimeout(tm);
     var mostrar=function(){v.appendChild(s);var dur=T;
-      if(vd){vd.muted=!SON;var pl=vd.play();if(pl&&pl.catch)pl.catch(function(){vd.muted=true;vd.play().catch(function(){})});
+      if(vd){vd.muted=!SON;var pl=vd.play();if(pl&&pl.catch)pl.catch(function(){vd.muted=true;vd.play().catch(function(){})});if(ACT&&SON)setTimeout(function(){vd.muted=false},50);
         dur=Math.min(60000,Math.max(T,(vd.duration||0)*1000||T));vd.onended=function(){clearTimeout(tm);paso()};}
       document.documentElement.style.setProperty('--t',dur/1000+'s');tm=setTimeout(paso,dur+400);
       requestAnimationFrame(function(){s.classList.add('on');br.classList.remove('go');void br.offsetWidth;br.classList.add('go')});var vie=v.querySelectorAll('.sl');for(var k=0;k<vie.length-1;k++)(function(x){setTimeout(function(){x.remove()},1400)})(vie[k])};
@@ -70,6 +70,8 @@ html,body{height:100%;background:#061826;color:#fff;font-family:Inter,system-ui,
       if(P.length){L=P;W=d.whatsapp||'';document.getElementById('vac').style.display='none'}
       if(i<0)paso()}).catch(function(){})}
   cargar();setInterval(cargar,10*60*1000);
+  // Si el navegador bloquea el sonido, basta un toque (o el botón OK del control) una vez: desde ahí todos los videos suenan solos.
+  var act=function(){ACT=true;var x=document.querySelector('.sl.on video');if(x&&SON){x.muted=false;x.play().catch(function(){})}};['pointerdown','keydown','touchstart'].forEach(function(t){addEventListener(t,act,{passive:true})});
   setTimeout(function(){location.reload()},6*3600*1000);
 })();
 </script>
