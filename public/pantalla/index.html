@@ -15,6 +15,8 @@ html,body{height:100%;background:#061826;color:#fff;font-family:Inter,system-ui,
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.02)}
 .sl.on .ph img{animation:kb var(--t,12s) linear forwards}
 @keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.12) translate(-2%,-1.5%)}}
+.ph .fv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(28px) brightness(.55);transform:scale(1.15)}
+.ph video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1}
 .ph:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 70%,rgba(6,24,38,.55))}
 .nv{position:absolute;left:4vmin;top:4vmin;z-index:2;border:.25vmin solid #d9b56a;color:#f0cf86;background:rgba(6,24,38,.55);backdrop-filter:blur(6px);font-weight:600;font-size:2vmin;letter-spacing:.18em;text-transform:uppercase;padding:1.2vmin 2vmin}
 .nv.vd{background:#b42318;border-color:#b42318;color:#fff}.sl.vd .ph img{filter:saturate(.7)}
@@ -46,23 +48,28 @@ html,body{height:100%;background:#061826;color:#fff;font-family:Inter,system-ui,
 <script>
 (function(){
   var Q=new URLSearchParams(location.search),SOC=(location.pathname.match(/^\/pantalla\/([a-z]+)\/?$/)||[])[1]||Q.get('socio')||'',T=Math.max(6,Math.min(60,+Q.get('segundos')||12))*1000,N=+Q.get('limite')||30,
-      TIPO=(Q.get('tipo')||'').toLowerCase(),L=[],i=-1,v=document.getElementById('v'),br=document.getElementById('br');
+      TIPO=(Q.get('tipo')||'').toLowerCase(),VID=Q.get('videos')!=='0',SON=Q.get('sonido')==='1',tm=0,L=[],i=-1,v=document.getElementById('v'),br=document.getElementById('br');
   document.documentElement.style.setProperty('--t',T/1000+'s');
   function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function qr(u){var q=qrcode(0,'M');q.addData(u);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
-  function sp(p){var a=[];if(p.metros)a.push([Math.round(p.metros).toLocaleString('en-US')+' m²','Construcción']);if(p.habitaciones)a.push([p.habitaciones,p.habitaciones==1?'Habitación':'Habitaciones']);if(p.banos)a.push([+p.banos,+p.banos==1?'Baño':'Baños']);if(p.parqueos)a.push([p.parqueos,p.parqueos==1?'Parqueo':'Parqueos']);
+  function sp(p){var a=[];if(p.metros)a.push([Math.round(p.metros).toLocaleString('en-US')+' m²','Área']);if(p.habitaciones)a.push([p.habitaciones,p.habitaciones==1?'Habitación':'Habitaciones']);if(p.banos)a.push([+p.banos,+p.banos==1?'Baño':'Baños']);if(p.parqueos)a.push([p.parqueos,p.parqueos==1?'Parqueo':'Parqueos']);
     return a.slice(0,4).map(function(x){return'<div><b>'+e(x[0])+'</b>'+e(x[1])+'</div>'}).join('')}
-  function ficha(p,w){return'<div class="sl'+(p.disponibilidad==='Vendida'?' vd':'')+'"><div class="ph">'+(p.disponibilidad==='Vendida'?'<div class="nv vd">Vendida</div>':p.disponibilidad==='Reservada'?'<div class="nv rs">Reservada</div>':p.nueva?'<div class="nv">Nueva propiedad</div>':'')+'<img src="'+e(p.foto)+'" alt=""></div><div class="in"><img class="lg" src="/pantalla/logo.svg" alt="Soy Dueño"><div class="tx"><div class="ey">'+e(p.tipo||'Propiedad')+' en venta</div><div class="ti">'+e(p.titulo)+'</div><div class="zn">'+e([p.zona,p.ciudad].filter(Boolean).join(' · '))+'</div><div class="ln"></div><div class="pr">'+e(p.precioTexto)+(p.negociable?'<span class="ng">Negociable</span>':'')+'</div><div class="sp">'+sp(p)+'</div></div><div class="ft"><div class="w"><b>soydueno.com</b><br>WhatsApp '+e(w)+'</div><div><div class="qr">'+qr(p.enlace)+'</div><div class="qt">'+(p.disponibilidad==='Vendida'?'Vea las disponibles':'Escanee para verla')+'</div></div></div></div></div>'}
+  function ficha(p,w){return'<div class="sl'+(p.disponibilidad==='Vendida'?' vd':'')+'"><div class="ph">'+(p.disponibilidad==='Vendida'?'<div class="nv vd">Vendida</div>':p.disponibilidad==='Reservada'?'<div class="nv rs">Reservada</div>':p.nueva?'<div class="nv">Nueva propiedad</div>':'')+(p.video&&VID?'<img class="fv" src="'+e(p.foto)+'" alt=""><video src="'+e(p.video)+'" muted playsinline preload="auto"></video>':'<img src="'+e(p.foto)+'" alt="">')+'</div><div class="in"><img class="lg" src="/pantalla/logo.svg" alt="Soy Dueño"><div class="tx"><div class="ey">'+e(p.tipo||'Propiedad')+' en venta</div><div class="ti">'+e(p.titulo)+'</div><div class="zn">'+e([p.zona,p.ciudad].filter(Boolean).join(' · '))+'</div><div class="ln"></div><div class="pr">'+e(p.precioTexto)+(p.negociable?'<span class="ng">Negociable</span>':'')+'</div><div class="sp">'+sp(p)+'</div></div><div class="ft"><div class="w"><b>soydueno.com</b><br>WhatsApp '+e(w)+'</div><div><div class="qr">'+qr(p.enlace)+'</div><div class="qt">'+(p.disponibilidad==='Vendida'?'Vea las disponibles':'Escanee para verla')+'</div></div></div></div></div>'}
   var W='';
   function paso(){if(!L.length)return;i=(i+1)%L.length;var p=L[i],d=document.createElement('div');d.innerHTML=ficha(p,W);var s=d.firstChild,im=s.querySelector('.ph img');
-    var mostrar=function(){v.appendChild(s);requestAnimationFrame(function(){s.classList.add('on');br.classList.remove('go');void br.offsetWidth;br.classList.add('go')});var vie=v.querySelectorAll('.sl');for(var k=0;k<vie.length-1;k++)(function(x){setTimeout(function(){x.remove()},1400)})(vie[k])};
-    if(im.complete)mostrar();else{im.onload=mostrar;im.onerror=mostrar}
+    var vd=s.querySelector('video');clearTimeout(tm);
+    var mostrar=function(){v.appendChild(s);var dur=T;
+      if(vd){vd.muted=!SON;var pl=vd.play();if(pl&&pl.catch)pl.catch(function(){vd.muted=true;vd.play().catch(function(){})});
+        dur=Math.min(60000,Math.max(T,(vd.duration||0)*1000||T));vd.onended=function(){clearTimeout(tm);paso()};}
+      document.documentElement.style.setProperty('--t',dur/1000+'s');tm=setTimeout(paso,dur+400);
+      requestAnimationFrame(function(){s.classList.add('on');br.classList.remove('go');void br.offsetWidth;br.classList.add('go')});var vie=v.querySelectorAll('.sl');for(var k=0;k<vie.length-1;k++)(function(x){setTimeout(function(){x.remove()},1400)})(vie[k])};
+    if(vd){var listo=false,ir=function(){if(!listo){listo=true;mostrar()}};vd.onloadedmetadata=ir;vd.onerror=function(){vd.remove();ir()};setTimeout(ir,4000)}else if(im.complete)mostrar();else{im.onload=mostrar;im.onerror=mostrar}
     var sig=L[(i+1)%L.length];if(sig){var pre=new Image();pre.src=sig.foto}}
   function cargar(){fetch('/api/pantallas?limite='+N+(SOC?'&socio='+encodeURIComponent(SOC):''),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
       var P=(d.propiedades||[]).filter(function(p){return!TIPO||(p.tipo||'').toLowerCase().indexOf(TIPO)===0});
       if(P.length){L=P;W=d.whatsapp||'';document.getElementById('vac').style.display='none'}
       if(i<0)paso()}).catch(function(){})}
-  cargar();setInterval(paso,T);setInterval(cargar,10*60*1000);
+  cargar();setInterval(cargar,10*60*1000);
   setTimeout(function(){location.reload()},6*3600*1000);
 })();
 </script>
