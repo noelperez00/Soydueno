@@ -562,8 +562,11 @@ def pieza_nueva(L, G):
     for p in sorted(L, key=lambda x: x.get('at') or ''):
         if fija and p['id'] != fija: continue
         if not fija and (p.get('at') or '')[:16] < NUEVAS_DESDE: continue
+        # Espera una hora desde el último cambio, para que la propiedad quede completa (fotos, video, precio) antes de salir
+        if not fija and (p.get('at') or '')[:16].replace(' ', 'T') > (datetime.datetime.utcnow() - datetime.timedelta(minutes=60)).strftime('%Y-%m-%dT%H:%M'): continue
         marca = f'marcas/nueva-{p["id"][:60]}.txt'
-        if os.environ.get('FORZAR') != '1' and ya_publicada(marca): continue
+        # Una propiedad sale como «nueva» una sola vez: ni forzando se repite (solo con FORZAR=2, a propósito)
+        if os.environ.get('FORZAR') != '2' and ya_publicada(marca): continue
         S = carrusel_de(p); S[0] = dict(S[0], nueva=True)
         cap = 'Nueva propiedad en Soy Dueño.\n\n' + caption(p)
         H = [dict(portada(p), nueva=True)] + ([plan_slide(p)] if plan_slide(p) else [])
