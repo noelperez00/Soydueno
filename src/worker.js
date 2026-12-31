@@ -227,7 +227,7 @@ async function pantallas(url){
       return{id:p.id,titulo:p.title,tipo:p.type,zona:p.sector||p.zone||'',ciudad:p.city||p.prov||'',
         precio:+p.prd?+p.prd:+p.price||null,moneda:+p.prd?'DOP':'USD',precioTexto:precio?(desde?'Desde ':'')+precio:'Precio a consultar',negociable:!!p.neg,
         metros:+p.m2||null,habitaciones:+p.beds||null,banos:+p.baths||null,parqueos:+p.park||null,estado:p.estado||'',disponibilidad:p.status||'Disponible',
-        nueva:dias<=10,foto:p.foto,fotos:(p.fotos||[p.foto]).slice(0,5),publicada:p.at||null,
+        nueva:dias<=10,foto:p.foto,fotos:(p.fotos||[p.foto]).slice(0,5),video:(p.videos||[])[0]||null,publicada:p.at||null,
         enlace:`${url.origin}/propiedad/${p.id}?de=pantalla${so?'&socio='+sk:''}`};
     }).sort((a,b)=>(b.publicada||'').localeCompare(a.publicada||'')).slice(0,n);
     // Vendidas de los últimos 30 días: salen con su sello, después de las disponibles (solo si la lista pública existe).
